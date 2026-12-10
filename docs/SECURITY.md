@@ -127,9 +127,9 @@ the session cookie, which is the usual route to cookie fixation.
 
 ## Dependencies
 
-`pnpm audit` — no known vulnerabilities (2026-09-20). One moderate transitive
-advisory was resolved by a pnpm override rather than merely documented. Full
-inventory in `docs/LICENSES.md`.
+`pnpm audit` — no known vulnerabilities (2026-12-10), after clearing 39, three of
+them critical remote code execution in Next.js. CI runs the audit on every push. Two transitive advisories are resolved by pnpm overrides rather than
+merely documented. Full inventory in `docs/LICENSES.md`.
 
 ## NOT done, and NOT claimed
 

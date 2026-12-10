@@ -40,7 +40,7 @@
     "geist": "1.7.2",
     "jose": "6.2.12",
     "lucide-react": "1.47.0",
-    "next": "16.3.5",
+    "next": "16.4.6",
     "pdfjs-dist": "6.4.299",
     "perfect-freehand": "^1.2.3",
     "pg": "8.23.0",
@@ -51,7 +51,7 @@
     "tesseract.js": "7.0.0",
     "uuidv7": "1.2.1",
     "web-push": "3.6.7",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
@@ -64,17 +64,18 @@
     "dotenv": "18.0.1",
     "drizzle-kit": "0.31.10",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.4.6",
     "postcss": "8.5.28",
     "prettier": "3.9.8",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
-    "vitest": "5.0.1"
+    "vitest": "5.0.5"
   },
   "pnpm": {
     "overrides": {
-      "esbuild": ">=0.25.0"
+      "esbuild": ">=0.25.0",
+      "@vercel/cli-config>zod": "^4.6.6"
     }
   }
 }

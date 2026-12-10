@@ -48,13 +48,13 @@ inline SVG from the library, so no icon request leaves the origin either.
 | `drizzle-orm`                | 0.45.2  | Apache-2.0 |
 | `jose`                       | 6.2.12  | MIT        |
 | `lucide-react`               | 1.47.0  | ISC        |
-| `next`                       | 16.3.5  | MIT        |
+| `next`                       | 16.4.6  | MIT        |
 | `pg`                         | 8.23.0  | MIT        |
 | `react`                      | 19.3.0  | MIT        |
 | `react-dom`                  | 19.3.0  | MIT        |
 | `tailwind-merge`             | 3.7.0   | MIT        |
 | `uuidv7`                     | 1.2.1   | Apache-2.0 |
-| `zod`                        | 4.6.5   | MIT        |
+| `zod`                        | 4.6.7   | MIT        |
 | `perfect-freehand`           | 1.2.3   | MIT        |
 | `tesseract.js`               | 7.0.0   | Apache-2.0 |
 | `@tesseract.js-data/eng`     | 1.0.0   | MIT        |
@@ -87,17 +87,25 @@ private Vercel Blob store through `@vercel/blob` (Apache-2.0).
 | `dotenv`               | 18.0.1  | BSD-2-Clause |
 | `drizzle-kit`          | 0.31.10 | MIT          |
 | `eslint`               | 9.39.5  | MIT          |
-| `eslint-config-next`   | 16.3.5  | MIT          |
+| `eslint-config-next`   | 16.4.6  | MIT          |
 | `postcss`              | 8.5.28  | MIT          |
 | `prettier`             | 3.9.8   | MIT          |
 | `tailwindcss`          | 4.3.3   | MIT          |
 | `tsx`                  | 4.23.15 | MIT          |
 | `typescript`           | 5.9.3   | Apache-2.0   |
-| `vitest`               | 5.0.1   | MIT          |
+| `vitest`               | 5.0.5   | MIT          |
 
 ## Vulnerability audit
 
-`pnpm audit` — **no known vulnerabilities** as of 2026-09-20.
+`pnpm audit` — **no known vulnerabilities** as of 2026-12-10.
+
+On 2026-12-10 the audit found 39 (4 critical, 12 high). Three of the critical ones
+were unauthenticated remote code execution in `next` 16.3.5, published on 30 September
+and 22 October; the commits of 23 October to 5 November shipped on top of them because
+nothing ran the audit. CI now does. `next` moved to 16.4.6; the rest were cleared by
+patch upgrades within existing ranges, plus one scoped override:
+`@vercel/cli-config>zod`, because every `@vercel/oidc` 3.x (all that `@vercel/blob`
+accepts) pins a `@vercel/cli-config` that pins a vulnerable `zod`.
 
 One moderate advisory was present before it was fixed: `esbuild <=0.25.0`
 ([GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99)),

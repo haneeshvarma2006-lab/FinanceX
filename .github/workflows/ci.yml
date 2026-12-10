@@ -60,6 +60,9 @@ jobs:
 
       - run: pnpm format:check
 
+      # New advisories land between upgrades; a red build is how we hear of them.
+      - run: pnpm audit --audit-level=high
+
       - name: Apply migrations
         run: pnpm db:migrate
 
