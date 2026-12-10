@@ -44,6 +44,9 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        // Full Chromium in new headless mode. The default headless shell reads
+        // Notification.permission as 'denied' even after grantPermissions.
+        channel: 'chromium',
         launchOptions: executablePath ? { executablePath } : {},
       },
     },
