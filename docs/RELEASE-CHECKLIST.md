@@ -19,19 +19,19 @@ pnpm test:e2e        # production build, real browser
 
 `pnpm verify` chains lint → typecheck → test → build.
 
-## Current status — 2026-09-21
+## Current status — 2026-12-10
 
-| Gate                | Result                                                    |
-| ------------------- | --------------------------------------------------------- |
-| `pnpm lint`         | ✅ clean, 0 warnings                                      |
-| `pnpm format:check` | ✅ clean                                                  |
-| `pnpm typecheck`    | ✅ clean                                                  |
-| `pnpm audit`        | ✅ no known vulnerabilities                               |
-| `pnpm test`         | ✅ **386 passing** (296 app + 81 domain + 9 tokens)       |
-| `pnpm test:e2e`     | ✅ **68 passing**, Chromium, production build             |
-| `pnpm build`        | ✅ 24 routes                                              |
-| Migrations          | ✅ 9 applied to a clean database                          |
-| CI workflow         | ⚠️ **never executed** — written, unverified as a workflow |
+| Gate                | Result                                              |
+| ------------------- | --------------------------------------------------- |
+| `pnpm lint`         | ✅ clean, 0 warnings                                |
+| `pnpm format:check` | ✅ clean                                            |
+| `pnpm typecheck`    | ✅ clean                                            |
+| `pnpm audit`        | ✅ no known vulnerabilities                         |
+| `pnpm test`         | ✅ **613 passing** (519 app + 85 domain + 9 tokens) |
+| `pnpm test:e2e`     | ✅ **95 passing**, Chromium, production build       |
+| `pnpm build`        | ✅ 56 routes                                        |
+| Migrations          | ✅ 18 applied to a clean database                   |
+| CI workflow         | ✅ runs on every push                               |
 
 Every gate above passes **locally, in a development environment**. None of it
 says anything about a deployed origin, because nothing has been deployed.
@@ -133,17 +133,19 @@ by users:
 3. **Google sign-in is inert** unless credentials are configured.
 4. **Single base currency.** Foreign-currency rows are stored faithfully but not
    converted; cross-currency transfers are refused rather than guessed at.
-5. **No bank, broker, or market-data connection.** Every figure is user-entered.
-6. **No CSV import yet** — the schema supports idempotent import via
-   `externalId`, but no importer is built.
-7. **Web only.** No native mobile or desktop application. Milestones W1–W5
+5. **No bank or broker connection.** Statements are imported from files the user
+   downloads. Market prices are display-only; gold, forex and shares need a key.
+6. **Web only.** No native mobile or desktop application. Milestones W1–W5
    removed the architectural blockers (a JSON API, bearer sessions, sync
    primitives, a shared domain package and shared design tokens), but no
    mobile client exists and neither iOS nor Android has been built or tested.
-8. **No automated backups, monitoring or alerting**, because nothing is
+7. **No automated backups, monitoring or alerting**, because nothing is
    deployed to attach them to.
-9. **No MFA.**
-10. **CI has never run.**
+8. **No MFA.**
+9. **Audit drift.** New advisories land between upgrades: on 2026-12-10 the audit
+   found 39, including three critical Next.js advisories published on 30 September
+   and 22 October that three feature commits had shipped on top of. CI now runs
+   `pnpm audit --audit-level=high` on every push; run it before every deployment too.
 
 ## Deployment rule
 

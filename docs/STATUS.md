@@ -1,21 +1,61 @@
 # Nested Flow — Build Status
 
-Last verified: **2026-09-21**. Every result below was produced by running the
+Last verified: **2026-12-10**. Every result below was produced by running the
 command named, in this environment. Nothing is asserted from inspection alone.
+Sections further down are a dated history: each describes the build as it was
+on its date.
 
 ## Quality gates — all run
 
-| Gate                | Result                                                    |
-| ------------------- | --------------------------------------------------------- |
-| `pnpm lint`         | ✅ clean, **0 errors, 0 warnings**                        |
-| `pnpm format:check` | ✅ clean                                                  |
-| `pnpm typecheck`    | ✅ clean                                                  |
-| `pnpm audit`        | ✅ **no known vulnerabilities**                           |
-| `pnpm test`         | ✅ **386 passing** (296 app + 90 package)                 |
-| `pnpm test:e2e`     | ✅ **68 passing**, Chromium, production build             |
-| `pnpm build`        | ✅ 24 routes                                              |
-| Migrations          | ✅ 9 applied to clean databases                           |
-| CI workflow         | ⚠️ **never executed** — written, unverified as a workflow |
+| Gate                | Result                                                 |
+| ------------------- | ------------------------------------------------------ |
+| `pnpm lint`         | ✅ clean, **0 errors, 0 warnings**                     |
+| `pnpm format:check` | ✅ clean                                               |
+| `pnpm typecheck`    | ✅ clean                                               |
+| `pnpm audit`        | ✅ **no known vulnerabilities** (39 cleared, below)    |
+| `pnpm test`         | ✅ **613 passing** (519 app + 85 domain + 9 tokens)    |
+| `pnpm test:e2e`     | ✅ **95 passing**, Chromium, production build          |
+| `pnpm build`        | ✅ 56 routes (36 pages, 20 API)                        |
+| Migrations          | ✅ 18 applied to clean databases                       |
+| CI workflow         | ✅ runs on every push; the last red run is fixed below |
+
+## Fixes — 2026-12-10
+
+1. **Next.js had three critical remote-code-execution advisories.** `pnpm audit`
+   reported 39 vulnerabilities (4 critical, 12 high): unauthenticated RCE in
+   Next.js image optimisation, `use cache` and `next/og` (published 30 September
+   and 22 October, so the last three feature commits shipped with them), a
+   Server Actions denial of service, and a memory-exhaustion bug in Zod, which
+   validates every input here. `next` 16.3.5 → 16.4.6, `zod`
+   4.6.7, `vitest` 5.0.5, transitive patches within existing ranges, and one
+   scoped override (`@vercel/cli-config>zod`). Audit now clean.
+2. **CI was red on the push-notification commit.** Playwright's default
+   headless shell reads `Notification.permission` as `denied` even after
+   `grantPermissions`, so the device-push E2E test could never pass there; it
+   passed locally only because a full Chromium build was in use. E2E now runs on
+   full Chromium in new headless mode (`channel: 'chromium'`) everywhere.
+3. **Calendar days followed the server's clock or UTC, not the user's.**
+   - Finance's "this month" was the UTC month: from 00:00 to 05:30 on the 1st,
+     India saw last month's totals and budgets.
+   - A daily recurring task completed between 00:00 and 05:30 India time came
+     back scheduled for the same day, because its next date was read in UTC.
+   - New transactions and transfers defaulted to yesterday's date in that window.
+   - On a server not set to UTC (a laptop in India, a self-hosted box), the
+     dashboard's month began on the last day of the previous month, and a rule
+     scheduling a task for "tomorrow" scheduled it for today.
+   - A trade fill typed as 8 pm in India was saved as 8 pm UTC, 1:30 am the next
+     day in India, so the weekly review put evening trades on the wrong day. The
+     field was also pre-filled with the UTC time.
+   - A task due by 5 pm in India was saved as 5 pm UTC, so it turned overdue at
+     10:30 pm.
+
+   Fixed with helpers in `src/lib/dates.ts` (`shiftDay`, `dayIn`, `wallTime`,
+   `instantAt`) and the existing `monthRange` from Insights, which already did
+   it right. Tests run under `Asia/Kolkata`, and each was checked to fail
+   against the old code.
+
+**Known and not yet fixed:** focus minutes "today" count from the server's
+midnight, which matters once a focus timer exists.
 
 Integration and E2E tests run against real PostgreSQL databases, not mocks.
 
@@ -190,7 +230,7 @@ migration, not a rewrite of an old one.
 
 ## Not done, and NOT claimed
 
-- **CI has never run.** The workflow is written and every step passes locally.
+- **CI runs on every push** (GitHub Actions); it was red on the push commit and is fixed.
 - **No penetration test.** The review above was a code review, not a pen test.
 - **No compliance certification** — SOC 2, PCI DSS, ISO 27001, GDPR, DPDP: none
   held, none in progress, none implied.
@@ -201,7 +241,8 @@ migration, not a rewrite of an old one.
   owner. There is still **no sign-up email verification flow**.
 - **Google sign-in is inert** unless credentials are configured. None are
   invented; the routes fail honestly and the button is hidden.
-- **No bank, broker or market-data connection.** Every figure is user-entered.
+- **No bank or broker connection.** Statements are imported from files; market
+  prices are display-only.
 - **No rollback migration** (D-15). drizzle-kit generates forward only.
 - **No deployment, no backup, no restore rehearsal.**
 - **No MFA.**
@@ -390,8 +431,8 @@ assumed.
    which a store listing makes the conflict expensive.
 2. The focus timer — `focus_sessions` exists and the dashboard reads it, but
    there is no UI to start one.
-3. CSV import for transactions. The schema is idempotent-import-ready via
-   `external_id`; no importer is built.
+3. ~~CSV import for transactions.~~ Done: statement PDFs and CSVs import
+   idempotently via `external_id` (`/finance/import`).
 4. Editing an existing rule. Rules can be created, paused and deleted, but not
    edited in place — changing a threshold means deleting and recreating.
 5. Legal review of the drafted terms and privacy notice.

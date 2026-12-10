@@ -13,16 +13,19 @@ is to rename before any public use.
 
 All nine core modules are built, tested and verified: auth and account
 settings, dashboard, tasks and projects, goals and habits, finance, trading
-journal, notifications, query/export primitives, and privacy controls. A
-user-editable rules engine and a focus-timer UI are not started.
+journal, notifications, query/export primitives, and privacy controls, plus a
+user-editable rules engine. A focus-timer UI is not started.
+
+Last verified 2026-12-10:
 
 | Gate                      | Result                                       |
 | ------------------------- | -------------------------------------------- |
 | Lint / format / typecheck | clean                                        |
 | Dependency audit          | no known vulnerabilities                     |
-| Unit + integration tests  | **217 passing** against real PostgreSQL      |
-| End-to-end tests          | **23 passing** in Chromium, production build |
-| Build                     | 20 routes                                    |
+| Unit + integration tests  | **613 passing** against real PostgreSQL      |
+| End-to-end tests          | **95 passing** in Chromium, production build |
+| Build                     | 56 routes (36 pages, 20 API)                 |
+| CI                        | GitHub Actions on every push                 |
 
 Full evidence in [`docs/STATUS.md`](docs/STATUS.md).
 
@@ -41,10 +44,21 @@ Full evidence in [`docs/STATUS.md`](docs/STATUS.md).
   subscriptions, net worth. Money is integer minor units throughout; transfers
   are two balanced rows and never inflate income or spending; balances are
   derived from the ledger rather than stored.
+- **Statements and insights** — bank statement PDFs (password-locked too) and
+  CSVs are read on the device, sorted into categories by place, and imported
+  once. Insights show where the money went, six months of spending, and
+  payments made every month, which become tracked bills with reminders.
+- **Bills** — scan a bill with the phone camera to add it as an expense, keep
+  the photo privately, and get a reminder three days before a recurring bill.
 - **Trading journal** — trading accounts, strategies, trades, executions,
   psychology notes. Entry price, exit price and realised P&L are **derived from
   executions**, so partial fills and scaling in/out are representable. Win rate,
   profit factor, expectancy, R-multiple, equity curve and drawdown.
+- **Markets** — live crypto, and gold, forex and shares with a market-data
+  key; a portfolio of holdings and price alerts.
+- **Notes** — a private diary of text and handwriting, and a decision journal.
+- **Installable app** — add it to a phone's home screen; reminders and price
+  alerts arrive as push notifications even when it is closed.
 - **Identity** — email/password with argon2id, optional Google OIDC, an age
   gate, versioned consent, session listing and revocation, data export, and
   permanent account deletion.
@@ -87,7 +101,9 @@ pnpm test:e2e    # production build, real browser
 
 ## Deliberate limitations
 
-No bank, broker or market-data integration. No payment provider. Email and password
+No bank or broker connection: statements come from files you download. Market
+prices are display-only, and gold, forex and shares need a market-data key. No
+payment provider. Email and password
 reset go through Resend, but reach every user only once a sending domain is verified —
 none is owned yet. No sign-up email verification. No compliance
 certification. These require credentials, commercial agreements or approvals
@@ -98,9 +114,10 @@ fail honestly and the button is not rendered.
 
 ## This is not financial advice
 
-Nested Flow records what you tell it. It places no orders, fetches no prices, and
-connects to no institution. Statistics describe trades you have already
-recorded and say nothing about future results.
+Nested Flow records what you tell it. It places no orders and connects to no bank
+or broker. The market prices it shows are for reference, and a price alert only says
+a level was crossed. Statistics describe trades you have already recorded and say
+nothing about future results.
 
 ## Design attribution
 

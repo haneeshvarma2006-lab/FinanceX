@@ -217,7 +217,7 @@ still outstanding:
 - **The name is not cleared** — see `docs/NAME-RESEARCH.md`.
 - **Legal pages are drafts** and say so on their face.
 - **No backups, no monitoring, no external security review.**
-- **CI has never run.**
+- **CI runs on every push** (GitHub Actions: lint, typecheck, format, tests, build, e2e).
 
 A private staging deployment is reasonable now. A public one is not.
 

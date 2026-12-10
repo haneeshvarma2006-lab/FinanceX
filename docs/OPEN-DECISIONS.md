@@ -68,7 +68,12 @@ approval, and credentials. **None are held.** No integration is designed as if t
 
 ### D-06 — Live market data
 
-**Default:** no live prices. Trades record manually entered prices; the journal is a
+**Superseded (2026-10-18):** live markets were added. Crypto comes from Binance's
+public market data, which needs no key; gold, silver, forex and shares need an Alpha
+Vantage or Twelve Data key, and without one those tiles say so. Prices are for
+reference and price alerts; trades still record the prices the user enters.
+
+_Original default:_ no live prices. Trades record manually entered prices; the journal is a
 _record_ of decisions, not a quote terminal.
 
 Every viable market-data provider requires an API key and carries redistribution licensing
@@ -147,7 +152,7 @@ unless it is actually performed and its output shown:
 - No API keys, OAuth credentials, or service accounts have been created or obtained.
 - No domain, trademark, or app-store name has been registered or checked.
 - No payment provider relationship or approval exists.
-- No bank, broker, or market-data integration is available.
+- No bank or broker integration is available. Market prices are display-only.
 - No production deployment exists.
 
 ---
