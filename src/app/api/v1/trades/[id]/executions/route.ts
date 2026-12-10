@@ -17,5 +17,5 @@ export const POST = authenticated(async ({ user, request, params }) => {
   const body = await readBody(request, executionSchema);
   if (!body.ok) return body;
 
-  return trading.addExecution(user.id, id, body.value);
+  return trading.addExecution(user.id, id, body.value, user.timezone);
 });

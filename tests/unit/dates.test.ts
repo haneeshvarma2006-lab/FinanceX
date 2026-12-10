@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { dayIn, shiftDay, shortDay } from '@/lib/dates';
+import { dayIn, instantAt, shiftDay, shortDay, wallTime } from '@/lib/dates';
 
 describe('shortDay', () => {
   it('names today and yesterday', () => {
@@ -41,5 +41,24 @@ describe('day arithmetic on a server east of UTC', () => {
     expect(dayIn('Asia/Kolkata', lateNight)).toBe('2026-12-11');
     expect(dayIn('UTC', lateNight)).toBe('2026-12-10');
     expect(dayIn('America/New_York', lateNight)).toBe('2026-12-10');
+  });
+
+  it("reads a typed time on the user's clock, not the server's", () => {
+    const at = (zone: string, value: string) => instantAt(zone, value).toISOString();
+    expect(at('Asia/Kolkata', '2026-12-10T20:00')).toBe('2026-12-10T14:30:00.000Z');
+    expect(at('UTC', '2026-12-10T20:00')).toBe('2026-12-10T20:00:00.000Z');
+    // New York: 5 hours behind in winter, 4 from just after the March change.
+    expect(at('America/New_York', '2026-12-10T20:00')).toBe('2026-12-11T01:00:00.000Z');
+    expect(at('America/New_York', '2026-03-08T03:30')).toBe('2026-03-08T07:30:00.000Z');
+    // A value that names its own zone is taken as it is.
+    expect(at('Asia/Kolkata', '2026-12-10T20:00:00Z')).toBe('2026-12-10T20:00:00.000Z');
+    expect(instantAt('Asia/Kolkata', '2026-13-40T20:00').getTime()).toBeNaN();
+  });
+
+  it('shows an instant as the wall clock a datetime-local field holds', () => {
+    const at = new Date('2026-12-10T14:30:00Z');
+    expect(wallTime('Asia/Kolkata', at)).toBe('2026-12-10T20:00');
+    expect(wallTime('UTC', at)).toBe('2026-12-10T14:30');
+    expect(wallTime('America/New_York', at)).toBe('2026-12-10T09:30');
   });
 });

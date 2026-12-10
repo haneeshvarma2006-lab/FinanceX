@@ -119,6 +119,7 @@ export default async function TasksPage({
               goalName={goalName}
               showDone={showDone}
               renderedAt={renderedAt}
+              timezone={user.timezone}
             />
           )}
         </CardBody>

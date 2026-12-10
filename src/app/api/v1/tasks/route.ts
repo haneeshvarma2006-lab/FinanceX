@@ -42,5 +42,5 @@ export const POST = authenticated(async ({ user, request }) => {
 
   // Straight to the service the web uses — recurrence, ownership checks and
   // validation all happen there, once.
-  return productivity.createTask(user.id, body.value);
+  return productivity.createTask(user.id, body.value, user.timezone);
 });

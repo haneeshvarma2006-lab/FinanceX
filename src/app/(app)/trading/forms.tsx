@@ -31,8 +31,6 @@ function Status({ state }: { state: FormState }) {
   );
 }
 
-const nowLocal = () => new Date().toISOString().slice(0, 16);
-
 export function AddTradingAccountForm({ defaultCurrency }: { defaultCurrency: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTradingAccount, {});
 
@@ -197,7 +195,8 @@ export function AddTradeForm({
   );
 }
 
-export function AddExecutionForm({ tradeId }: { tradeId: string }) {
+/** `now` is the user's wall clock, e.g. "2026-12-10T20:00", from the server. */
+export function AddExecutionForm({ tradeId, now }: { tradeId: string; now: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addExecution, {});
 
   return (
@@ -236,7 +235,7 @@ export function AddExecutionForm({ tradeId }: { tradeId: string }) {
           label="Executed at"
           name="executedAt"
           type="datetime-local"
-          defaultValue={nowLocal()}
+          defaultValue={now}
           required
           error={state.fieldErrors?.executedAt}
         />

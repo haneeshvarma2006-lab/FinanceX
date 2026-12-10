@@ -177,6 +177,28 @@ describe('trade lifecycle', () => {
     // Made ₹2,500 having risked ₹1,000 → 2.5R.
     expect(closed.ok && closed.value.trade.rMultiple).toBe('2.50000000');
   });
+
+  it("reads a fill time typed without a zone on the user's clock", async () => {
+    const { user, account } = await makeTrader();
+    const created = await trading.createTrade(user.id, {
+      tradingAccountId: account.id,
+      symbol: 'GOLDM',
+      assetClass: 'futures',
+      direction: 'long',
+    });
+    if (!created.ok) throw new Error('setup failed');
+
+    // 8 pm in India, as the datetime-local field sends it.
+    const filled = await trading.addExecution(
+      user.id,
+      created.value.id,
+      { side: 'buy', quantity: '1', price: '100', fee: '0', executedAt: '2026-12-10T20:00' },
+      'Asia/Kolkata',
+    );
+    expect(filled.ok && filled.value.execution.executedAt.toISOString()).toBe(
+      '2026-12-10T14:30:00.000Z',
+    );
+  });
 });
 
 describe('validation', () => {

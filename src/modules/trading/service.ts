@@ -1,3 +1,4 @@
+import { instantAt } from '@/lib/dates';
 import { invalid, notFound, ok, type Result } from '@/lib/result';
 import { exponentOf, parseAmount, type Currency } from '@nestedflow/domain/money';
 import { formatDecimal, openedSoonAfterLoss, parseDecimal } from '@nestedflow/domain/trading';
@@ -58,6 +59,8 @@ export async function addExecution(
   userId: string,
   tradeId: string,
   input: ExecutionInput,
+  /** The user's zone, for a time typed without one. */
+  timezone = 'UTC',
 ): Promise<Result<{ trade: Trade; execution: TradeExecution }>> {
   const trade = await repo.findTrade(userId, tradeId);
   if (!trade) return notFound();
@@ -86,7 +89,7 @@ export async function addExecution(
   }
   if (feeMinor < 0n) return invalid('fee', 'Fees cannot be negative');
 
-  const executedAt = new Date(input.executedAt);
+  const executedAt = instantAt(timezone, input.executedAt);
   if (Number.isNaN(executedAt.getTime())) {
     return invalid('executedAt', 'That is not a valid date and time');
   }

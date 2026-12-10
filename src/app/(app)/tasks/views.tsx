@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { controlClass, Field, FormAlert, SelectField, TextareaField } from '@/components/ui/form';
 import { Badge } from '@/components/ui/money';
 import { cn } from '@/lib/cn';
+import { wallTime } from '@/lib/dates';
 import { MoreOptions } from '@/components/ui/more-options';
 import { setParam } from '@/lib/navigation';
 import { TASK_CATEGORY_ICONS, TaskCategoryTag } from '@/components/ui/task-category';
@@ -399,11 +400,14 @@ export function TaskList({
   goalName,
   showDone,
   renderedAt,
+  timezone,
 }: {
   tasks: Task[];
   projectName: Map<string, string>;
   goalName: Map<string, string>;
   showDone: boolean;
+  /** The user's zone: a due time shows on their clock, as they typed it. */
+  timezone: string;
   /**
    * The server's clock, passed in rather than read here.
    *
@@ -463,10 +467,7 @@ export function TaskList({
                 <p className="numeric mt-1 text-xs text-text-muted">
                   {task.scheduledFor ? `for ${task.scheduledFor}` : ''}
                   {task.dueAt
-                    ? `${task.scheduledFor ? ' · ' : ''}due ${new Date(task.dueAt)
-                        .toISOString()
-                        .slice(0, 16)
-                        .replace('T', ' ')}`
+                    ? `${task.scheduledFor ? ' · ' : ''}due ${wallTime(timezone, new Date(task.dueAt)).replace('T', ' ')}`
                     : ''}
                   {task.projectId
                     ? `${task.scheduledFor || task.dueAt ? ' · ' : ''}${projectName.get(task.projectId) ?? ''}`

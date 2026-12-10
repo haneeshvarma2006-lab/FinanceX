@@ -125,7 +125,7 @@ export async function addExecution(_prev: FormState, formData: FormData): Promis
 
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };
 
-  const result = await trading.addExecution(user.id, tradeId, parsed.data);
+  const result = await trading.addExecution(user.id, tradeId, parsed.data, user.timezone);
   if (!result.ok) return toFormState(result.error);
 
   revalidatePath('/trading');

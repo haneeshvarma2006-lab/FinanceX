@@ -1,5 +1,5 @@
 import { differenceInCalendarDays, parseISO } from 'date-fns';
-import { dayIn, shiftDay } from '@/lib/dates';
+import { dayIn, instantAt, shiftDay } from '@/lib/dates';
 import { conflict, invalid, notFound, ok, type Result } from '@/lib/result';
 import * as repo from './repository';
 import { buildRule, nextOccurrence, RecurrenceError } from '@nestedflow/domain/productivity';
@@ -38,13 +38,18 @@ export async function createProject(userId: string, input: ProjectInput): Promis
 
 /* ----------------------------------------------------------------- tasks --- */
 
-function parseDueAt(raw: string | undefined): Date | null | 'invalid' {
+function parseDueAt(raw: string | undefined, timezone: string): Date | null | 'invalid' {
   if (!raw) return null;
-  const parsed = new Date(raw);
+  const parsed = instantAt(timezone, raw);
   return Number.isNaN(parsed.getTime()) ? 'invalid' : parsed;
 }
 
-export async function createTask(userId: string, input: TaskInput): Promise<Result<Task>> {
+export async function createTask(
+  userId: string,
+  input: TaskInput,
+  /** The user's zone, for a due time typed without one. */
+  timezone = 'UTC',
+): Promise<Result<Task>> {
   if (input.projectId) {
     // Ownership of the referenced project, not just of the task being written.
     const project = await repo.findProject(userId, input.projectId);
@@ -55,7 +60,7 @@ export async function createTask(userId: string, input: TaskInput): Promise<Resu
     if (!goal) return notFound();
   }
 
-  const dueAt = parseDueAt(input.dueAt || undefined);
+  const dueAt = parseDueAt(input.dueAt || undefined, timezone);
   if (dueAt === 'invalid') return invalid('dueAt', 'That is not a valid date and time');
 
   let rrule: string | null = null;
@@ -87,6 +92,8 @@ export async function updateTask(
   userId: string,
   id: string,
   input: TaskInput,
+  /** The user's zone, for a due time typed without one. */
+  timezone = 'UTC',
 ): Promise<Result<Task>> {
   const existing = await repo.findTask(userId, id);
   if (!existing) return notFound();
@@ -100,7 +107,7 @@ export async function updateTask(
     if (!goal) return notFound();
   }
 
-  const dueAt = parseDueAt(input.dueAt || undefined);
+  const dueAt = parseDueAt(input.dueAt || undefined, timezone);
   if (dueAt === 'invalid') return invalid('dueAt', 'That is not a valid date and time');
 
   let rrule: string | null = null;

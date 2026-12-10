@@ -34,7 +34,7 @@ export async function createTaskAction(_prev: FormState, formData: FormData): Pr
 
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };
 
-  const result = await productivity.createTask(user.id, parsed.data);
+  const result = await productivity.createTask(user.id, parsed.data, user.timezone);
   if (!result.ok) return toFormState(result.error);
 
   revalidateAll();

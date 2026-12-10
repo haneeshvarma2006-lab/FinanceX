@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { AlertTriangle, ExternalLink, Info, LineChart } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
+import { wallTime } from '@/lib/dates';
 import { Card, CardBody, CardHeader, Stat, StatGrid } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/states';
 import { Badge, Money, PageHeader } from '@/components/ui/money';
@@ -43,6 +44,7 @@ export default async function TradingPage({
     trading.journalInsights(user.id, journalCurrency),
   ]);
 
+  const now = wallTime(user.timezone, new Date());
   const accountName = new Map(accounts.map((a) => [a.id, a]));
   const setupName = new Map(strategies.map((s) => [s.id, s.name]));
   const notesFor = (tradeId: string) => journal.notes.filter((n) => n.tradeId === tradeId);
@@ -299,7 +301,7 @@ export default async function TradingPage({
                             <p className="mb-3 text-xs font-medium text-text-secondary">
                               Add a fill
                             </p>
-                            <AddExecutionForm tradeId={trade.id} />
+                            <AddExecutionForm tradeId={trade.id} now={now} />
                           </div>
                         )}
                       </div>

@@ -138,6 +138,18 @@ describe('tasks', () => {
 
     expect(result.ok).toBe(false);
   });
+
+  it("reads a due time typed without a zone on the user's clock", async () => {
+    const user = await makeUser();
+    // 5 pm in India, as the datetime-local field sends it: overdue from 11:30 UTC.
+    const result = await productivity.createTask(
+      user.id,
+      { title: 'File GST', priority: 3, dueAt: '2026-12-10T17:00', repeatInterval: 1 },
+      'Asia/Kolkata',
+    );
+
+    expect(result.ok && result.value.dueAt?.toISOString()).toBe('2026-12-10T11:30:00.000Z');
+  });
 });
 
 describe('recurring tasks', () => {
