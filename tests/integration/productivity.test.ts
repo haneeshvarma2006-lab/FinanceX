@@ -213,6 +213,29 @@ describe('recurring tasks', () => {
     expect(done.value.nextOccurrence.scheduledFor).toBe('2026-09-24');
   });
 
+  it("schedules the next one on the user's calendar, not UTC's", async () => {
+    const user = await makeUser();
+    const created = await productivity.createTask(user.id, {
+      title: 'Night owl',
+      priority: 3,
+      scheduledFor: '2026-12-10',
+      repeat: 'daily',
+      repeatInterval: 1,
+    });
+    if (!created.ok) throw new Error('setup failed');
+
+    // 02:00 on 10 Dec in India, still 9 Dec in UTC: tomorrow is the 11th.
+    const done = await productivity.completeTask(
+      user.id,
+      created.value.id,
+      new Date('2026-12-09T20:30:00Z'),
+      'Asia/Kolkata',
+    );
+
+    if (!done.ok || !done.value.nextOccurrence) throw new Error('no successor');
+    expect(done.value.nextOccurrence.scheduledFor).toBe('2026-12-11');
+  });
+
   it('creates no successor for a non-recurring task', async () => {
     const user = await makeUser();
     const created = await productivity.createTask(user.id, {

@@ -1,4 +1,4 @@
-import { startOfMonth, endOfMonth, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import type { Currency } from '@nestedflow/domain/money';
 import * as productivityRepo from '@/modules/productivity/repository';
 import * as productivity from '@/modules/productivity/service';
@@ -8,6 +8,8 @@ import * as tradingRepo from '@/modules/trading/repository';
 import { computeStrategyStats } from '@nestedflow/domain/trading';
 import type { Task } from '@/modules/productivity/schema';
 import type { HabitWithStreak } from '@/modules/productivity/service';
+import { dayIn } from '@/lib/dates';
+import { monthRange } from '@/modules/finance/insights';
 
 /**
  * The dashboard's data, assembled in one place.
@@ -81,7 +83,7 @@ export type TodaySnapshot = {
 
 /** The user's calendar day. Streaks and "today" must agree with their clock. */
 export function todayFor(timezone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date());
+  return dayIn(timezone, new Date());
 }
 
 export async function buildTodaySnapshot(
@@ -93,8 +95,7 @@ export async function buildTodaySnapshot(
   const today = todayFor(timezone);
   // Goals that follow an account catch up before anything reads them.
   await productivity.syncLinkedGoals(userId);
-  const monthStart = startOfMonth(parseISO(today)).toISOString().slice(0, 10);
-  const monthEnd = endOfMonth(parseISO(today)).toISOString().slice(0, 10);
+  const { from: monthStart, to: monthEnd } = monthRange(today.slice(0, 7));
   const dayStart = parseISO(today);
 
   const [

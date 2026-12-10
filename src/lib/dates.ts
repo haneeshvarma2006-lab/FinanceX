@@ -6,7 +6,7 @@
  */
 export function shortDay(isoDay: string, today: string): string {
   if (isoDay === today) return 'Today';
-  if (isoDay === previousDay(today)) return 'Yesterday';
+  if (isoDay === shiftDay(today, -1)) return 'Yesterday';
   return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -16,8 +16,18 @@ export function shortDay(isoDay: string, today: string): string {
   }).format(new Date(`${isoDay}T12:00:00Z`));
 }
 
-function previousDay(isoDay: string): string {
+/**
+ * Day arithmetic on ISO calendar days, independent of the server's time zone.
+ * date-fns' parseISO reads "2026-12-01" as local midnight, so on a server east
+ * of UTC its toISOString() lands on the previous day.
+ */
+export function shiftDay(isoDay: string, days: number): string {
   const date = new Date(`${isoDay}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - 1);
+  date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+/** The calendar day an instant falls on in a time zone, e.g. "2026-12-10". */
+export function dayIn(timezone: string, at: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(at);
 }

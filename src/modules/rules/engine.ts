@@ -1,4 +1,4 @@
-import { addDays, parseISO } from 'date-fns';
+import { shiftDay } from '@/lib/dates';
 import { conflict, invalid, notFound, ok, type Result } from '@/lib/result';
 import type { TodaySnapshot } from '@/modules/dashboard/service';
 import { notify } from '@/modules/productivity/notifications';
@@ -113,10 +113,7 @@ async function perform(
     return false;
   }
 
-  const on =
-    schedule === 'today'
-      ? snapshot.today
-      : addDays(parseISO(snapshot.today), 1).toISOString().slice(0, 10);
+  const on = schedule === 'today' ? snapshot.today : shiftDay(snapshot.today, 1);
 
   await productivityRepo.insertTask(userId, {
     projectId: null,

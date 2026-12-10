@@ -1,4 +1,5 @@
-import { addDays, differenceInCalendarDays, parseISO } from 'date-fns';
+import { differenceInCalendarDays, parseISO } from 'date-fns';
+import { dayIn, shiftDay } from '@/lib/dates';
 import { conflict, invalid, notFound, ok, type Result } from '@/lib/result';
 import * as repo from './repository';
 import { buildRule, nextOccurrence, RecurrenceError } from '@nestedflow/domain/productivity';
@@ -140,6 +141,8 @@ export async function completeTask(
   userId: string,
   id: string,
   now: Date = new Date(),
+  /** The user's zone: the successor is scheduled on their calendar, not UTC's. */
+  timezone = 'UTC',
 ): Promise<Result<CompletionResult>> {
   const existing = await repo.findTask(userId, id);
   if (!existing) return notFound();
@@ -172,7 +175,7 @@ export async function completeTask(
     priority: existing.priority,
     // Preserve the time of day from the original due date, on the new date.
     dueAt: existing.dueAt ? next : null,
-    scheduledFor: existing.scheduledFor ? next.toISOString().slice(0, 10) : null,
+    scheduledFor: existing.scheduledFor ? dayIn(timezone, next) : null,
     estimateMinutes: existing.estimateMinutes,
     rrule: existing.rrule,
     recurrenceParentId: existing.recurrenceParentId ?? existing.id,
@@ -248,7 +251,7 @@ export async function habitsWithStreaks(userId: string, today: string): Promise<
   const [list, entries] = await Promise.all([
     repo.listHabits(userId),
     // A year is enough to establish any streak worth showing.
-    repo.habitEntryDatesSince(userId, addDays(parseISO(today), -400).toISOString().slice(0, 10)),
+    repo.habitEntryDatesSince(userId, shiftDay(today, -400)),
   ]);
 
   return list.map((habit) => ({

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { shortDay } from '@/lib/dates';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { dayIn, shiftDay, shortDay } from '@/lib/dates';
 
 describe('shortDay', () => {
   it('names today and yesterday', () => {
@@ -13,5 +13,33 @@ describe('shortDay', () => {
   it('drops the year only within the current one', () => {
     expect(shortDay('2026-03-05', '2026-10-17')).toBe('5 Mar');
     expect(shortDay('2025-03-05', '2026-10-17')).toBe('5 Mar 2025');
+  });
+});
+
+// The server's own zone must not move a calendar day. These passed in UTC all
+// along; east of UTC, date-fns' parseISO + toISOString landed a day early.
+describe('day arithmetic on a server east of UTC', () => {
+  const original = process.env.TZ;
+  beforeEach(() => {
+    process.env.TZ = 'Asia/Kolkata';
+  });
+  afterEach(() => {
+    if (original === undefined) delete process.env.TZ;
+    else process.env.TZ = original;
+  });
+
+  it('shifts by calendar days across month, year and leap day', () => {
+    expect(shiftDay('2026-12-10', 1)).toBe('2026-12-11');
+    expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
+    expect(shiftDay('2028-03-01', -1)).toBe('2028-02-29');
+    expect(shiftDay('2026-12-10', -400)).toBe('2025-11-05');
+  });
+
+  it("names an instant's day on the user's calendar, not UTC's", () => {
+    // 02:00 on 11 Dec in India is still 10 Dec in UTC.
+    const lateNight = new Date('2026-12-10T20:30:00Z');
+    expect(dayIn('Asia/Kolkata', lateNight)).toBe('2026-12-11');
+    expect(dayIn('UTC', lateNight)).toBe('2026-12-10');
+    expect(dayIn('America/New_York', lateNight)).toBe('2026-12-10');
   });
 });

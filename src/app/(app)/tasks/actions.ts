@@ -45,7 +45,7 @@ export async function completeTaskAction(_prev: FormState, formData: FormData): 
   const user = await requireUser();
   const id = String(formData.get('id') ?? '');
 
-  const result = await productivity.completeTask(user.id, id);
+  const result = await productivity.completeTask(user.id, id, new Date(), user.timezone);
   if (!result.ok) return toFormState(result.error);
 
   revalidateAll();

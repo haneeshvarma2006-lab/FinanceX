@@ -23,8 +23,6 @@ import { CADENCE_LABEL, type Cadence } from '@/modules/finance/recurring';
 type Account = { id: string; name: string; currency: string };
 type Category = { id: string; name: string; kind: string };
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 function Status({ state }: { state: FormState }) {
   if (!state.message) return null;
   return (
@@ -83,9 +81,12 @@ export function AddAccountForm({ defaultCurrency }: { defaultCurrency: string })
 export function AddTransactionForm({
   accounts,
   categories,
+  today,
 }: {
   accounts: Account[];
   categories: Category[];
+  /** The user's calendar day; the browser's UTC date is yesterday before 05:30 in India. */
+  today: string;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTransaction, {});
 
@@ -145,7 +146,7 @@ export function AddTransactionForm({
         label="Date"
         name="occurredOn"
         type="date"
-        defaultValue={today()}
+        defaultValue={today}
         required
         error={state.fieldErrors?.occurredOn}
       />
@@ -157,7 +158,7 @@ export function AddTransactionForm({
   );
 }
 
-export function AddTransferForm({ accounts }: { accounts: Account[] }) {
+export function AddTransferForm({ accounts, today }: { accounts: Account[]; today: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTransfer, {});
 
   return (
@@ -199,7 +200,7 @@ export function AddTransferForm({ accounts }: { accounts: Account[] }) {
           label="Date"
           name="occurredOn"
           type="date"
-          defaultValue={today()}
+          defaultValue={today}
           required
           error={state.fieldErrors?.occurredOn}
         />

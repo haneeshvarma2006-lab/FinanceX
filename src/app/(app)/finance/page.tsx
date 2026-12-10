@@ -37,17 +37,10 @@ import {
 } from '@/modules/finance/recurring';
 import { Sheet } from '@/components/ui/sheet';
 import { shortDay } from '@/lib/dates';
+import { monthRange } from '@/modules/finance/insights';
 import { todayFor } from '@/modules/dashboard/service';
 
 export const metadata: Metadata = { title: 'Finance' };
-
-function monthBounds(now = new Date()) {
-  const y = now.getUTCFullYear();
-  const m = now.getUTCMonth();
-  const start = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
-  const end = new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
-  return { start, end };
-}
 
 export default async function FinancePage({
   searchParams,
@@ -58,7 +51,7 @@ export default async function FinancePage({
   const { new: opening } = await searchParams;
   const today = todayFor(user.timezone);
   const currency = user.baseCurrency as Currency;
-  const { start, end } = monthBounds();
+  const { from: start, to: end } = monthRange(today.slice(0, 7));
 
   const [accounts, categories, balances, totals, transactions, budgets, monthTx, byCategory] =
     await Promise.all([
@@ -112,7 +105,7 @@ export default async function FinancePage({
                 defaultOpen={opening === 'transaction'}
                 className="col-span-4 h-12 text-base sm:order-last sm:h-10 sm:text-sm"
               >
-                <AddTransactionForm accounts={accounts} categories={categories} />
+                <AddTransactionForm accounts={accounts} categories={categories} today={today} />
               </Sheet>
             )}
             <Link
@@ -238,7 +231,7 @@ export default async function FinancePage({
                   description="Between your own accounts. Not counted as income or spending."
                   className="h-8 px-3 text-xs"
                 >
-                  <AddTransferForm accounts={accounts} />
+                  <AddTransferForm accounts={accounts} today={today} />
                 </Sheet>
               )}
               <Sheet
