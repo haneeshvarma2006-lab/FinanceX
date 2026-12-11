@@ -38,6 +38,9 @@ import { daysUntil, dueLabel } from '@/modules/finance/recurring';
 import { formatMoney, type Currency } from '@nestedflow/domain/money';
 import { buildWealth } from '@/modules/dashboard/wealth';
 import { WealthPanel } from './wealth-panel';
+import { FocusTimer } from './focus-timer';
+import * as productivityRepo from '@/modules/productivity/repository';
+import { FOCUS_MINUTES } from '@/modules/productivity/service';
 import { brand } from '@/lib/brand';
 import { hidePushNudge, hideSetupGuide } from './actions';
 import * as push from '@/modules/push/service';
@@ -67,7 +70,7 @@ export default async function TodayPage() {
   await runAutomationRules(user.id, snapshot);
   // The notification is raised now; the email goes after the page is sent.
   await remindDueBills(user.id, snapshot.today, after);
-  const [dueDecisions, wealth, recurring, accounts, budgets, jar, devices, alerts] =
+  const [dueDecisions, wealth, recurring, accounts, budgets, jar, devices, alerts, focus] =
     await Promise.all([
       decisionsRepo.listDueDecisions(user.id, snapshot.today),
       buildWealth(user, snapshot.today),
@@ -77,6 +80,7 @@ export default async function TodayPage() {
       cookies(),
       push.devices(user.id),
       marketsRepo.countActiveAlerts(user.id),
+      productivityRepo.runningFocusSession(user.id, new Date(renderedAt)),
     ]);
   const setup = {
     account: accounts.length > 0,
@@ -352,6 +356,15 @@ export default async function TodayPage() {
               </ul>
             )}
           </CardBody>
+          <div className="border-t border-border-subtle px-5 py-3">
+            <FocusTimer
+              key={focus?.id ?? 'idle'}
+              running={focus?.endedAt ? { id: focus.id, endsAt: focus.endedAt.getTime() } : null}
+              minutesToday={snapshot.focusMinutesToday}
+              renderedAt={renderedAt}
+              lengths={FOCUS_MINUTES}
+            />
+          </div>
         </Card>
 
         {/* ---------------------------------------------------------- money */}

@@ -16,7 +16,7 @@ import {
 import * as financeRepo from '@/modules/finance/repository';
 import * as tradingRepo from '@/modules/trading/repository';
 import { notify } from './notifications';
-import type { Goal, Habit, Project, Task } from './schema';
+import type { FocusSession, Goal, Habit, Project, Task } from './schema';
 import type { CheckpointInput, GoalInput, HabitInput, ProjectInput, TaskInput } from './validators';
 
 /* -------------------------------------------------------------- projects --- */
@@ -202,6 +202,44 @@ export async function reopenTask(userId: string, id: string): Promise<Result<Tas
 
 export async function deleteTask(userId: string, id: string): Promise<Result<null>> {
   return (await repo.deleteTask(userId, id)) ? ok(null) : notFound();
+}
+
+/* ----------------------------------------------------------------- focus --- */
+
+/** The block lengths offered, in minutes. */
+export const FOCUS_MINUTES = [15, 25, 50, 90] as const;
+
+/** Start a focus block. One at a time: while one runs, another is refused. */
+export async function startFocus(
+  userId: string,
+  plannedMinutes: number,
+  now = new Date(),
+): Promise<Result<FocusSession>> {
+  if (!(FOCUS_MINUTES as readonly number[]).includes(plannedMinutes)) {
+    return invalid('plannedMinutes', 'Choose one of the lengths offered');
+  }
+  // shortcut: check-then-insert, so two starts in the same instant could both
+  // land; take a per-user advisory lock here if that ever shows up.
+  if (await repo.runningFocusSession(userId, now)) {
+    return conflict('A focus block is already running');
+  }
+  return ok(
+    await repo.insertFocusSession(userId, {
+      taskId: null,
+      startedAt: now,
+      endedAt: new Date(now.getTime() + plannedMinutes * 60_000),
+      plannedMinutes,
+    }),
+  );
+}
+
+/** Stop a running block early; the time so far still counts. */
+export async function stopFocus(
+  userId: string,
+  id: string,
+  now = new Date(),
+): Promise<Result<null>> {
+  return (await repo.stopFocusSession(userId, id, now)) ? ok(null) : notFound();
 }
 
 /* ---------------------------------------------------------------- habits --- */

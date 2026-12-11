@@ -494,3 +494,41 @@ test('an entry can carry a drawing, like Apple Notes', async ({ page }) => {
   await page.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('1 entry matches')).toBeVisible();
 });
+
+test('a focus block runs on the Today page, survives a reload and stops early', async ({
+  page,
+}) => {
+  await register(page, 'focus');
+  await expect(page.getByText('No focus time yet today')).toBeVisible();
+
+  await page.getByLabel('Focus length').selectOption('15');
+  await page.getByRole('button', { name: 'Start focus' }).click();
+  const timer = page.getByRole('timer', { name: 'Focus time left' });
+  await expect(timer).toHaveText(/^1[45]:\d\d$/);
+
+  // The block is kept on the server, so a reload finds it still running.
+  await page.reload();
+  await expect(timer).toHaveText(/^1[45]:\d\d$/);
+
+  // Back brings the router's copy of the page from before you left: the count
+  // must not rewind to then. (A rewound count can't lose 7s in poll's 5s.)
+  const secondsLeft = async () => {
+    const [m, s] = (await timer.textContent())!.split(':').map(Number);
+    return m! * 60 + s!;
+  };
+  const before = await secondsLeft();
+  await page.getByRole('link', { name: 'Notes', exact: true }).first().click();
+  await page.waitForURL(/\/notes$/);
+  await page.waitForTimeout(8_000);
+  await page.goBack();
+  await expect.poll(secondsLeft).toBeLessThanOrEqual(before - 7);
+
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(timer).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start focus' })).toBeVisible();
+
+  // The block is the user's data, so it leaves with the export.
+  const body = await (await page.request.get('/api/account/export')).json();
+  expect(body.productivity.focusSessions).toHaveLength(1);
+  expect(body.productivity.focusSessions[0].plannedMinutes).toBe(15);
+});

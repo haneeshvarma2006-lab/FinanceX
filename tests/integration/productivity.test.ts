@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { getPool } from '@/lib/db/client';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
+import { buildTodaySnapshot } from '@/modules/dashboard/service';
 import * as repo from '@/modules/productivity/repository';
 import * as productivity from '@/modules/productivity/service';
 import { notify, seedNotificationPreferences } from '@/modules/productivity/notifications';
@@ -712,5 +713,66 @@ describe('productivity isolation', () => {
 
     const still = await repo.findTask(bob.id, bobTask.value.id);
     expect(still?.status).toBe('todo');
+  });
+});
+
+describe('focus blocks', () => {
+  const at = (iso: string) => new Date(iso);
+  const morning = at('2026-12-10T00:00:00Z');
+
+  it('runs one at a time and counts the minutes actually focused', async () => {
+    const user = await makeUser();
+    const started = await productivity.startFocus(user.id, 25, at('2026-12-10T04:00:00Z'));
+    if (!started.ok) throw new Error('start failed');
+
+    const again = await productivity.startFocus(user.id, 25, at('2026-12-10T04:10:00Z'));
+    expect(again.ok).toBe(false);
+
+    // Running, it counts so far; stopped at ten minutes, it counts ten.
+    expect(await repo.focusMinutesSince(user.id, morning, at('2026-12-10T04:05:00Z'))).toBe(5);
+    const stopped = await productivity.stopFocus(
+      user.id,
+      started.value.id,
+      at('2026-12-10T04:10:00Z'),
+    );
+    expect(stopped.ok).toBe(true);
+    expect(await repo.focusMinutesSince(user.id, morning, at('2026-12-10T06:00:00Z'))).toBe(10);
+  });
+
+  it('counts a block left to run out as its full length, and stopping it later changes nothing', async () => {
+    const user = await makeUser();
+    const started = await productivity.startFocus(user.id, 25, at('2026-12-10T04:00:00Z'));
+    if (!started.ok) throw new Error('start failed');
+
+    const later = at('2026-12-10T09:00:00Z');
+    expect(await repo.runningFocusSession(user.id, later)).toBeNull();
+    expect((await productivity.stopFocus(user.id, started.value.id, later)).ok).toBe(false);
+    expect(await repo.focusMinutesSince(user.id, morning, later)).toBe(25);
+  });
+
+  it("refuses a length it does not offer, and stopping someone else's block", async () => {
+    const alice = await makeUser('alice@example.com');
+    const bob = await makeUser('bob@example.com');
+    expect((await productivity.startFocus(alice.id, 600)).ok).toBe(false);
+
+    const started = await productivity.startFocus(alice.id, 25);
+    if (!started.ok) throw new Error('start failed');
+    expect((await productivity.stopFocus(bob.id, started.value.id)).ok).toBe(false);
+    expect(await repo.runningFocusSession(alice.id, new Date())).not.toBeNull();
+  });
+
+  it("counts today's focus from the user's midnight, not the server's", async () => {
+    const user = await makeUser();
+    // 00:30 on 11 Dec in India is still 10 Dec in UTC.
+    await productivity.startFocus(user.id, 15, at('2026-12-10T19:00:00Z'));
+
+    const snapshot = await buildTodaySnapshot(
+      user.id,
+      'Asia/Kolkata',
+      'INR',
+      at('2026-12-10T20:00:00Z'),
+    );
+    expect(snapshot.today).toBe('2026-12-11');
+    expect(snapshot.focusMinutesToday).toBe(15);
   });
 });

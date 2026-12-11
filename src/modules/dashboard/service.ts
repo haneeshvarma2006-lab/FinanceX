@@ -1,4 +1,3 @@
-import { parseISO } from 'date-fns';
 import type { Currency } from '@nestedflow/domain/money';
 import * as productivityRepo from '@/modules/productivity/repository';
 import * as productivity from '@/modules/productivity/service';
@@ -8,7 +7,7 @@ import * as tradingRepo from '@/modules/trading/repository';
 import { computeStrategyStats } from '@nestedflow/domain/trading';
 import type { Task } from '@/modules/productivity/schema';
 import type { HabitWithStreak } from '@/modules/productivity/service';
-import { dayIn } from '@/lib/dates';
+import { dayIn, instantAt } from '@/lib/dates';
 import { monthRange } from '@/modules/finance/insights';
 
 /**
@@ -92,11 +91,12 @@ export async function buildTodaySnapshot(
   baseCurrency: string,
   now: Date = new Date(),
 ): Promise<TodaySnapshot> {
-  const today = todayFor(timezone);
+  const today = dayIn(timezone, now);
   // Goals that follow an account catch up before anything reads them.
   await productivity.syncLinkedGoals(userId);
   const { from: monthStart, to: monthEnd } = monthRange(today.slice(0, 7));
-  const dayStart = parseISO(today);
+  // The user's midnight, not the server's.
+  const dayStart = instantAt(timezone, `${today}T00:00`);
 
   const [
     taskCounts,
@@ -124,7 +124,7 @@ export async function buildTodaySnapshot(
     financeRepo.periodTotals(userId, monthStart, monthEnd),
     finance.budgetProgress(userId, monthStart, monthEnd),
     tradingRepo.listTradingAccounts(userId),
-    productivityRepo.focusMinutesSince(userId, dayStart),
+    productivityRepo.focusMinutesSince(userId, dayStart, now),
   ]);
 
   const goalProgress = goals.map((goal) => productivity.describeProgress(goal, today));

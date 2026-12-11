@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { containsPattern } from '@/lib/query';
 import {
@@ -11,6 +11,7 @@ import {
   notifications,
   projects,
   tasks,
+  type FocusSession,
   type Goal,
   type GoalCheckpoint,
   type Habit,
@@ -237,27 +238,64 @@ export async function taskCounts(
 
 /* -------------------------------------------------------- focus sessions --- */
 
+/*
+ * A block is written with `endedAt` set to when its time will be up, so one
+ * left to run out needs no second write; stopping early moves `endedAt` back.
+ * Running means `endedAt` is still in the future.
+ */
 export async function insertFocusSession(
   userId: string,
-  input: { taskId: string | null; startedAt: Date; plannedMinutes: number },
-): Promise<void> {
-  await db.insert(focusSessions).values({ userId, ...input });
+  input: { taskId: string | null; startedAt: Date; endedAt: Date; plannedMinutes: number },
+): Promise<FocusSession> {
+  const [row] = await db
+    .insert(focusSessions)
+    .values({ userId, ...input })
+    .returning();
+
+  if (!row) throw new Error('Focus session insert returned no row');
+  return row;
 }
 
-export async function endFocusSession(userId: string, id: string): Promise<boolean> {
+export async function runningFocusSession(userId: string, now: Date): Promise<FocusSession | null> {
+  const [row] = await db
+    .select()
+    .from(focusSessions)
+    .where(and(eq(focusSessions.userId, userId), gt(focusSessions.endedAt, now)))
+    .orderBy(desc(focusSessions.startedAt))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Ends a running block now. One already over keeps its time: false. */
+export async function stopFocusSession(userId: string, id: string, now: Date): Promise<boolean> {
   const rows = await db
     .update(focusSessions)
-    .set({ endedAt: new Date() })
-    .where(and(eq(focusSessions.id, id), eq(focusSessions.userId, userId)))
+    .set({ endedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(focusSessions.id, id),
+        eq(focusSessions.userId, userId),
+        gt(focusSessions.endedAt, now),
+      ),
+    )
     .returning({ id: focusSessions.id });
 
   return rows.length > 0;
 }
 
-export async function focusMinutesSince(userId: string, since: Date): Promise<number> {
+export async function listFocusSessionsForExport(userId: string): Promise<FocusSession[]> {
+  return db
+    .select()
+    .from(focusSessions)
+    .where(eq(focusSessions.userId, userId))
+    .orderBy(asc(focusSessions.startedAt));
+}
+
+/** Minutes focused in blocks started since `since`; a running block counts so far. */
+export async function focusMinutesSince(userId: string, since: Date, now: Date): Promise<number> {
   const [row] = await db
     .select({
-      minutes: sql<string>`coalesce(sum(extract(epoch from (${focusSessions.endedAt} - ${focusSessions.startedAt})) / 60), 0)::int::text`,
+      minutes: sql<string>`coalesce(sum(extract(epoch from (least(${focusSessions.endedAt}, ${now.toISOString()}::timestamptz) - ${focusSessions.startedAt})) / 60), 0)::int::text`,
     })
     .from(focusSessions)
     .where(
