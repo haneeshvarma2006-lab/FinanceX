@@ -7,9 +7,9 @@ import { ScrollProgress } from './motion';
 import { ButtonLink } from './primitives';
 
 const LINKS = [
-  { href: '#features', label: 'Product' },
-  { href: '#connected', label: 'How it connects' },
-  { href: '#analytics', label: 'Analytics' },
+  { href: '/#features', label: 'Product' },
+  { href: '/#connected', label: 'How it connects' },
+  { href: '/#analytics', label: 'Analytics' },
 ] as const;
 
 /**
