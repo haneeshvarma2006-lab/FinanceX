@@ -10,9 +10,9 @@ import { Wordmark } from '@/components/ui/wordmark';
 import { cn } from '@/lib/cn';
 
 const LINKS = [
-  { href: '#features', label: 'Product' },
-  { href: '#connected', label: 'How it connects' },
-  { href: '#analytics', label: 'Analytics' },
+  { href: '/#features', label: 'Product' },
+  { href: '/#connected', label: 'How it connects' },
+  { href: '/#analytics', label: 'Analytics' },
 ] as const;
 
 const EASE = [0.22, 1, 0.36, 1] as const;

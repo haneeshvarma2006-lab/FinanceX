@@ -18,9 +18,17 @@ const COLUMNS = [
   {
     title: 'Product',
     links: [
-      { href: '#features', label: 'Features' },
-      { href: '#connected', label: 'How it connects' },
-      { href: '#analytics', label: 'Analytics' },
+      { href: '/#features', label: 'Features' },
+      { href: '/#connected', label: 'How it connects' },
+      { href: '/#analytics', label: 'Analytics' },
+    ],
+  },
+  {
+    title: 'Free tools',
+    links: [
+      { href: '/calculators/sip-calculator', label: 'SIP calculator' },
+      { href: '/calculators/emi-calculator', label: 'EMI calculator' },
+      { href: '/calculators/old-vs-new-tax-regime', label: 'Tax regime calculator' },
     ],
   },
   { title: 'Account', links: ACCOUNT_LINKS.signedOut },
@@ -37,7 +45,7 @@ export function SiteFooter({ signedIn = false }: { signedIn?: boolean }) {
   return (
     <footer className="border-t border-brand-line/60">
       <Container className="flex flex-col gap-12 py-14">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-6">
           <div className="flex flex-col gap-3 lg:col-span-2">
             <Wordmark className="text-base text-brand-ink" />
             <p className="max-w-sm text-2xl leading-tight font-semibold tracking-tight text-balance">
