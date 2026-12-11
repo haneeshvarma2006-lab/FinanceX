@@ -424,6 +424,15 @@ export async function searchLedger(
     .offset(offset);
 }
 
+/** Unpaged, unlike searchLedger: the account export holds every transaction. */
+export async function listTransactionsForExport(userId: string): Promise<Transaction[]> {
+  return db
+    .select()
+    .from(transactions)
+    .where(eq(transactions.userId, userId))
+    .orderBy(asc(transactions.occurredOn), asc(transactions.createdAt));
+}
+
 /** How many match, and money out and in, per currency: never added across currencies. */
 export async function ledgerTotals(
   userId: string,

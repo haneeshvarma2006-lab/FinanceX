@@ -9,6 +9,7 @@ import * as notesRepo from '@/modules/notes/repository';
 import * as decisionsRepo from '@/modules/decisions/repository';
 import * as marketsRepo from '@/modules/markets/repository';
 import * as pushRepo from '@/modules/push/repository';
+import * as rulesRepo from '@/modules/rules/repository';
 import { brand } from '@/lib/brand';
 
 /**
@@ -32,12 +33,16 @@ export async function GET(): Promise<NextResponse> {
     tradingAccounts,
     strategies,
     trades,
+    executions,
+    tradeNotes,
     preferences,
     consents,
     projects,
     tasks,
     habits,
+    habitEntries,
     goals,
+    goalCheckpoints,
     focusSessions,
     notificationPreferences,
     notes,
@@ -46,23 +51,28 @@ export async function GET(): Promise<NextResponse> {
     priceAlerts,
     holdings,
     devices,
+    rules,
   ] = await Promise.all([
     financeRepo.listAccounts(user.id, true),
     financeRepo.listCategories(user.id),
-    // Every transaction: one imported statement can hold hundreds.
-    financeRepo.searchLedger(user.id, {}, 20_000),
+    // Unpaged: the lists the app pages through stop at 100, 500 or 20,000 rows.
+    financeRepo.listTransactionsForExport(user.id),
     financeRepo.listBudgets(user.id),
     financeRepo.listSubscriptions(user.id),
     financeRepo.listNetWorthSnapshots(user.id),
     tradingRepo.listTradingAccounts(user.id),
     tradingRepo.listStrategies(user.id),
-    tradingRepo.listTrades(user.id, { limit: 500 }),
+    tradingRepo.listTradesForExport(user.id),
+    tradingRepo.listExecutionsForExport(user.id),
+    tradingRepo.listNotesForExport(user.id),
     emailRepo.listPreferences(user.id),
     identityRepo.listConsents(user.id),
-    productivityRepo.listProjects(user.id),
-    productivityRepo.listTasks(user.id, { limit: 100 }),
-    productivityRepo.listHabits(user.id),
+    productivityRepo.listProjectsForExport(user.id),
+    productivityRepo.listTasksForExport(user.id),
+    productivityRepo.listHabitsForExport(user.id),
+    productivityRepo.listHabitEntriesForExport(user.id),
     productivityRepo.listGoals(user.id),
+    productivityRepo.listCheckpointsForExport(user.id),
     productivityRepo.listFocusSessionsForExport(user.id),
     productivityRepo.listNotificationPreferences(user.id),
     notesRepo.listNotesForExport(user.id),
@@ -71,6 +81,7 @@ export async function GET(): Promise<NextResponse> {
     marketsRepo.listAlerts(user.id),
     marketsRepo.listHoldings(user.id),
     pushRepo.listForUser(user.id),
+    rulesRepo.listRules(user.id),
   ]);
 
   const payload = {
@@ -86,7 +97,16 @@ export async function GET(): Promise<NextResponse> {
       emailVerifiedAt: user.emailVerifiedAt,
       createdAt: user.createdAt,
     },
-    productivity: { projects, tasks, habits, goals, focusSessions },
+    productivity: {
+      projects,
+      tasks,
+      habits,
+      habitEntries,
+      goals,
+      goalCheckpoints,
+      focusSessions,
+    },
+    rules,
     notes,
     decisions,
     finance: {
@@ -100,7 +120,7 @@ export async function GET(): Promise<NextResponse> {
       // while signed in; the images are not inlined into this file.
       bills: bills.map(({ storageKey: _key, ...bill }) => bill),
     },
-    trading: { tradingAccounts, strategies, trades },
+    trading: { tradingAccounts, strategies, trades, executions, notes: tradeNotes },
     markets: { priceAlerts, holdings },
     // Which devices get push notifications. Their push addresses and keys are
     // left out: they are what lets anyone send to the device.

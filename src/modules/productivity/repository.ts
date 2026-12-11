@@ -631,3 +631,38 @@ export async function isNotificationKindEnabled(userId: string, kind: string): P
   // Absent means never configured; default on rather than silently dropping.
   return row?.enabled ?? true;
 }
+
+/* ---------------------------------------------------------------- export --- */
+
+/** Archived rows too, and unpaged: the account export holds everything. */
+export async function listProjectsForExport(userId: string): Promise<Project[]> {
+  return db
+    .select()
+    .from(projects)
+    .where(eq(projects.userId, userId))
+    .orderBy(asc(projects.createdAt));
+}
+
+export async function listHabitsForExport(userId: string): Promise<Habit[]> {
+  return db.select().from(habits).where(eq(habits.userId, userId)).orderBy(asc(habits.createdAt));
+}
+
+export async function listTasksForExport(userId: string): Promise<Task[]> {
+  return db.select().from(tasks).where(eq(tasks.userId, userId)).orderBy(asc(tasks.createdAt));
+}
+
+export async function listHabitEntriesForExport(userId: string): Promise<HabitEntry[]> {
+  return db
+    .select()
+    .from(habitEntries)
+    .where(eq(habitEntries.userId, userId))
+    .orderBy(asc(habitEntries.onDate));
+}
+
+export async function listCheckpointsForExport(userId: string): Promise<GoalCheckpoint[]> {
+  return db
+    .select()
+    .from(goalCheckpoints)
+    .where(eq(goalCheckpoints.userId, userId))
+    .orderBy(asc(goalCheckpoints.recordedAt));
+}

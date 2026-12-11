@@ -321,3 +321,26 @@ export async function realizedPnlSince(
     );
   return BigInt(row?.total ?? '0');
 }
+
+/* ---------------------------------------------------------------- export --- */
+
+/** Unpaged, unlike listTrades: the account export holds everything. */
+export async function listTradesForExport(userId: string): Promise<Trade[]> {
+  return db.select().from(trades).where(eq(trades.userId, userId)).orderBy(asc(trades.createdAt));
+}
+
+export async function listExecutionsForExport(userId: string): Promise<TradeExecution[]> {
+  return db
+    .select()
+    .from(tradeExecutions)
+    .where(eq(tradeExecutions.userId, userId))
+    .orderBy(asc(tradeExecutions.executedAt));
+}
+
+export async function listNotesForExport(userId: string): Promise<TradeNote[]> {
+  return db
+    .select()
+    .from(tradeNotes)
+    .where(eq(tradeNotes.userId, userId))
+    .orderBy(asc(tradeNotes.createdAt));
+}

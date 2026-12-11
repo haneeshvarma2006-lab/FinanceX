@@ -252,6 +252,13 @@ test('the export includes the productivity data', async ({ page }) => {
   expect(body.productivity.tasks).toHaveLength(1);
   expect(body.productivity.tasks[0].title).toBe('Exported task');
   expect(body.notificationPreferences.length).toBeGreaterThan(0);
+  // Every table the user writes to has a place, even while empty.
+  expect(body.productivity.habitEntries).toEqual([]);
+  expect(body.productivity.goalCheckpoints).toEqual([]);
+  expect(body.trading.executions).toEqual([]);
+  expect(body.trading.notes).toEqual([]);
+  // The starter rules every account gets are the user's to keep.
+  expect(body.rules.length).toBeGreaterThan(0);
 });
 
 test('every nav destination is reachable and has a heading', async ({ page }) => {
