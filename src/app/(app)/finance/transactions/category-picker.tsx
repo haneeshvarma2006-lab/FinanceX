@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useRef } from 'react';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import type { FormState } from '@/lib/result';
 import { recategoriseAction } from './actions';
@@ -50,6 +51,12 @@ export function CategoryPicker({
       {state.tone === 'error' && (
         <span role="alert" className="text-xs text-negative">
           {state.message}
+        </span>
+      )}
+      {state.tone === 'success' && !pending && (
+        <span role="status" className="inline-flex items-center gap-1 text-xs text-positive">
+          <Check aria-hidden className="size-3" />
+          Saved
         </span>
       )}
     </form>

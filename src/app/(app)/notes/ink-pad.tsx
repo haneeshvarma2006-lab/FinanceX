@@ -159,12 +159,19 @@ export function InkPad({
     if (strokes.current.length > 0) publish();
   }, [height, publish]);
 
+  /**
+   * Where the pen is on the page, in page units. Measured from the canvas as
+   * it is on screen right now, not from `scale`, which arrives a moment after
+   * the pad opens: a pen put down in that moment would otherwise be divided
+   * by zero and lost.
+   */
   function point(event: PointerEvent | React.PointerEvent): [number, number, number] {
     const rect = liveRef.current!.getBoundingClientRect();
+    const onScreen = rect.width / INK_WIDTH;
     const pressure = event.pointerType === 'pen' && event.pressure > 0 ? event.pressure : 0.5;
     return [
-      (event.clientX - rect.left) / scale,
-      (event.clientY - rect.top) / scale,
+      (event.clientX - rect.left) / onScreen,
+      (event.clientY - rect.top) / onScreen,
       Math.round(pressure * 100),
     ];
   }
@@ -199,6 +206,8 @@ export function InkPad({
     // Palm rejection: with a pen in use, a finger on the page is a hand resting.
     if (event.pointerType === 'touch' && penSeen.current) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // A page with no width yet (still being laid out) has nowhere to write.
+    if (event.currentTarget.getBoundingClientRect().width === 0) return;
     event.preventDefault();
     try {
       // Keeps the stroke when the pen strays off the page mid-line.

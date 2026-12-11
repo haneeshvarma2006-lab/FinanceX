@@ -112,7 +112,8 @@ test('resetting signs out a session elsewhere', async ({ browser }) => {
   const elsewhere = await other.newPage();
   const email = await register(elsewhere);
 
-  const here = await (await browser.newContext()).newPage();
+  const second = await browser.newContext();
+  const here = await second.newPage();
   const token = await plantResetToken(email);
   await here.goto(`/reset-password?token=${token}`);
   await here.getByLabel('New password').fill(NEW);
@@ -122,5 +123,7 @@ test('resetting signs out a session elsewhere', async ({ browser }) => {
   // The other browser's session was deleted server-side.
   await elsewhere.goto('/today');
   await expect(elsewhere).toHaveURL(/\/sign-in/);
+  // Both closed, or the signed-in page lingers into later tests' failure screenshots.
   await other.close();
+  await second.close();
 });

@@ -458,7 +458,28 @@ test('an entry can carry a drawing, like Apple Notes', async ({ page }) => {
   await form.getByLabel('Title', { exact: true }).fill('Sunday');
   await form.getByRole('button', { name: 'Add drawing' }).click();
   const pad = form.getByRole('img', { name: /Blank page/ });
+  // Write only once the pad has its size, sits clear of the floating header,
+  // and nothing covers the spots the pen will touch: a stroke that lands on
+  // the header instead of the paper never reaches the page.
+  await expect
+    .poll(() => pad.evaluate((canvas: HTMLCanvasElement) => canvas.width))
+    .toBeGreaterThan(0);
+  await pad.evaluate((canvas) => {
+    const top = canvas.getBoundingClientRect().top + window.scrollY - 160;
+    window.scrollTo({ top, behavior: 'instant' });
+  });
   const box = (await pad.boundingBox())!;
+  const under = (x: number, y: number) =>
+    page.evaluate(
+      ([px, py]) => document.elementFromPoint(px!, py!)?.getAttribute('aria-label') ?? '',
+      [box.x + x, box.y + y],
+    );
+  for (const [x, y] of [
+    [45, 40],
+    [85, 100],
+  ] as const) {
+    await expect.poll(() => under(x, y)).toMatch(/^Blank page/);
+  }
   // Two strokes: something like a "t".
   await page.mouse.move(box.x + 60, box.y + 40);
   await page.mouse.down();

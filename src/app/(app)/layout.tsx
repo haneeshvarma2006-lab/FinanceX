@@ -14,6 +14,7 @@ import { countUnreadNotifications } from '@/modules/productivity/repository';
 import { listActiveAlerts } from '@/modules/markets/repository';
 import { AlertWatcher } from './alert-watcher';
 import { ServiceWorker } from '@/components/pwa/service-worker';
+import { SignOutForm } from '@/components/pwa/sign-out-form';
 import { NotificationBell } from '@/components/ui/notification-bell';
 import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { MainNav, type NavItem } from '@/components/ui/nav';
@@ -131,7 +132,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               name={user.displayName}
               email={user.email}
               signOut={
-                <form action={signOutAction}>
+                <SignOutForm action={signOutAction}>
                   <button
                     type="submit"
                     role="menuitem"
@@ -140,7 +141,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                     <LogOut aria-hidden className="size-4" />
                     Sign out
                   </button>
-                </form>
+                </SignOutForm>
               }
             />
           </div>

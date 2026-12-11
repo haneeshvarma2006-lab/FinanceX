@@ -83,14 +83,11 @@ export async function resyncPushAction(
   if (typeof previousEndpoint !== 'string' || previousEndpoint.length > 1000) {
     return { ok: false, message: 'Unknown device' };
   }
-  const known = (await push.devices(user.id)).some((d) => d.endpoint === previousEndpoint);
-  if (!known) return { ok: false, message: 'This device was removed' };
-  const result = await push.subscribe(
+  const result = await push.replaceDevice(
     user.id,
+    previousEndpoint,
     { endpoint: subscription?.endpoint, keys: subscription?.keys ?? null },
     (await headers()).get('user-agent'),
   );
-  if (!result.ok) return { ok: false, message: result.error.message };
-  if (subscription.endpoint !== previousEndpoint) await push.unsubscribe(user.id, previousEndpoint);
-  return { ok: true };
+  return result.ok ? { ok: true } : { ok: false, message: result.error.message };
 }

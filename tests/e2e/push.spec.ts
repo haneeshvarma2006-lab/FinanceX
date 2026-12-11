@@ -15,7 +15,7 @@ import { resetRateLimits } from './fixtures';
 
 test.beforeEach(resetRateLimits);
 
-async function register(page: Page, label: string) {
+async function register(page: Page, label: string): Promise<string> {
   const email = `e2e-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
   await page.goto('/sign-up');
   await page.getByLabel('Name').fill('Push Tester');
@@ -25,9 +25,15 @@ async function register(page: Page, label: string) {
   await page.getByLabel(/accept the terms/i).check();
   await page.getByRole('button', { name: /create account/i }).click();
   await expect(page).toHaveURL(/\/today$/, { timeout: 15_000 });
+  return email;
 }
 
 const FAKE_PUSH = () => {
+  // Chromium's headless shell, which CI runs, reports notifications as
+  // blocked whatever permission the test grants; the full browser honours
+  // the grant. Stood in for here so the test means the same on both.
+  Object.defineProperty(Notification, 'permission', { configurable: true, get: () => 'granted' });
+  Notification.requestPermission = async () => 'granted';
   // Kept for the browser session, as a real subscription outlives the page.
   const endpoint = 'https://fcm.googleapis.com/fcm/send/e2e-device-1';
   const keys = {
@@ -145,6 +151,31 @@ test('notifications are turned on for a device, tested, and turned off', async (
   await page.goto('/settings/notifications');
   await expect(device).toContainText('On.');
   await device.getByRole('button', { name: 'Turn off on this device' }).click();
+  await expect(device).toContainText('Off.');
+  await expect(page.getByText('Devices with notifications on')).toHaveCount(0);
+});
+
+test('signing out switches off this device’s notifications', async ({ page, context }) => {
+  await context.grantPermissions(['notifications']);
+  await page.addInitScript(FAKE_PUSH);
+  const email = await register(page, 'signout');
+
+  await page.goto('/settings/notifications');
+  const device = page.getByRole('region', { name: 'Notifications on this device' });
+  await device.getByRole('button', { name: 'Turn on' }).click();
+  await expect(page.getByText('Devices with notifications on')).toBeVisible();
+
+  // A shared or borrowed phone: once its owner signs out, their reminders stop.
+  await page.getByRole('button', { name: 'Account', exact: true }).click();
+  await page.getByRole('menuitem', { name: /sign out/i }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  expect(await page.evaluate(() => sessionStorage.getItem('nf-fake-sub'))).toBeNull();
+
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('a sufficiently long passphrase');
+  await page.getByRole('button', { name: /^sign in$/i }).click();
+  await expect(page).toHaveURL(/\/today$/, { timeout: 15_000 });
+  await page.goto('/settings/notifications');
   await expect(device).toContainText('Off.');
   await expect(page.getByText('Devices with notifications on')).toHaveCount(0);
 });

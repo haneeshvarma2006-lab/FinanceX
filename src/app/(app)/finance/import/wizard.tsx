@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { Check, FileSpreadsheet, LockKeyhole } from 'lucide-react';
 import { formatMoney, isCurrency, type Currency } from '@nestedflow/domain/money';
 import { Button } from '@/components/ui/button';
 import { CheckboxField, Field, FormAlert, SelectField } from '@/components/ui/form';
+import { useEarlyFile } from '@/components/ui/use-early-file';
 import { Badge } from '@/components/ui/money';
 import { cn } from '@/lib/cn';
 import {
@@ -253,6 +254,9 @@ export function ImportWizard({
       body: table.slice(at + 1).filter((r) => r.length >= 2),
     });
   }
+  // A statement picked before the page finished loading is still read.
+  const filePicker = useRef<HTMLDivElement>(null);
+  useEarlyFile(filePicker, (file) => void onFile(file));
 
   function update(change: Partial<ColumnMapping>) {
     if (!mapping) return;
@@ -427,7 +431,7 @@ export function ImportWizard({
           ))}
         </SelectField>
 
-        <div className="flex flex-col gap-1.5">
+        <div ref={filePicker} className="flex flex-col gap-1.5">
           <label htmlFor="statement-file" className="text-xs font-medium text-text-secondary">
             Statement file (PDF or CSV)
           </label>
