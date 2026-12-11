@@ -27,8 +27,8 @@ pnpm test:e2e        # production build, real browser
 | `pnpm format:check` | ✅ clean                                            |
 | `pnpm typecheck`    | ✅ clean                                            |
 | `pnpm audit`        | ✅ no known vulnerabilities                         |
-| `pnpm test`         | ✅ **613 passing** (519 app + 85 domain + 9 tokens) |
-| `pnpm test:e2e`     | ✅ **95 passing**, Chromium, production build       |
+| `pnpm test`         | ✅ **617 passing** (523 app + 85 domain + 9 tokens) |
+| `pnpm test:e2e`     | ✅ **96 passing**, Chromium, production build       |
 | `pnpm build`        | ✅ 56 routes                                        |
 | Migrations          | ✅ 18 applied to a clean database                   |
 | CI workflow         | ✅ runs on every push                               |

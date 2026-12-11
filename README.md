@@ -14,16 +14,16 @@ is to rename before any public use.
 All nine core modules are built, tested and verified: auth and account
 settings, dashboard, tasks and projects, goals and habits, finance, trading
 journal, notifications, query/export primitives, and privacy controls, plus a
-user-editable rules engine. A focus-timer UI is not started.
+user-editable rules engine and a focus timer.
 
-Last verified 2026-12-10:
+Last verified 2026-12-11:
 
 | Gate                      | Result                                       |
 | ------------------------- | -------------------------------------------- |
 | Lint / format / typecheck | clean                                        |
 | Dependency audit          | no known vulnerabilities                     |
-| Unit + integration tests  | **613 passing** against real PostgreSQL      |
-| End-to-end tests          | **95 passing** in Chromium, production build |
+| Unit + integration tests  | **617 passing** against real PostgreSQL      |
+| End-to-end tests          | **96 passing** in Chromium, production build |
 | Build                     | 56 routes (36 pages, 20 API)                 |
 | CI                        | GitHub Actions on every push                 |
 
@@ -37,7 +37,8 @@ Full evidence in [`docs/STATUS.md`](docs/STATUS.md).
   goals behind pace, budgets exceeded, and runs of losing trades.
 - **Tasks** — projects, priorities, scheduled days, hard deadlines, search,
   filtering, sorting, pagination, and RFC 5545 recurrence that materialises
-  exactly one successor on completion.
+  exactly one successor on completion. A focus timer on the Today page counts
+  the minutes you actually focused.
 - **Habits and goals** — streaks computed from entries (never stored), and
   goals that keep exact precision whether the target is 42.195 km or ₹300,000.
 - **Finance** — accounts, categories, transactions, transfers, budgets,

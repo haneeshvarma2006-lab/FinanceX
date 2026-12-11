@@ -1,6 +1,6 @@
 # Nested Flow — Build Status
 
-Last verified: **2026-12-10**. Every result below was produced by running the
+Last verified: **2026-12-11**. Every result below was produced by running the
 command named, in this environment. Nothing is asserted from inspection alone.
 Sections further down are a dated history: each describes the build as it was
 on its date.
@@ -13,11 +13,40 @@ on its date.
 | `pnpm format:check` | ✅ clean                                               |
 | `pnpm typecheck`    | ✅ clean                                               |
 | `pnpm audit`        | ✅ **no known vulnerabilities** (39 cleared, below)    |
-| `pnpm test`         | ✅ **613 passing** (519 app + 85 domain + 9 tokens)    |
-| `pnpm test:e2e`     | ✅ **95 passing**, Chromium, production build          |
+| `pnpm test`         | ✅ **617 passing** (523 app + 85 domain + 9 tokens)    |
+| `pnpm test:e2e`     | ✅ **96 passing**, Chromium, production build          |
 | `pnpm build`        | ✅ 56 routes (36 pages, 20 API)                        |
 | Migrations          | ✅ 18 applied to clean databases                       |
 | CI workflow         | ✅ runs on every push; the last red run is fixed below |
+
+Integration and E2E tests run against real PostgreSQL databases, not mocks.
+
+## Added and fixed — 2026-12-11
+
+1. **Focus timer.** The "Today's work" card starts a 15, 25, 50 or 90 minute
+   block, counts it down, and stops it early. Blocks live in `focus_sessions`,
+   so a reload or another device shows the same one; one runs at a time. A
+   block left to run out counts its full length; one stopped early counts the
+   minutes until the stop. The countdown runs on the server's clock, so a
+   phone whose clock is off still ends on time, and a page brought back with
+   Back (Next.js restores it from its cache, unasked) reads itself again
+   instead of rewinding the count. "Focus minutes today" now counts from the
+   user's midnight, not the server's. Not built yet: linking a block to a task,
+   an alert when time is up, and the v1 API for it.
+2. **The account export was not "everything", as the privacy notice and terms
+   promise.** Tasks stopped at 100, trades at 500 and transactions at 20,000,
+   because the export used the lists the app pages through; archived projects
+   and habits were left out; and trade fills, trade notes, habit check-ins,
+   goal check-ins and automation rules were missing. Each now has an unpaged
+   export query; decisions (5,000) and bills (100,000) keep caps no real
+   account reaches. Focus blocks are in it too.
+3. **The handwriting E2E test failed on full Chromium.** It drew with raw
+   mouse input at fixed points on the pad, and full Chromium delivers that only
+   to what is on screen and on top. The pad could open below the window (CI
+   needed a retry; locally it failed), and scrolling it into view put its top
+   under the floating nav, which then took the pen-down (10 of 10 runs failed).
+   Each stroke now starts with `hover()`, which scrolls the point into view and
+   waits until nothing covers it: 10 of 10 runs pass.
 
 ## Fixes — 2026-12-10
 
@@ -53,11 +82,6 @@ on its date.
    `instantAt`) and the existing `monthRange` from Insights, which already did
    it right. Tests run under `Asia/Kolkata`, and each was checked to fail
    against the old code.
-
-**Known and not yet fixed:** focus minutes "today" count from the server's
-midnight, which matters once a focus timer exists.
-
-Integration and E2E tests run against real PostgreSQL databases, not mocks.
 
 ## Test inventory — 258 app + 90 package + 58 E2E
 
@@ -429,8 +453,7 @@ assumed.
 
 1. **Decide the product name** — blocking for anything public, and the point at
    which a store listing makes the conflict expensive.
-2. The focus timer — `focus_sessions` exists and the dashboard reads it, but
-   there is no UI to start one.
+2. ~~The focus timer.~~ Done on 2026-12-11, on the Today page.
 3. ~~CSV import for transactions.~~ Done: statement PDFs and CSVs import
    idempotently via `external_id` (`/finance/import`).
 4. Editing an existing rule. Rules can be created, paused and deleted, but not
