@@ -464,18 +464,20 @@ test('an entry can carry a drawing, like Apple Notes', async ({ page }) => {
 
   await form.getByLabel('Title', { exact: true }).fill('Sunday');
   await form.getByRole('button', { name: 'Add drawing' }).click();
-  const pad = form.getByRole('img', { name: /Blank page/ });
-  const box = (await pad.boundingBox())!;
+  const pad = form.getByRole('img', { name: /^(Blank|Handwritten) page/ });
+  // Raw mouse input only reaches what is on screen and on top. hover() scrolls
+  // the pen-down point into view and clear of the floating nav; the pad then
+  // captures the pointer for the rest of the stroke.
+  async function stroke([x, y]: [number, number], ...rest: [number, number][]) {
+    await pad.hover({ position: { x, y } });
+    const box = (await pad.boundingBox())!;
+    await page.mouse.down();
+    for (const [px, py] of rest) await page.mouse.move(box.x + px, box.y + py, { steps: 8 });
+    await page.mouse.up();
+  }
   // Two strokes: something like a "t".
-  await page.mouse.move(box.x + 60, box.y + 40);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 64, box.y + 70, { steps: 8 });
-  await page.mouse.move(box.x + 68, box.y + 100, { steps: 8 });
-  await page.mouse.up();
-  await page.mouse.move(box.x + 45, box.y + 60);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 85, box.y + 60, { steps: 8 });
-  await page.mouse.up();
+  await stroke([60, 40], [64, 70], [68, 100]);
+  await stroke([45, 60], [85, 60]);
   await expect(form.getByRole('img', { name: 'Handwritten page, 2 strokes' })).toBeVisible();
 
   // Undo and redo the last stroke.
