@@ -11,7 +11,7 @@ import {
   subscribeInstall,
   type InstallState,
 } from '@/components/pwa/install-prompt';
-import { PUSH_ENDPOINT_KEY } from '@/components/pwa/service-worker';
+import { forgetEndpoint, rememberEndpoint } from '@/components/pwa/device-storage';
 import { subscribePushAction, testPushAction, unsubscribePushAction } from './push-actions';
 
 type Status =
@@ -135,7 +135,7 @@ export function DevicePush({
         setMessage(result.message);
         return;
       }
-      localStorage.setItem(PUSH_ENDPOINT_KEY, subscription.endpoint);
+      rememberEndpoint(subscription.endpoint);
       setStatus('on');
       setToast('Notifications are on for this device');
       router.refresh();
@@ -157,7 +157,7 @@ export function DevicePush({
         await subscription.unsubscribe();
         await unsubscribePushAction(endpoint);
       }
-      localStorage.removeItem(PUSH_ENDPOINT_KEY);
+      forgetEndpoint();
       setStatus('off');
       router.refresh();
     } finally {

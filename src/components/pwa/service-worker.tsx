@@ -2,10 +2,8 @@
 
 import { useEffect } from 'react';
 import { resyncPushAction } from '@/app/(app)/settings/notifications/push-actions';
+import { forgetEndpoint, rememberEndpoint, rememberedEndpoint } from './device-storage';
 import { captureInstallPrompt } from './install-prompt';
-
-/** Where this device remembers the subscription the server last accepted. */
-export const PUSH_ENDPOINT_KEY = 'nf-push-endpoint';
 
 /**
  * Starts the service worker (push notifications, the offline page) and keeps
@@ -26,13 +24,13 @@ export function ServiceWorker() {
         const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
         if (cancelled || !('PushManager' in window) || Notification.permission !== 'granted')
           return;
-        const saved = localStorage.getItem(PUSH_ENDPOINT_KEY);
+        const saved = rememberedEndpoint();
         const subscription = await registration.pushManager.getSubscription();
         if (!saved || !subscription || subscription.endpoint === saved) return;
         const json = subscription.toJSON();
         const result = await resyncPushAction(saved, { endpoint: json.endpoint, keys: json.keys });
-        if (result.ok) localStorage.setItem(PUSH_ENDPOINT_KEY, subscription.endpoint);
-        else localStorage.removeItem(PUSH_ENDPOINT_KEY);
+        if (result.ok) rememberEndpoint(subscription.endpoint);
+        else forgetEndpoint();
       } catch {
         // No service worker (private mode, an old browser): the app works without one.
       }

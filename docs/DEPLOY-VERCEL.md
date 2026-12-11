@@ -200,7 +200,7 @@ Do not assume any of them:
       missing, `APP_URL` is wrong.
 - [ ] Sign-up, sign-in and sign-out work. Sign-up exercises argon2, which is
       the native module most likely to break in a bundled deployment.
-- [ ] `/manifest.webmanifest` and `/icon.svg` both return 200.
+- [ ] `/manifest.webmanifest`, `/icon.svg`, `/icons/icon-192.png` and `/sw.js` all return 200.
 - [ ] Rate limiting attributes requests to distinct IPs, not one shared bucket.
 - [ ] Watch the database connection count under a little concurrent load.
 
@@ -217,7 +217,8 @@ still outstanding:
 - **The name is not cleared** — see `docs/NAME-RESEARCH.md`.
 - **Legal pages are drafts** and say so on their face.
 - **No backups, no monitoring, no external security review.**
-- **CI has never run.**
+- **CI runs on every push** (lint, types, unit and integration tests, build, and the
+  browser suite), but no one has to approve a red build before it deploys.
 
 A private staging deployment is reasonable now. A public one is not.
 
@@ -238,3 +239,37 @@ Password reset is offered only when email can reach users. To turn it on:
 
 A delivery failure is recorded in `email_log` with the provider's HTTP status
 and never crashes the request. `/api/health` does not check email.
+
+## Push notifications (reminders with the app closed)
+
+Bill reminders, price alerts and the rest can reach a phone's lock screen even
+when Nested Flow is closed, through the browsers' own push services. Off until
+three variables are set:
+
+1. Make a key pair once, anywhere with Node:
+   `npx web-push generate-vapid-keys`. Keep it: a new pair signs every device
+   out of notifications.
+2. In Vercel set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from that pair, and
+   `VAPID_SUBJECT` to a way to reach you, as `mailto:you@example.com` or an
+   `https://` address. Mark the private key Sensitive. Redeploy.
+3. On a phone: open the site, install it (Android: Chrome menu → Install app;
+   iPhone: Share → Add to Home Screen, then open it from there), go to
+   Settings → Notifications and tap Turn on, then Send a test.
+
+A malformed or missing value never stops the app from starting; push simply
+stays off and the settings page says so. `PUSH_TRANSPORT=log` exists for tests
+only and must not be set here.
+
+## The daily reminders job
+
+`vercel.json` asks Vercel Cron to call `/api/cron/reminders` once a day (02:30
+UTC, 08:00 in India). It sends each bill reminder that is due, as an in-app
+notification, a push and, when email is set up, an email, once per due date.
+It refuses every call until `CRON_SECRET` is set:
+
+1. Generate a long random value (`openssl rand -hex 32`).
+2. Set it as `CRON_SECRET` in Vercel (Sensitive) and redeploy. Vercel sends it
+   to the job as `Authorization: Bearer <CRON_SECRET>`.
+
+Without it, reminders still appear whenever someone opens Today; they just do
+not arrive on their own.

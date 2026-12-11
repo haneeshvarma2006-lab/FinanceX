@@ -1,6 +1,6 @@
 import webpush from 'web-push';
 import { getEnv } from '@/lib/env';
-import { invalid, ok, type Result } from '@/lib/result';
+import { invalid, notFound, ok, type Result } from '@/lib/result';
 import { deviceLabel, isAllowedPushEndpoint } from './endpoint';
 import * as repo from './repository';
 import type { PushSubscriptionRow } from './schema';
@@ -135,6 +135,25 @@ export async function subscribe(
   }
   await repo.upsert({ userId, endpoint, p256dh, auth, label: deviceLabel(userAgent) });
   return ok(null);
+}
+
+/**
+ * The browser renewed a device's subscription. The new one takes the old
+ * one's place only if the old one is still saved, so a device removed from
+ * another phone's settings does not come back by itself. The old entry goes
+ * first: it stopped working when the browser renewed it, and it must not
+ * count against the device limit.
+ */
+export async function replaceDevice(
+  userId: string,
+  previousEndpoint: string,
+  input: SubscriptionInput,
+  userAgent: string | null,
+): Promise<Result<null>> {
+  const known = (await repo.listForUser(userId)).some((d) => d.endpoint === previousEndpoint);
+  if (!known) return notFound('This device was removed');
+  if (input.endpoint !== previousEndpoint) await repo.removeEndpoint(userId, previousEndpoint);
+  return subscribe(userId, input, userAgent);
 }
 
 export async function unsubscribe(userId: string, endpoint: string): Promise<boolean> {

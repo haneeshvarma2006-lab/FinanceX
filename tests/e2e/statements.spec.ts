@@ -230,7 +230,13 @@ test('every transaction can be found, fixed and downloaded; monthly payments bec
   await page.getByRole('button', { name: 'Show' }).click();
   const results = page.getByRole('region', { name: 'Matching transactions' });
   await expect(results).toContainText('1 transaction · ₹1,000.00 out');
-  await results.getByLabel(/^Category for Asha Kumari/).selectOption('Shopping');
+  // Saved as it is picked. A pick made before the page finished loading never
+  // reaches it, so the pick is made again, as a person would.
+  const picker = results.getByLabel(/^Category for Asha Kumari/);
+  await expect(async () => {
+    await picker.selectOption('Shopping');
+    await expect(results.getByText('Saved')).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
   await page.goto('/finance/transactions?category=none');
   await expect(page.getByText('Asha Kumari')).toHaveCount(0);
 

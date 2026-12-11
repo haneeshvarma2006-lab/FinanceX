@@ -7,6 +7,7 @@ import type { Worker } from 'tesseract.js';
 import { isCurrency, parseAmount, type Currency } from '@nestedflow/domain/money';
 import { Button } from '@/components/ui/button';
 import { CheckboxField, Field, FormAlert, SelectField } from '@/components/ui/form';
+import { useEarlyFile } from '@/components/ui/use-early-file';
 import { cn } from '@/lib/cn';
 import { readReceipt, type ReceiptGuess } from '@/modules/finance/receipt';
 import {
@@ -247,6 +248,10 @@ export function BillScanner({
     }
   }
 
+  // A photo picked before the page finished loading is still read.
+  const pickers = useRef<HTMLDivElement>(null);
+  useEarlyFile(pickers, (file) => void onFile(file));
+
   const picker = (capture: boolean, label: string, Icon: typeof Camera, primary: boolean) => (
     <label
       className={cn(
@@ -293,7 +298,7 @@ export function BillScanner({
 
       {phase === 'idle' && (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
+          <div ref={pickers} className="flex flex-wrap gap-2">
             {picker(true, 'Take a photo', Camera, true)}
             {picker(false, 'Choose a photo', ImageUp, false)}
           </div>

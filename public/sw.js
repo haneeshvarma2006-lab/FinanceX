@@ -76,8 +76,12 @@ self.addEventListener('notificationclick', (event) => {
       const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
       if (open) {
         await open.focus();
-        if ('navigate' in open) await open.navigate(target);
-        return;
+        try {
+          // Only a window this worker controls can be steered.
+          if ('navigate' in open) return void (await open.navigate(target));
+        } catch {
+          // Not controlled by this worker: open the page in its own window.
+        }
       }
       await self.clients.openWindow(target);
     })(),

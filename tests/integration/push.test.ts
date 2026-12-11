@@ -191,6 +191,43 @@ describe('push notifications', () => {
     expect(device?.lastSentAt).not.toBeNull();
   });
 
+  it('takes a renewed subscription in place of the old one, but never brings back a removed device', async () => {
+    const user = await makeUser('renew@example.com');
+    await push.subscribe(user.id, sub('old'), null);
+
+    // Renewed: the new endpoint replaces the old.
+    expect((await push.replaceDevice(user.id, sub('old').endpoint, sub('new'), null)).ok).toBe(
+      true,
+    );
+    expect((await push.devices(user.id)).map((d) => d.endpoint)).toEqual([sub('new').endpoint]);
+
+    // Removed in settings: a renewal from that device does not re-add it.
+    const [device] = await push.devices(user.id);
+    await push.removeDevice(user.id, device!.id);
+    expect((await push.replaceDevice(user.id, sub('new').endpoint, sub('newer'), null)).ok).toBe(
+      false,
+    );
+    expect(await pushRepo.countForUser(user.id)).toBe(0);
+
+    // At the device limit, a renewal still goes through: the old one no longer counts.
+    for (let i = 0; i < push.MAX_DEVICES; i += 1)
+      await push.subscribe(user.id, sub(`full${i}`), null);
+    expect(
+      (await push.replaceDevice(user.id, sub('full0').endpoint, sub('renewed'), null)).ok,
+    ).toBe(true);
+    const endpoints = (await push.devices(user.id)).map((d) => d.endpoint);
+    expect(endpoints).toHaveLength(push.MAX_DEVICES);
+    expect(endpoints).toContain(sub('renewed').endpoint);
+    expect(endpoints).not.toContain(sub('full0').endpoint);
+
+    // Nobody can renew their way onto someone else's device.
+    const other = await makeUser('renew-other@example.com');
+    expect(
+      (await push.replaceDevice(other.id, sub('full1').endpoint, sub('stolen'), null)).ok,
+    ).toBe(false);
+    expect(await pushRepo.countForUser(other.id)).toBe(0);
+  });
+
   it('only removes your own devices', async () => {
     const owner = await makeUser('owner@example.com');
     const other = await makeUser('intruder@example.com');

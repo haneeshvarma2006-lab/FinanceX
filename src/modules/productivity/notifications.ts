@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { pushToUser } from '@/modules/push/service';
 import * as repo from './repository';
 
@@ -105,17 +106,26 @@ export async function notify(userId: string, input: NotifyInput): Promise<boolea
   // A new notification also goes to the person's phones, if they turned that
   // on. Only new ones: deduplication keeps a reminder from buzzing twice.
   if (created) {
-    try {
-      await pushToUser(userId, {
+    const send = () =>
+      pushToUser(userId, {
         title: input.title,
         body: input.body,
         href: href ?? '/notifications',
         tag: input.entityId ? `${input.kind}:${input.entityId}` : input.kind,
         urgency: input.kind === 'price_alert' ? 'high' : 'normal',
-      });
-    } catch (error) {
-      // The notification is saved either way; a push failure costs only the buzz.
-      console.error('push failed', error instanceof Error ? error.name : 'unknown');
+      }).then(
+        () => undefined,
+        // The notification is saved either way; a push failure costs only the buzz.
+        (error: unknown) =>
+          console.error('push failed', error instanceof Error ? error.name : 'unknown'),
+      );
+    try {
+      // After the response, inside a request, so a slow push service never
+      // holds up a page.
+      after(send);
+    } catch {
+      // Outside a request (a job, a test): send now.
+      await send();
     }
   }
   return created;
