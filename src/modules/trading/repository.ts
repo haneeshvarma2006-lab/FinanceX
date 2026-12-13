@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lt, min, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import {
   strategies,
@@ -204,6 +204,45 @@ export async function closedPnlSeries(
     .orderBy(asc(trades.closedAt));
 
   return rows.map((r) => BigInt(r.pnl));
+}
+
+/** Trades in live accounts that closed in [from, to), oldest first: a year's results. */
+export async function listLiveTradesClosedBetween(
+  userId: string,
+  from: Date,
+  to: Date,
+): Promise<{ trade: Trade; accountName: string }[]> {
+  return db
+    .select({ trade: trades, accountName: tradingAccounts.name })
+    .from(trades)
+    .innerJoin(tradingAccounts, eq(tradingAccounts.id, trades.tradingAccountId))
+    .where(
+      and(
+        eq(trades.userId, userId),
+        eq(trades.status, 'closed'),
+        // Paper and backtest results are practice, not income.
+        eq(tradingAccounts.environment, 'live'),
+        gte(trades.closedAt, from),
+        lt(trades.closedAt, to),
+      ),
+    )
+    .orderBy(asc(trades.closedAt));
+}
+
+/** When the first trade in a live account closed, or null if none has. */
+export async function firstLiveCloseAt(userId: string): Promise<Date | null> {
+  const [row] = await db
+    .select({ at: min(trades.closedAt) })
+    .from(trades)
+    .innerJoin(tradingAccounts, eq(tradingAccounts.id, trades.tradingAccountId))
+    .where(
+      and(
+        eq(trades.userId, userId),
+        eq(trades.status, 'closed'),
+        eq(tradingAccounts.environment, 'live'),
+      ),
+    );
+  return row?.at ?? null;
 }
 
 /* ------------------------------------------------------------ executions --- */

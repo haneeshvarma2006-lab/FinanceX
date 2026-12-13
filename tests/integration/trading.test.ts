@@ -361,6 +361,134 @@ describe('performance statistics', () => {
   });
 });
 
+describe('financial year', () => {
+  /** A long trade of 10 units, bought and sold at the given prices and times. */
+  async function roundTrip(
+    userId: string,
+    tradingAccountId: string,
+    symbol: string,
+    assetClass: 'equity' | 'futures',
+    fills: [{ price: string; at: string }, { price: string; at: string }],
+    fee = '0',
+  ) {
+    const created = await trading.createTrade(userId, {
+      tradingAccountId,
+      symbol,
+      assetClass,
+      direction: 'long',
+    });
+    if (!created.ok) throw new Error('setup failed');
+    for (const [side, fill] of [
+      ['buy', fills[0]],
+      ['sell', fills[1]],
+    ] as const) {
+      const added = await trading.addExecution(userId, created.value.id, {
+        side,
+        quantity: '10',
+        price: fill.price,
+        fee,
+        executedAt: fill.at,
+      });
+      if (!added.ok) throw new Error('fill failed');
+    }
+  }
+
+  it("sums live trades by India's April-to-March year, on the user's clock", async () => {
+    const { user, account } = await makeTrader();
+    const zone = 'Asia/Kolkata';
+
+    // 31 March, 9:30 am to 3 pm in India: last year, intraday.
+    await roundTrip(user.id, account.id, 'INFY', 'equity', [
+      { price: '100', at: '2026-03-31T04:00:00Z' },
+      { price: '110', at: '2026-03-31T09:30:00Z' },
+    ]);
+    // Bought 31 March, sold at 12:30 am on 1 April in India: this year, and
+    // delivery. On UTC's calendar both fills fall on 31 March.
+    await roundTrip(
+      user.id,
+      account.id,
+      'TCS',
+      'equity',
+      [
+        { price: '100', at: '2026-03-31T05:00:00Z' },
+        { price: '110', at: '2026-03-31T19:00:00Z' },
+      ],
+      '10',
+    );
+    await roundTrip(user.id, account.id, 'NIFTY', 'futures', [
+      { price: '24100', at: '2026-12-10T04:00:00Z' },
+      { price: '24000', at: '2026-12-10T08:00:00Z' },
+    ]);
+    await roundTrip(user.id, account.id, 'SBIN', 'equity', [
+      { price: '800', at: '2026-12-11T04:00:00Z' },
+      { price: '820', at: '2026-12-11T08:00:00Z' },
+    ]);
+    // Practice doesn't count, and dollars are never added to rupees.
+    const paper = await repo.insertTradingAccount(user.id, {
+      name: 'Practice',
+      broker: 'Manual',
+      currency: 'INR',
+      startingBalanceMinor: 0n,
+      riskPerTradeBps: 100,
+      environment: 'paper',
+    });
+    await roundTrip(user.id, paper.id, 'PAPER', 'equity', [
+      { price: '1', at: '2026-12-11T04:00:00Z' },
+      { price: '9', at: '2026-12-11T08:00:00Z' },
+    ]);
+    const usd = await repo.insertTradingAccount(user.id, {
+      name: 'US stocks',
+      broker: 'Manual',
+      currency: 'USD',
+      startingBalanceMinor: 0n,
+      riskPerTradeBps: 100,
+      environment: 'live',
+    });
+    await roundTrip(user.id, usd.id, 'AAPL', 'equity', [
+      { price: '200', at: '2026-12-11T15:00:00Z' },
+      { price: '201', at: '2026-12-11T16:00:00Z' },
+    ]);
+
+    const year = async (fy: number) =>
+      trading.summarizeYear(
+        (await trading.financialYearTrades(user.id, zone, fy)).map((row) => row.trade),
+        zone,
+      );
+
+    const [inr, dollars, ...none] = await year(2026);
+    expect(none).toEqual([]);
+    expect(inr?.currency).toBe('INR');
+    expect(inr?.stats.trades).toBe(3);
+    expect(inr?.stats.wins).toBe(2);
+    // +₹80 after ₹20 of charges, -₹1,000, +₹200.
+    expect(inr?.stats.netPnlMinor).toBe(8000n - 100000n + 20000n);
+    expect(inr?.feesMinor).toBe(2000n);
+    expect(inr?.lines).toEqual([
+      { label: 'Equity, delivery', trades: 1, netPnlMinor: 8000n },
+      { label: 'Equity, intraday', trades: 1, netPnlMinor: 20000n },
+      { label: 'Futures', trades: 1, netPnlMinor: -100000n },
+    ]);
+    expect(dollars?.currency).toBe('USD');
+    expect(dollars?.stats.netPnlMinor).toBe(1000n);
+
+    const [lastYear] = await year(2025);
+    expect(lastYear?.lines).toEqual([
+      { label: 'Equity, intraday', trades: 1, netPnlMinor: 10000n },
+    ]);
+
+    const now = new Date('2026-12-13T06:00:00Z');
+    expect(await trading.tradingYears(user.id, zone, now)).toEqual([2026, 2025]);
+    // A fill typed with the wrong year lists ten years, not thirty-seven.
+    await roundTrip(user.id, account.id, 'OLD', 'equity', [
+      { price: '1', at: '1990-06-01T04:00:00Z' },
+      { price: '2', at: '1990-06-01T08:00:00Z' },
+    ]);
+    const years = await trading.tradingYears(user.id, zone, now);
+    expect(years).toHaveLength(10);
+    expect(years.at(-1)).toBe(2017);
+  });
+});
+
 describe('trading isolation', () => {
   it('cannot read or write another account trades', async () => {
     const alice = await makeTrader('alice@example.com');

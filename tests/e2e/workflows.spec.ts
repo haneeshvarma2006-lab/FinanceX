@@ -155,6 +155,13 @@ test('journals a trade and derives P&L from its fills', async ({ page }) => {
   await expect(page.locator('text=Realised P&L').locator('..')).toContainText('2,500.00');
   await expect(page.locator('text=Win rate').locator('..')).toContainText('100%');
 
+  // This financial year counts it, and its CSV is ready for a CA.
+  const year = page.getByRole('region', { name: 'Financial year' });
+  await expect(year.getByRole('row', { name: /Equity, intraday/ })).toContainText('2,500.00');
+  const href = await year.getByRole('link', { name: /as CSV$/ }).getAttribute('href');
+  const csv = await (await page.request.get(href!)).text();
+  expect(csv).toContain(',INFY,"Equity, intraday",long,100,250,275,0.00,2500.00,INR');
+
   // Journal it: how it felt, in one tap, and what happened.
   await page.getByRole('button', { name: 'FOMO', exact: true }).click();
   await page.getByLabel('Notes').fill('Chased the breakout after missing the first move.');

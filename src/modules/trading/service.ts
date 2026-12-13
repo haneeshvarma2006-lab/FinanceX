@@ -1,4 +1,4 @@
-import { instantAt } from '@/lib/dates';
+import { dayIn, financialYear, instantAt } from '@/lib/dates';
 import { invalid, notFound, ok, type Result } from '@/lib/result';
 import { exponentOf, parseAmount, type Currency } from '@nestedflow/domain/money';
 import { formatDecimal, openedSoonAfterLoss, parseDecimal } from '@nestedflow/domain/trading';
@@ -7,6 +7,7 @@ import {
   computeTradeMetrics,
   equityCurve,
   rMultiple,
+  type StrategyStats,
 } from '@nestedflow/domain/trading';
 import * as repo from './repository';
 import type { Trade, TradeExecution, TradeNote } from './schema';
@@ -200,6 +201,93 @@ export async function accountPerformance(userId: string, tradingAccountId: strin
     stats: computeStrategyStats(pnls),
     curve: equityCurve(account.startingBalanceMinor, pnls),
   };
+}
+
+/* -------------------------------------------------------- financial year --- */
+
+/** The years the picker offers, newest first: this one back to the first live close. */
+export async function tradingYears(
+  userId: string,
+  timezone: string,
+  now = new Date(),
+): Promise<number[]> {
+  const current = financialYear(dayIn(timezone, now));
+  const first = await repo.firstLiveCloseAt(userId);
+  const oldest = first ? financialYear(dayIn(timezone, first)) : current;
+  // Ten at most, so a fill typed with the wrong year can't list a century.
+  const count = Math.min(10, Math.max(1, current - oldest + 1));
+  return Array.from({ length: count }, (_, i) => current - i);
+}
+
+/** Live trades that closed in a financial year, by the user's calendar. */
+export function financialYearTrades(userId: string, timezone: string, year: number) {
+  // shortcut: a trade counts whole in the year it closes, so a position scaled
+  // out across 31 March lands in the closing year. If that matters, replay
+  // computeTradeMetrics over the fills before each 1 April.
+  return repo.listLiveTradesClosedBetween(
+    userId,
+    instantAt(timezone, `${year}-04-01T00:00`),
+    instantAt(timezone, `${year + 1}-04-01T00:00`),
+  );
+}
+
+const ASSET_LINES: Record<string, string> = {
+  futures: 'Futures',
+  option: 'Options',
+  crypto: 'Crypto',
+  forex: 'Forex',
+};
+
+/**
+ * How a closed trade is usually grouped in an Indian return. The user's CA
+ * decides how each is taxed; this only sorts. Equity closed the day it opened
+ * is intraday, and held overnight, delivery.
+ */
+export function yearLine(
+  trade: Pick<Trade, 'assetClass' | 'openedAt' | 'closedAt'>,
+  timezone: string,
+): string {
+  if (trade.assetClass !== 'equity') return ASSET_LINES[trade.assetClass] ?? trade.assetClass;
+  const sameDay =
+    trade.openedAt !== null &&
+    trade.closedAt !== null &&
+    dayIn(timezone, trade.openedAt) === dayIn(timezone, trade.closedAt);
+  return sameDay ? 'Equity, intraday' : 'Equity, delivery';
+}
+
+export type YearLine = { label: string; trades: number; netPnlMinor: bigint };
+export type YearSummary = {
+  currency: string;
+  stats: StrategyStats;
+  feesMinor: bigint;
+  lines: YearLine[];
+};
+
+/** A year's closed trades summed per currency: two currencies are never added. */
+export function summarizeYear(closed: readonly Trade[], timezone: string): YearSummary[] {
+  const byCurrency = new Map<string, Trade[]>();
+  for (const trade of closed) {
+    const list = byCurrency.get(trade.currency) ?? [];
+    list.push(trade);
+    byCurrency.set(trade.currency, list);
+  }
+
+  return [...byCurrency].map(([currency, list]) => {
+    const lines = new Map<string, YearLine>();
+    for (const trade of list) {
+      const label = yearLine(trade, timezone);
+      const line = lines.get(label) ?? { label, trades: 0, netPnlMinor: 0n };
+      line.trades += 1;
+      line.netPnlMinor += trade.realizedPnlMinor;
+      lines.set(label, line);
+    }
+    return {
+      currency,
+      stats: computeStrategyStats(list.map((t) => t.realizedPnlMinor)),
+      feesMinor: list.reduce((sum, t) => sum + t.feesMinor, 0n),
+      lines: [...lines.values()].sort((a, b) => a.label.localeCompare(b.label)),
+    };
+  });
 }
 
 /* --------------------------------------------------------------- journal --- */

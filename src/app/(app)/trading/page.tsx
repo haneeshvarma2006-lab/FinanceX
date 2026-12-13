@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/states';
 import { Badge, Money, PageHeader } from '@/components/ui/money';
 import { Sheet } from '@/components/ui/sheet';
 import { TradingTabs } from './tabs';
+import { FinancialYearCard } from './financial-year';
 import type { Currency } from '@nestedflow/domain/money';
 import { formatDecimal, parseDecimal, plannedRewardRisk } from '@nestedflow/domain/trading';
 import { COSTLY_EMOTIONS, EMOTION_LABELS } from '@/modules/trading/validators';
@@ -26,10 +27,10 @@ export const metadata: Metadata = { title: 'Trading journal' };
 export default async function TradingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string }>;
+  searchParams: Promise<{ new?: string; fy?: string }>;
 }) {
   const user = await requireUser();
-  const { new: opening } = await searchParams;
+  const { new: opening, fy } = await searchParams;
 
   const [accounts, strategies] = await Promise.all([
     repo.listTradingAccounts(user.id),
@@ -38,11 +39,22 @@ export default async function TradingPage({
 
   const primary = accounts[0];
   const journalCurrency = primary?.currency ?? user.baseCurrency;
-  const [trades, performance, journal] = await Promise.all([
+  const hasLive = accounts.some((a) => a.environment === 'live');
+  const [trades, performance, journal, years] = await Promise.all([
     repo.listTrades(user.id, { limit: 25 }),
     primary ? trading.accountPerformance(user.id, primary.id) : Promise.resolve(undefined),
     trading.journalInsights(user.id, journalCurrency),
+    hasLive ? trading.tradingYears(user.id, user.timezone) : Promise.resolve([]),
   ]);
+  // A year off the list (typed into the address bar) falls back to this one.
+  const year = years.includes(Number(fy)) ? Number(fy) : years[0];
+  const yearSummaries =
+    year === undefined
+      ? []
+      : trading.summarizeYear(
+          (await trading.financialYearTrades(user.id, user.timezone, year)).map((r) => r.trade),
+          user.timezone,
+        );
 
   const now = wallTime(user.timezone, new Date());
   const accountName = new Map(accounts.map((a) => [a.id, a]));
@@ -152,6 +164,10 @@ export default async function TradingPage({
             </CardBody>
           </Card>
         </>
+      )}
+
+      {year !== undefined && (
+        <FinancialYearCard year={year} years={years} summaries={yearSummaries} />
       )}
 
       <Card accent="trading">

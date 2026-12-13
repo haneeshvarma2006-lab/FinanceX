@@ -76,3 +76,17 @@ export function instantAt(timezone: string, value: string): Date {
   const guess = asUtc - zoneOffset(timezone, new Date(asUtc));
   return new Date(asUtc - zoneOffset(timezone, new Date(guess)));
 }
+
+/**
+ * The financial year a day falls in: India's April-to-March year, named by
+ * the year it starts. 13 Dec 2026 and 31 Mar 2027 are both in 2026.
+ */
+export function financialYear(isoDay: string): number {
+  const year = Number(isoDay.slice(0, 4));
+  return isoDay.slice(5, 7) >= '04' ? year : year - 1;
+}
+
+/** "FY 2026-27", as Indian brokers and tax forms write it. */
+export function financialYearLabel(startYear: number): string {
+  return `FY ${startYear}-${String((startYear + 1) % 100).padStart(2, '0')}`;
+}

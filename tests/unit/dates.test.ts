@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { dayIn, instantAt, shiftDay, shortDay, wallTime } from '@/lib/dates';
+import {
+  dayIn,
+  financialYear,
+  financialYearLabel,
+  instantAt,
+  shiftDay,
+  shortDay,
+  wallTime,
+} from '@/lib/dates';
 
 describe('shortDay', () => {
   it('names today and yesterday', () => {
@@ -53,6 +61,15 @@ describe('day arithmetic on a server east of UTC', () => {
     // A value that names its own zone is taken as it is.
     expect(at('Asia/Kolkata', '2026-12-10T20:00:00Z')).toBe('2026-12-10T20:00:00.000Z');
     expect(instantAt('Asia/Kolkata', '2026-13-40T20:00').getTime()).toBeNaN();
+  });
+
+  it('names the April-to-March financial year a day falls in', () => {
+    expect(financialYear('2026-12-13')).toBe(2026);
+    expect(financialYear('2027-03-31')).toBe(2026);
+    expect(financialYear('2026-04-01')).toBe(2026);
+    expect(financialYear('2026-03-31')).toBe(2025);
+    expect(financialYearLabel(2026)).toBe('FY 2026-27');
+    expect(financialYearLabel(2099)).toBe('FY 2099-00');
   });
 
   it('shows an instant as the wall clock a datetime-local field holds', () => {
