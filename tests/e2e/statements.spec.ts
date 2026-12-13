@@ -230,7 +230,11 @@ test('every transaction can be found, fixed and downloaded; monthly payments bec
   await page.getByRole('button', { name: 'Show' }).click();
   const results = page.getByRole('region', { name: 'Matching transactions' });
   await expect(results).toContainText('1 transaction · ₹1,000.00 out');
+  // Picking a category saves it in the background, with nothing shown on
+  // success: wait for that request, or the next page can beat it.
+  const saved = page.waitForResponse((r) => r.request().headers()['next-action'] !== undefined);
   await results.getByLabel(/^Category for Asha Kumari/).selectOption('Shopping');
+  expect((await saved).ok()).toBe(true);
   await page.goto('/finance/transactions?category=none');
   await expect(page.getByText('Asha Kumari')).toHaveCount(0);
 
