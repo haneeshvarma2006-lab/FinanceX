@@ -1,6 +1,6 @@
 # Nested Flow — Build Status
 
-Last verified: **2026-12-11**. Every result below was produced by running the
+Last verified: **2026-12-13**. Every result below was produced by running the
 command named, in this environment. Nothing is asserted from inspection alone.
 Sections further down are a dated history: each describes the build as it was
 on its date.
@@ -13,13 +13,40 @@ on its date.
 | `pnpm format:check` | ✅ clean                                               |
 | `pnpm typecheck`    | ✅ clean                                               |
 | `pnpm audit`        | ✅ **no known vulnerabilities** (39 cleared, below)    |
-| `pnpm test`         | ✅ **617 passing** (523 app + 85 domain + 9 tokens)    |
+| `pnpm test`         | ✅ **619 passing** (525 app + 85 domain + 9 tokens)    |
 | `pnpm test:e2e`     | ✅ **96 passing**, Chromium, production build          |
 | `pnpm build`        | ✅ 56 routes (36 pages, 20 API)                        |
 | Migrations          | ✅ 18 applied to clean databases                       |
 | CI workflow         | ✅ runs on every push; the last red run is fixed below |
 
 Integration and E2E tests run against real PostgreSQL databases, not mocks.
+
+## Added and fixed — 2026-12-13
+
+1. **Financial-year summary in the trading journal.** A card on `/trading`
+   shows one Indian financial year (1 April to 31 March, on the user's clock)
+   of trades in live accounts: net P&L after the charges entered on each fill,
+   charges, trades closed, won and lost, and the same split by line: equity
+   intraday (closed the day it opened), equity delivery, futures, options,
+   crypto and forex. Paper and backtest accounts are left out, and each
+   currency gets its own block. Earlier years appear as a picker once a live
+   trade closed in them (ten at most). `/trading/export?fy=2026` downloads the
+   year's trades as CSV for a CA. Limits: a trade counts whole in the year it
+   closed, so a position scaled out across 31 March lands in the closing year;
+   and nothing here is a tax computation.
+2. **Not built: an alert when a focus block ends.** The only scheduler is the
+   daily reminders cron (`vercel.json`, 08:00 in India), so a server push can't
+   land when a block ends; a page-only alert would miss the case that matters,
+   a phone with the app closed.
+3. **The flaky bank-statement E2E test, explained.** Picking a category saves
+   it with a server action and shows nothing on success; the test then opened
+   the next page at once, so on a busy machine the page could load before the
+   save and still list the payment as not sorted (the retry CI needed on
+   2026-12-11, and one local failure today). The test now waits for the save's
+   response. Holding every server action for 1.5 s fails the old test every
+   time and passes the new one. People are not affected: the picker is
+   disabled while it saves. The earlier one-off CI retries at lines 57 and 114
+   left no output to check, so their cause stays unknown.
 
 ## Added and fixed — 2026-12-11
 

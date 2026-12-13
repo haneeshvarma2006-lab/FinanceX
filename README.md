@@ -16,13 +16,13 @@ settings, dashboard, tasks and projects, goals and habits, finance, trading
 journal, notifications, query/export primitives, and privacy controls, plus a
 user-editable rules engine and a focus timer.
 
-Last verified 2026-12-11:
+Last verified 2026-12-13:
 
 | Gate                      | Result                                       |
 | ------------------------- | -------------------------------------------- |
 | Lint / format / typecheck | clean                                        |
 | Dependency audit          | no known vulnerabilities                     |
-| Unit + integration tests  | **617 passing** against real PostgreSQL      |
+| Unit + integration tests  | **619 passing** against real PostgreSQL      |
 | End-to-end tests          | **96 passing** in Chromium, production build |
 | Build                     | 56 routes (36 pages, 20 API)                 |
 | CI                        | GitHub Actions on every push                 |
@@ -54,7 +54,10 @@ Full evidence in [`docs/STATUS.md`](docs/STATUS.md).
 - **Trading journal** — trading accounts, strategies, trades, executions,
   psychology notes. Entry price, exit price and realised P&L are **derived from
   executions**, so partial fills and scaling in/out are representable. Win rate,
-  profit factor, expectancy, R-multiple, equity curve and drawdown.
+  profit factor, expectancy, R-multiple, equity curve and drawdown. A
+  financial-year view (April to March) of live accounts: net P&L, charges and
+  trades by line (equity intraday and delivery, futures, options, crypto,
+  forex), with a CSV for a CA.
 - **Markets** — live crypto, and gold, forex and shares with a market-data
   key; a portfolio of holdings and price alerts.
 - **Notes** — a private diary of text and handwriting, and a decision journal.
