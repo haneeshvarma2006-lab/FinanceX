@@ -19,7 +19,7 @@ export default async function ImportPage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Money"
         accent="finance"
@@ -29,7 +29,7 @@ export default async function ImportPage() {
       />
 
       {accounts.length === 0 ? (
-        <Card accent="finance">
+        <Card>
           <EmptyState
             icon={<Wallet aria-hidden className="size-5" />}
             title="First, which account is this statement for?"
@@ -52,7 +52,7 @@ export default async function ImportPage() {
             icon={<FileUp className="size-4" />}
             description="PDF e-statements, password-locked ones too, or CSV. Scanned paper statements can't be read."
           />
-          <CardBody>
+          <CardBody className="pt-4 pb-6">
             <ImportWizard
               accounts={accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))}
               categories={categories.filter((c) => c.kind === 'expense').map((c) => c.name)}

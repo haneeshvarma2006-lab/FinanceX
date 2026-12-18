@@ -1,7 +1,7 @@
 import { brand } from '@/lib/brand';
 import { cn } from '@/lib/cn';
 import { personas } from './data';
-import { FadeUp, GlowCard } from './motion';
+import { FadeUp, Surface } from './motion';
 import { Container, ICONS, SectionHeader, TONE_SOFT, type IconName } from './primitives';
 import { Rail } from './rail';
 
@@ -17,8 +17,8 @@ import { Rail } from './rail';
  */
 export function Audience() {
   return (
-    <section className="py-24 sm:py-32">
-      <Container className="flex flex-col gap-14">
+    <section className="py-20 sm:py-28">
+      <Container className="flex flex-col gap-12 sm:gap-16">
         <FadeUp>
           <SectionHeader
             eyebrow="Who it is for"
@@ -36,26 +36,28 @@ export function Audience() {
             const Icon = ICONS[persona.icon as IconName];
             return (
               <FadeUp key={persona.who} delay={i * 0.06} className="h-full">
-                <GlowCard tone={persona.tone} className="h-full">
-                  <figure className="flex h-full flex-col gap-6 p-6">
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'inline-flex size-11 items-center justify-center rounded-full ring-1 ring-inset',
-                        TONE_SOFT[persona.tone],
-                      )}
-                    >
-                      <Icon className="size-5" strokeWidth={1.75} />
-                    </span>
-                    <blockquote className="flex-1 text-base leading-relaxed text-pretty text-brand-ink">
+                <Surface className="h-full">
+                  <figure className="flex h-full flex-col gap-8 p-6 sm:p-7">
+                    <blockquote className="flex-1 font-serif text-2xl leading-[1.18] font-normal tracking-display text-pretty text-brand-ink">
                       {persona.line}
                     </blockquote>
-                    <figcaption className="border-t border-brand-line/70 pt-4">
-                      <p className="text-sm font-medium text-brand-ink">{persona.who}</p>
-                      <p className="text-xs text-brand-ink-subtle">{persona.role}</p>
+                    <figcaption className="flex items-center gap-3 border-t border-brand-line/70 pt-5">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'inline-flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset',
+                          TONE_SOFT[persona.tone],
+                        )}
+                      >
+                        <Icon className="size-4" strokeWidth={1.75} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-brand-ink">{persona.who}</p>
+                        <p className="text-xs text-brand-ink-subtle">{persona.role}</p>
+                      </div>
                     </figcaption>
                   </figure>
-                </GlowCard>
+                </Surface>
               </FadeUp>
             );
           })}

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ChevronRight, Download } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import * as repo from '@/modules/identity/repository';
@@ -7,6 +8,9 @@ import { DeleteAccountForm } from './delete-form';
 import { brand } from '@/lib/brand';
 
 export const metadata: Metadata = { title: 'Privacy & data' };
+
+const NOTICE_LINK =
+  'group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/60';
 
 export default async function PrivacySettingsPage() {
   const user = await requireUser();
@@ -20,7 +24,7 @@ export default async function PrivacySettingsPage() {
           description="Plainly, so you can decide whether you are comfortable with it."
         />
         <CardBody>
-          <ul className="flex list-disc flex-col gap-2 pl-5 text-sm text-pretty text-text-secondary">
+          <ul className="flex list-disc flex-col gap-2.5 pl-5 text-sm text-pretty text-text-secondary marker:text-text-muted">
             <li>Your name, email address, time zone and base currency.</li>
             <li>Your date of birth, used only for the age check at sign-up and not shared.</li>
             <li>
@@ -41,17 +45,19 @@ export default async function PrivacySettingsPage() {
 
       <Card>
         <CardHeader title="Your consents" description="What you have agreed to, and when." />
-        <CardBody className="p-0">
-          <ul className="divide-y divide-border-subtle">
+        <CardBody className="p-0 sm:px-0">
+          <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
             {consents.length === 0 && (
-              <li className="px-5 py-4 text-sm text-text-muted">Nothing recorded.</li>
+              <li className="px-5 py-4 text-sm text-text-muted sm:px-6">Nothing recorded.</li>
             )}
             {consents.map((consent) => (
               <li
                 key={consent.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-5 py-3"
+                className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 transition-colors hover:bg-surface-overlay/40 sm:px-6"
               >
-                <span className="text-sm text-text-primary">{consent.kind.replace(/_/g, ' ')}</span>
+                <span className="text-sm font-medium text-text-primary">
+                  {consent.kind.replace(/_/g, ' ')}
+                </span>
                 <span className="numeric text-xs text-text-muted">
                   v{consent.documentVersion} ·{' '}
                   {consent.revokedAt
@@ -64,41 +70,52 @@ export default async function PrivacySettingsPage() {
         </CardBody>
       </Card>
 
-      <Card>
-        <CardHeader
-          title="Export your data"
-          description={`Everything ${brand.name} holds about you, as JSON.`}
-        />
-        <CardBody className="flex flex-col gap-3">
-          <p className="text-sm text-pretty text-text-secondary">
-            The export contains your profile, financial records, trades and notes. It does not
-            contain your password, which is stored only as an irreversible hash.
-          </p>
-          <div>
-            <a
-              href="/api/account/export"
-              download
-              className="inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay px-4 py-2.5 text-sm text-text-primary transition-colors hover:border-border-strong"
-            >
-              Download export
-            </a>
-          </div>
-        </CardBody>
-      </Card>
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader
+            title="Export your data"
+            description={`Everything ${brand.name} holds about you, as JSON.`}
+          />
+          <CardBody className="flex flex-col gap-4">
+            <p className="text-sm text-pretty text-text-secondary">
+              The export contains your profile, financial records, trades and notes. It does not
+              contain your password, which is stored only as an irreversible hash.
+            </p>
+            <div>
+              <a
+                href="/api/account/export"
+                download
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm font-medium text-text-primary shadow-(--shadow-edge) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
+              >
+                <Download aria-hidden className="size-4 text-text-secondary" />
+                Download export
+              </a>
+            </div>
+          </CardBody>
+        </Card>
 
-      <Card>
-        <CardHeader title="Notices" />
-        <CardBody className="flex flex-col gap-2 text-sm text-text-secondary">
-          <Link href="/legal/privacy" className="text-accent hover:underline">
-            Privacy notice
-          </Link>
-          <Link href="/legal/terms" className="text-accent hover:underline">
-            Terms of use
-          </Link>
-        </CardBody>
-      </Card>
+        <Card>
+          <CardHeader title="Notices" />
+          <CardBody className="flex flex-col gap-1 px-2 sm:px-3">
+            <Link href="/legal/privacy" className={NOTICE_LINK}>
+              Privacy notice
+              <ChevronRight
+                aria-hidden
+                className="size-4 text-text-muted transition-transform duration-[var(--duration-fast)] ease-(--ease-out-soft) group-hover:translate-x-0.5"
+              />
+            </Link>
+            <Link href="/legal/terms" className={NOTICE_LINK}>
+              Terms of use
+              <ChevronRight
+                aria-hidden
+                className="size-4 text-text-muted transition-transform duration-[var(--duration-fast)] ease-(--ease-out-soft) group-hover:translate-x-0.5"
+              />
+            </Link>
+          </CardBody>
+        </Card>
+      </div>
 
-      <Card className="border-negative/30">
+      <Card tone="negative">
         <CardHeader
           title="Delete your account"
           description="Permanent. Everything above is removed and cannot be recovered."

@@ -53,8 +53,11 @@ export function ExpandableStats({ stats }: { stats: readonly ExpandableStat[] })
               </p>
               <p
                 className={cn(
-                  'numeric mt-2 overflow-hidden text-lg leading-tight font-semibold tracking-tight break-words sm:text-xl',
-                  i === 0 && 'max-sm:text-3xl',
+                  'numeric mt-2 overflow-hidden leading-tight tracking-tight break-words',
+                  // The first figure is the headline: set large in the serif.
+                  i === 0
+                    ? 'font-serif text-4xl leading-none font-normal sm:text-display sm:leading-none'
+                    : 'text-xl font-semibold sm:text-2xl',
                   stat.tone === 'positive' && 'text-positive',
                   stat.tone === 'negative' && 'text-negative',
                   !stat.tone && 'text-text-primary',

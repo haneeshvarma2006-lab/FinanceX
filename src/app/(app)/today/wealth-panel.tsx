@@ -20,16 +20,24 @@ function Tile({
 }) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-2', className)}>
-      <dt className="text-2xs font-medium tracking-wide text-text-muted uppercase">{label}</dt>
+      <dt className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">{label}</dt>
       <dd className="flex min-w-0 flex-col gap-2">{children}</dd>
       {detail && <p className="text-xs text-pretty text-text-muted">{detail}</p>}
     </div>
   );
 }
 
+/** The four supporting figures: quiet inner tiles beside the hero. */
+const INNER =
+  'rounded-2xl border border-border-subtle/70 bg-surface-overlay/30 p-4 md:col-span-1 xl:col-span-3';
+
 const VALUE =
-  'stat-roll text-xl leading-tight font-semibold tracking-tight text-text-primary sm:text-2xl';
+  'stat-roll numeric text-xl leading-tight font-semibold tracking-tight text-text-primary sm:text-2xl';
 const EMPTY = 'text-sm text-text-secondary';
+const EMPTY_LINK = cn(
+  EMPTY,
+  'w-fit underline decoration-border-strong underline-offset-4 hover:text-text-primary hover:decoration-current',
+);
 
 const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
 
@@ -37,6 +45,9 @@ const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC'
  * Five figures for the whole system: what you own, what you keep, how far
  * your goals have come, how trading is going and whether planned work gets
  * done. Each says plainly when there is nothing behind it yet.
+ *
+ * Net worth stands alone as the serif hero; the other four sit beside it as
+ * small tiles, two by two on wide screens and in a row on tablets.
  */
 export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string }) {
   const { netWorth, savingsRate, goals, trading, tasks } = wealth;
@@ -50,18 +61,26 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
         action={
           <Link
             href="/review"
-            className="inline-flex items-center gap-1 text-xs font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
+            className={cn(
+              'group inline-flex items-center gap-1 rounded-full bg-surface-overlay/60 py-1 pr-2.5 pl-3',
+              'text-xs font-medium text-text-secondary',
+              'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+              'hover:bg-surface-overlay hover:text-text-primary',
+            )}
           >
             Weekly review
-            <ArrowRight aria-hidden className="size-3" />
+            <ArrowRight
+              aria-hidden
+              className="size-3 transition-transform duration-[var(--duration-fast)] ease-(--ease-out-soft) group-hover:translate-x-0.5"
+            />
           </Link>
         }
       />
-      <CardBody>
-        <dl className="grid grid-cols-2 gap-x-5 gap-y-6 lg:grid-cols-6">
+      <CardBody className="pt-3 sm:pb-6">
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-12 xl:grid-rows-2 xl:gap-4">
           <Tile
             label="Net worth"
-            className="col-span-2"
+            className="col-span-2 gap-3 pb-4 md:col-span-4 xl:col-span-6 xl:row-span-2 xl:justify-center xl:pr-8 xl:pb-0"
             detail={
               netWorth && netWorth.trend.length >= 2
                 ? `${MONTH.format(new Date(`${netWorth.trend[0]!.month}-15T12:00:00Z`))} to now`
@@ -70,8 +89,10 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
           >
             {netWorth ? (
               <>
-                <span className={cn(VALUE, 'text-3xl sm:text-4xl')}>
-                  <Money minor={netWorth.minor} currency={wealth.currency} locale={locale} />
+                <span className="block overflow-hidden pb-1">
+                  <span className="stat-roll font-serif text-5xl leading-[1.05] font-normal tracking-display wrap-anywhere text-text-primary sm:text-6xl">
+                    <Money minor={netWorth.minor} currency={wealth.currency} locale={locale} />
+                  </span>
                 </span>
                 <Sparkline
                   accent="finance"
@@ -82,11 +103,11 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
                         `${MONTH.format(new Date(`${p.month}-15T12:00:00Z`))} ${formatMoney(p.minor, wealth.currency, { locale })}`,
                     )
                     .join(', ')}`}
-                  className="max-w-xs"
+                  className="mt-1 h-10 max-w-md"
                 />
               </>
             ) : (
-              <Link href="/finance" className={cn(EMPTY, 'underline-offset-4 hover:underline')}>
+              <Link href="/finance" className={EMPTY_LINK}>
                 Add an account to start
               </Link>
             )}
@@ -94,6 +115,7 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
 
           <Tile
             label="Savings rate"
+            className={INNER}
             detail={savingsRate ? 'kept of this month’s income' : undefined}
           >
             {savingsRate ? (
@@ -107,12 +129,13 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
 
           <Tile
             label="Goals"
+            className={INNER}
             detail={goals ? `average of ${goals.active} · ${goals.onTrack} on pace` : undefined}
           >
             {goals ? (
               <span className={VALUE}>{goals.averagePercent}%</span>
             ) : (
-              <Link href="/tasks/goals" className={cn(EMPTY, 'underline-offset-4 hover:underline')}>
+              <Link href="/tasks/goals" className={EMPTY_LINK}>
                 Set a goal
               </Link>
             )}
@@ -120,6 +143,7 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
 
           <Tile
             label="Trading · 30 days"
+            className={INNER}
             detail={
               trading && trading.trades > 0
                 ? `${trading.trades} closed · ${trading.winRatePercent}% won`
@@ -127,7 +151,7 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
             }
           >
             {!trading ? (
-              <Link href="/trading" className={cn(EMPTY, 'underline-offset-4 hover:underline')}>
+              <Link href="/trading" className={EMPTY_LINK}>
                 Set up the journal
               </Link>
             ) : trading.trades === 0 ? (
@@ -153,6 +177,7 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
 
           <Tile
             label="Tasks · this week"
+            className={INNER}
             detail={
               tasks.planned > 0
                 ? `planned and done · ${tasks.completed} finished in all`

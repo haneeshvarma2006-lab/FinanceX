@@ -13,7 +13,7 @@ import {
 import { cn } from '@/lib/cn';
 import { AreaChart, Meter, Sparkline, type Tone } from './charts';
 import { monthlySavings, tradeResults, tradeStats } from './data';
-import { FadeUp, GlowCard } from './motion';
+import { FadeUp, Surface } from './motion';
 import { Container, SectionHeader, TONE_DOT, TONE_SOFT } from './primitives';
 import { Rail } from './rail';
 
@@ -35,6 +35,7 @@ function Card({
   visual,
   className,
   large = false,
+  display = false,
 }: {
   tone: Tone | 'neutral';
   icon: LucideIcon;
@@ -43,17 +44,22 @@ function Card({
   visual: ReactNode;
   className?: string;
   large?: boolean;
+  /** Set the title in the serif display face: the three main tools. */
+  display?: boolean;
 }) {
   const chip =
     tone === 'neutral' ? 'bg-brand-ink/5 text-brand-ink-muted ring-brand-line' : TONE_SOFT[tone];
 
   return (
-    <GlowCard tone={tone} className={cn('flex flex-col', className)}>
-      <div className={cn('relative flex flex-col gap-4', large ? 'p-7 sm:p-8' : 'p-6')}>
+    <Surface
+      edge={tone === 'neutral' ? undefined : tone}
+      className={cn('flex flex-col hover:border-brand-ink-subtle/40', className)}
+    >
+      <div className={cn('relative flex flex-col gap-4', large ? 'p-7 sm:p-9' : 'p-6')}>
         <span
           aria-hidden
           className={cn(
-            'inline-flex size-9 items-center justify-center rounded-lg ring-1 ring-inset',
+            'inline-flex size-9 items-center justify-center rounded-xl ring-1 ring-inset',
             chip,
           )}
         >
@@ -61,8 +67,13 @@ function Card({
         </span>
         <h3
           className={cn(
-            'font-semibold tracking-tight text-brand-ink',
-            large ? 'text-2xl' : 'text-lg',
+            'text-brand-ink',
+            display
+              ? cn(
+                  'mt-1 font-serif leading-[1.05] font-normal tracking-display',
+                  large ? 'text-4xl sm:text-5xl' : 'text-4xl',
+                )
+              : 'text-base font-semibold tracking-tight',
           )}
         >
           {title}
@@ -90,7 +101,7 @@ function Card({
       >
         {visual}
       </div>
-    </GlowCard>
+    </Surface>
   );
 }
 
@@ -108,7 +119,7 @@ const JOURNAL_ROWS = [
 
 function JournalVisual() {
   return (
-    <div className="flex flex-1 flex-col rounded-xl border border-brand-line/80 bg-brand-canvas/60 p-4">
+    <div className="flex flex-1 flex-col rounded-2xl border border-brand-line/70 bg-brand-canvas/60 p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between text-2xs text-brand-ink-subtle">
         <span>Equity curve · last 12 trades</span>
         <span className="font-figures tabular-nums">Example</span>
@@ -155,7 +166,7 @@ function JournalVisual() {
               <td
                 className={cn(
                   'py-2 text-right font-figures tabular-nums',
-                  row.win ? 'text-brand-finance' : 'text-brand-trading',
+                  row.win ? 'text-positive' : 'text-negative',
                 )}
               >
                 {row.pnl}
@@ -176,7 +187,7 @@ const BUDGETS = [
 
 function BudgetVisual() {
   return (
-    <ul className="flex flex-col gap-3 rounded-xl border border-brand-line/80 bg-brand-canvas/60 p-4">
+    <ul className="flex flex-col gap-3.5 rounded-2xl border border-brand-line/70 bg-brand-canvas/60 p-4">
       {BUDGETS.map((b) => (
         <li key={b.label} className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs">
@@ -210,7 +221,7 @@ const TASKS = [
 
 function TaskVisual() {
   return (
-    <ul className="flex flex-col divide-y divide-brand-line/60 rounded-xl border border-brand-line/80 bg-brand-canvas/60 px-4">
+    <ul className="flex flex-col divide-y divide-brand-line/60 rounded-2xl border border-brand-line/70 bg-brand-canvas/60 px-4">
       {TASKS.map((t) => (
         <li key={t.title} className="flex items-center gap-3 py-2.5">
           <span
@@ -230,16 +241,17 @@ function TaskVisual() {
 
 function SmallVisual({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-brand-line/80 bg-brand-canvas/60 p-3">{children}</div>
+    <div className="rounded-xl border border-brand-line/70 bg-brand-canvas/60 p-3">{children}</div>
   );
 }
 
 export function FeatureBento() {
   return (
-    <section id="features" className="scroll-mt-20 py-24 sm:py-32">
-      <Container className="flex flex-col gap-14">
+    <section id="features" className="scroll-mt-20 py-20 sm:py-28">
+      <Container className="flex flex-col gap-12 sm:gap-16">
         <FadeUp>
           <SectionHeader
+            align="left"
             eyebrow="The product"
             title={
               <>
@@ -254,6 +266,7 @@ export function FeatureBento() {
           <FadeUp className="md:col-span-2 lg:col-span-7 lg:row-span-2">
             <Card
               large
+              display
               tone="trading"
               icon={CandlestickChart}
               title="Trading Journal"
@@ -269,6 +282,7 @@ export function FeatureBento() {
 
           <FadeUp delay={0.05} className="lg:col-span-5">
             <Card
+              display
               tone="finance"
               icon={Wallet}
               title="Finance Tracker"
@@ -284,6 +298,7 @@ export function FeatureBento() {
 
           <FadeUp delay={0.1} className="lg:col-span-5">
             <Card
+              display
               tone="tasks"
               icon={ListChecks}
               title="Task Manager"

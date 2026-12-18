@@ -255,11 +255,12 @@ export function BillScanner({
   const picker = (capture: boolean, label: string, Icon: typeof Camera, primary: boolean) => (
     <label
       className={cn(
-        'inline-flex h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-control)] px-5 text-sm font-medium',
-        'focus-within:ring-4 focus-within:ring-accent/20',
+        'inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm',
+        'transition-[background-color,border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+        'focus-within:ring-4 focus-within:ring-accent/25',
         primary
-          ? 'bg-text-primary text-surface-sunken shadow-(--shadow-raised)'
-          : 'border border-border-subtle bg-surface-overlay text-text-primary shadow-(--shadow-edge)',
+          ? 'bg-accent font-semibold text-accent-contrast shadow-(--shadow-raised) hover:bg-accent/90'
+          : 'border border-border-subtle bg-surface-overlay/70 font-medium text-text-primary shadow-(--shadow-edge) hover:border-border-strong hover:bg-surface-overlay',
       )}
     >
       <Icon aria-hidden className="size-4" />
@@ -297,12 +298,21 @@ export function BillScanner({
       {saved && phase === 'idle' && <FormAlert tone="success">{saved}</FormAlert>}
 
       {phase === 'idle' && (
-        <div className="flex flex-col gap-3">
-          <div ref={pickers} className="flex flex-wrap gap-2">
+        <div className="flex flex-col items-center gap-5 rounded-2xl border border-dashed border-border-strong bg-surface-inset/40 px-5 py-10 text-center sm:px-10 sm:py-12">
+          <span
+            aria-hidden
+            className="inline-flex size-12 items-center justify-center rounded-2xl bg-surface-overlay text-text-secondary shadow-(--shadow-edge) ring-1 ring-border-subtle ring-inset"
+          >
+            <ScanLine className="size-5" />
+          </span>
+          <div
+            ref={pickers}
+            className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center"
+          >
             {picker(true, 'Take a photo', Camera, true)}
             {picker(false, 'Choose a photo', ImageUp, false)}
           </div>
-          <p className="text-xs text-pretty text-text-muted">
+          <p className="max-w-md text-xs text-pretty text-text-muted">
             {canKeepPhotos
               ? 'The bill is read on this device. If you keep the photo, a smaller copy — with its location and camera details removed — is stored privately with the expense, visible only to you.'
               : 'The bill is read on this device. The photo is not uploaded or kept — only the expense you confirm is saved.'}
@@ -311,18 +321,23 @@ export function BillScanner({
       )}
 
       {preview && (
-        <div className="grid gap-5 sm:grid-cols-[minmax(0,14rem)_1fr]">
-          {/* A local object URL of the user's own photo: next/image cannot optimise it. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={preview}
-            alt="The bill you chose"
-            className="max-h-80 w-full rounded-xl border border-border-subtle object-contain"
-          />
+        <div className="grid items-start gap-5 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-6">
+          <div className="rounded-2xl border border-border-subtle bg-surface-inset p-2 sm:sticky sm:top-24">
+            {/* A local object URL of the user's own photo: next/image cannot optimise it. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={preview}
+              alt="The bill you chose"
+              className="max-h-80 w-full rounded-xl object-contain"
+            />
+          </div>
 
           <div className="flex min-w-0 flex-col gap-4">
             {phase === 'reading' && (
-              <div role="status" className="flex flex-col gap-2">
+              <div
+                role="status"
+                className="flex flex-col gap-2 rounded-2xl border border-border-subtle px-4 py-4 sm:px-5"
+              >
                 <p className="inline-flex items-center gap-2 text-sm text-text-primary">
                   <Loader2 aria-hidden className="size-4 animate-spin" />
                   Reading the bill on your phone… {progress > 0 ? `${progress}%` : ''}
@@ -368,7 +383,7 @@ export function BillScanner({
                 {matches.length > 0 && !addAnyway && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm"
+                    className="rounded-2xl border border-warning/40 bg-surface-inset/50 px-4 py-3.5 text-sm sm:px-5"
                   >
                     <p className="font-medium text-warning">This looks already recorded</p>
                     <ul className="mt-1 text-text-secondary">
@@ -479,7 +494,7 @@ export function BillScanner({
                   />
                 )}
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 border-t border-border-subtle pt-4">
                   <Button
                     type="submit"
                     loading={pending}
@@ -500,7 +515,7 @@ export function BillScanner({
                 {rawText && (
                   <details className="text-xs text-text-muted">
                     <summary className="cursor-pointer">What the reader saw</summary>
-                    <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-surface-inset p-3 whitespace-pre-wrap">
+                    <pre className="mt-2 max-h-48 overflow-auto rounded-xl border border-border-subtle bg-surface-inset p-3 whitespace-pre-wrap">
                       {rawText}
                     </pre>
                   </details>

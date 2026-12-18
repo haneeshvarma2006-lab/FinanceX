@@ -30,6 +30,10 @@ const AREA: Record<Finding['area'], { accent: Accent; icon: LucideIcon; label: s
   tasks: { accent: 'tasks', icon: CheckSquare, label: 'Tasks' },
 };
 
+/** The week links: quiet secondary pills, so the page's one lime action stays the rule. */
+const WEEK_LINK =
+  'inline-flex h-9 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-overlay/60 px-3.5 text-sm text-text-secondary shadow-(--shadow-edge) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary';
+
 function rangeLabel(start: string, end: string, locale: string): string {
   const fmt = (iso: string, withMonth: boolean) =>
     new Intl.DateTimeFormat(locale, {
@@ -69,7 +73,7 @@ export default async function ReviewPage({
   const MistakeIcon = mistake ? AREA[mistake.area].icon : ShieldCheck;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Weekly review"
         accent="tasks"
@@ -84,11 +88,8 @@ export default async function ReviewPage({
         }
       />
 
-      <nav aria-label="Weeks" className="flex flex-wrap items-center gap-2">
-        <Link
-          href={`/review?week=${previous.start}`}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-subtle px-3.5 text-sm text-text-secondary hover:border-border-strong hover:text-text-primary"
-        >
+      <nav aria-label="Weeks" className="-mt-2 flex flex-wrap items-center gap-2">
+        <Link href={`/review?week=${previous.start}`} className={WEEK_LINK}>
           <ArrowLeft aria-hidden className="size-3.5" />
           Previous week
         </Link>
@@ -96,14 +97,14 @@ export default async function ReviewPage({
           <>
             <Link
               href={next.start === thisWeek.start ? '/review' : `/review?week=${next.start}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border-subtle px-3.5 text-sm text-text-secondary hover:border-border-strong hover:text-text-primary"
+              className={WEEK_LINK}
             >
               Next week
               <ArrowRight aria-hidden className="size-3.5" />
             </Link>
             <Link
               href="/review"
-              className="inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium text-text-primary underline-offset-4 hover:underline"
+              className="inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium text-text-secondary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/70 hover:text-text-primary"
             >
               This week
             </Link>
@@ -111,82 +112,88 @@ export default async function ReviewPage({
         )}
       </nav>
 
-      {/* ------------------------------------------------ the one thing */}
-      <Card
-        tone={mistake ? 'warning' : undefined}
-        accent={mistake ? AREA[mistake.area].accent : 'accent'}
-      >
-        <CardHeader
-          title={mistake ? 'The one thing to fix' : 'Nothing costly stood out'}
-          description={
-            mistake
-              ? `${AREA[mistake.area].label} · the costliest pattern in this week's records`
-              : undefined
-          }
-          icon={<MistakeIcon className="size-4" />}
+      <div className="grid items-stretch gap-4 lg:grid-cols-3">
+        {/* ------------------------------------------------ the one thing */}
+        <Card
+          className={review.wins.length > 0 ? 'lg:col-span-2' : 'lg:col-span-3'}
+          tone={mistake ? 'warning' : undefined}
           accent={mistake ? AREA[mistake.area].accent : 'accent'}
-        />
-        {!mistake && (
-          <CardBody>
-            <p className="max-w-prose text-sm text-pretty text-text-secondary">
-              Checked for losing streaks, feelings that cost money, spending above income or well up
-              on last week, plans left undone and overdue work. None of them showed up.
-            </p>
-          </CardBody>
-        )}
-        {mistake && (
-          <CardBody className="flex flex-col gap-4">
-            <div>
-              <p className="text-lg font-semibold tracking-tight text-pretty text-text-primary sm:text-xl">
-                {mistake.title}
+        >
+          <CardHeader
+            title={mistake ? 'The one thing to fix' : 'Nothing costly stood out'}
+            description={
+              mistake
+                ? `${AREA[mistake.area].label} · the costliest pattern in this week's records`
+                : undefined
+            }
+            icon={<MistakeIcon className="size-4" />}
+            accent={mistake ? AREA[mistake.area].accent : 'accent'}
+          />
+          {!mistake && (
+            <CardBody>
+              <p className="max-w-prose text-sm leading-6 text-pretty text-text-secondary">
+                Checked for losing streaks, feelings that cost money, spending above income or well
+                up on last week, plans left undone and overdue work. None of them showed up.
               </p>
-              <p className="mt-1.5 max-w-prose text-sm text-pretty text-text-secondary">
-                {mistake.detail}
-              </p>
-            </div>
-            {mistake.suggestion.kind === 'rule' ? (
-              <AdoptRule template={mistake.suggestion.template} label={mistake.suggestion.label} />
-            ) : mistake.suggestion.kind === 'covered' ? (
-              <p className="inline-flex items-center gap-2 text-sm text-text-secondary">
-                <ShieldCheck aria-hidden className="size-4 text-positive" />
-                {mistake.suggestion.label}
-              </p>
-            ) : (
-              <Link
-                href={mistake.suggestion.href}
-                className="inline-flex h-9.5 items-center gap-2 self-start rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay px-4 text-sm text-text-primary shadow-(--shadow-edge) hover:border-border-strong"
-              >
-                {mistake.suggestion.label}
-                <ArrowRight aria-hidden className="size-3.5" />
-              </Link>
-            )}
-          </CardBody>
-        )}
-      </Card>
-
-      {review.wins.length > 0 && (
-        <Card>
-          <CardHeader title="What went well" icon={<Sparkles className="size-4" />} />
-          <CardBody className="p-0">
-            <ul className="divide-y divide-border-subtle">
-              {review.wins.map((win) => {
-                const Icon = AREA[win.area].icon;
-                return (
-                  <li
-                    key={win.text}
-                    className="flex items-center gap-3 px-5 py-3 text-sm text-text-primary"
-                  >
-                    <Icon aria-hidden className="size-4 shrink-0 text-positive" />
-                    {win.text}
-                  </li>
-                );
-              })}
-            </ul>
-          </CardBody>
+            </CardBody>
+          )}
+          {mistake && (
+            <CardBody className="flex flex-col gap-5">
+              <div>
+                <p className="max-w-3xl font-serif text-3xl leading-[1.1] font-normal tracking-display text-pretty text-text-primary sm:text-4xl">
+                  {mistake.title}
+                </p>
+                <p className="mt-3 max-w-prose text-sm leading-6 text-pretty text-text-secondary">
+                  {mistake.detail}
+                </p>
+              </div>
+              {mistake.suggestion.kind === 'rule' ? (
+                <AdoptRule
+                  template={mistake.suggestion.template}
+                  label={mistake.suggestion.label}
+                />
+              ) : mistake.suggestion.kind === 'covered' ? (
+                <p className="inline-flex items-center gap-2 text-sm text-text-secondary">
+                  <ShieldCheck aria-hidden className="size-4 text-positive" />
+                  {mistake.suggestion.label}
+                </p>
+              ) : (
+                <Link
+                  href={mistake.suggestion.href}
+                  className="inline-flex h-10 items-center gap-2 self-start rounded-full border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm text-text-primary shadow-(--shadow-edge) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
+                >
+                  {mistake.suggestion.label}
+                  <ArrowRight aria-hidden className="size-3.5" />
+                </Link>
+              )}
+            </CardBody>
+          )}
         </Card>
-      )}
 
-      <div className="cascade-grid grid items-start gap-5 lg:grid-cols-2">
+        {review.wins.length > 0 && (
+          <Card>
+            <CardHeader title="What went well" icon={<Sparkles className="size-4" />} />
+            <CardBody className="p-0 pb-2 sm:p-0 sm:pb-2">
+              <ul className="divide-y divide-border-subtle/70">
+                {review.wins.map((win) => {
+                  const Icon = AREA[win.area].icon;
+                  return (
+                    <li
+                      key={win.text}
+                      className="flex items-start gap-3 px-5 py-3 text-sm leading-6 text-text-primary sm:px-6"
+                    >
+                      <Icon aria-hidden className="mt-1 size-4 shrink-0 text-positive" />
+                      {win.text}
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardBody>
+          </Card>
+        )}
+      </div>
+
+      <div className="cascade-grid grid items-stretch gap-4 lg:grid-cols-2">
         {/* --------------------------------------------------------- tasks */}
         <Card accent="tasks">
           <CardHeader title="Tasks" accent="tasks" icon={<CheckSquare className="size-4" />} />
@@ -316,24 +323,25 @@ export default async function ReviewPage({
             )}
           </CardBody>
         </Card>
-      </div>
 
-      <Card>
-        <CardHeader title="Journal" icon={<NotebookPen className="size-4" />} />
-        <CardBody>
-          <p className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
-            <Badge>
-              {facts.notesWritten} diary {facts.notesWritten === 1 ? 'entry' : 'entries'}
-            </Badge>
-            <Badge>{facts.decisions.made} decisions logged</Badge>
-            {facts.decisions.reviewed > 0 && (
-              <Badge tone="positive">
-                {facts.decisions.right} of {facts.decisions.reviewed} reviewed were right calls
+        {/* ------------------------------------------------------- journal */}
+        <Card>
+          <CardHeader title="Journal" icon={<NotebookPen className="size-4" />} />
+          <CardBody>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-text-secondary">
+              <Badge>
+                {facts.notesWritten} diary {facts.notesWritten === 1 ? 'entry' : 'entries'}
               </Badge>
-            )}
-          </p>
-        </CardBody>
-      </Card>
+              <Badge>{facts.decisions.made} decisions logged</Badge>
+              {facts.decisions.reviewed > 0 && (
+                <Badge tone="positive">
+                  {facts.decisions.right} of {facts.decisions.reviewed} reviewed were right calls
+                </Badge>
+              )}
+            </p>
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 }

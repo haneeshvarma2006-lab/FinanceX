@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { NotebookPen, Scale } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
-import { Card, CardBody, CardHeader, Stat, StatGrid } from '@/components/ui/card';
+import { Card, CardBody, Stat, StatGrid } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/money';
 import { Sheet } from '@/components/ui/sheet';
 import { EmptyState } from '@/components/ui/states';
@@ -62,14 +62,16 @@ export default async function DecisionsPage() {
   const right = reviewed.filter((d) => d.verdict === 'right').length;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Diary"
         icon={<NotebookPen />}
         title="Notes"
         description="Write a decision down now. Judge it later against what you wrote, not memory."
       />
-      <NotesTabs />
+      <div className="-mt-2">
+        <NotesTabs />
+      </div>
 
       {reviewed.length > 0 && (
         <Card>
@@ -88,14 +90,20 @@ export default async function DecisionsPage() {
       )}
 
       {due.length > 0 && (
-        <section aria-labelledby="decisions-due">
-          <Card accent="habits">
-            <CardHeader
+        <section aria-labelledby="decisions-due" className="flex flex-col gap-4">
+          <div className="px-1">
+            <h2
               id="decisions-due"
-              title="Ready to review"
-              description="Their review day has come. Was each the right call?"
-            />
-            <div className="divide-y divide-border-subtle">
+              className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+            >
+              Ready to review
+            </h2>
+            <p className="mt-1.5 text-sm text-text-secondary">
+              Their review day has come. Was each the right call?
+            </p>
+          </div>
+          <Card as="div" tone="warning">
+            <div className="divide-y divide-border-subtle/70">
               {due.map((d) => (
                 <DecisionItem key={d.id} decision={d} />
               ))}
@@ -105,17 +113,19 @@ export default async function DecisionsPage() {
       )}
 
       <Card>
-        <CardBody className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
+        <CardBody className="flex flex-col gap-5 pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
             <span
               aria-hidden
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay text-text-secondary ring-1 ring-border-subtle ring-inset"
+              className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface-overlay text-text-secondary ring-1 ring-border-subtle ring-inset"
             >
-              <Scale className="size-4" />
+              <Scale className="size-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-text-primary">Made a call?</p>
-              <p className="text-xs text-text-secondary">
+              <p className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary">
+                Made a call?
+              </p>
+              <p className="mt-1 text-sm text-text-secondary">
                 Thirty seconds now saves you from hindsight later.
               </p>
             </div>
@@ -123,6 +133,7 @@ export default async function DecisionsPage() {
           <Sheet
             label="Log a decision"
             description="Write it down before you know how it turns out."
+            className="w-full sm:w-auto"
           >
             <DecisionForm suggestedReview={addDays(today, DEFAULT_REVIEW_DAYS)} />
           </Sheet>
@@ -140,10 +151,15 @@ export default async function DecisionsPage() {
       )}
 
       {open.length > 0 && (
-        <section aria-labelledby="decisions-open">
-          <Card>
-            <CardHeader id="decisions-open" title="Waiting on the outcome" />
-            <div className="divide-y divide-border-subtle">
+        <section aria-labelledby="decisions-open" className="flex flex-col gap-4">
+          <h2
+            id="decisions-open"
+            className="px-1 font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+          >
+            Waiting on the outcome
+          </h2>
+          <Card as="div">
+            <div className="divide-y divide-border-subtle/70">
               {open.map((d) => (
                 <DecisionItem key={d.id} decision={d} />
               ))}
@@ -153,10 +169,15 @@ export default async function DecisionsPage() {
       )}
 
       {reviewed.length > 0 && (
-        <section aria-labelledby="decisions-reviewed">
-          <Card>
-            <CardHeader id="decisions-reviewed" title="Reviewed" />
-            <div className="divide-y divide-border-subtle">
+        <section aria-labelledby="decisions-reviewed" className="flex flex-col gap-4">
+          <h2
+            id="decisions-reviewed"
+            className="px-1 font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+          >
+            Reviewed
+          </h2>
+          <Card as="div">
+            <div className="divide-y divide-border-subtle/70">
               {reviewed.map((d) => (
                 <DecisionItem key={d.id} decision={d} />
               ))}

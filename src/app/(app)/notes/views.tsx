@@ -35,7 +35,7 @@ const MOOD_TONE = {
 const MOOD_SELECTED: Record<NoteMood, string> = {
   great: 'border-positive/50 bg-positive-soft text-positive',
   good: 'border-positive/50 bg-positive-soft text-positive',
-  okay: 'border-border-strong bg-surface-raised text-text-primary',
+  okay: 'border-border-strong bg-surface-overlay text-text-primary',
   low: 'border-warning/50 bg-warning-soft text-warning',
   rough: 'border-negative/50 bg-negative-soft text-negative',
 };
@@ -44,7 +44,7 @@ const MOOD_SELECTED: Record<NoteMood, string> = {
 function MoodPicker({ value, onChange }: { value: string; onChange: (mood: string) => void }) {
   return (
     <fieldset>
-      <legend className="mb-2 text-xs font-medium text-text-secondary">
+      <legend className="mb-2.5 text-xs font-medium text-text-secondary">
         How was it? <span className="font-normal text-text-muted">(optional)</span>
       </legend>
       <input type="hidden" name="mood" value={value} />
@@ -58,10 +58,11 @@ function MoodPicker({ value, onChange }: { value: string; onChange: (mood: strin
               aria-pressed={selected}
               onClick={() => onChange(selected ? '' : mood)}
               className={cn(
-                'rounded-full border px-3 py-1 text-xs transition-colors duration-[var(--duration-fast)]',
+                'inline-flex h-8 items-center rounded-full border px-3.5 text-xs',
+                'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                 selected
-                  ? MOOD_SELECTED[mood]
-                  : 'border-border-subtle text-text-secondary hover:border-border-strong hover:text-text-primary',
+                  ? cn('font-medium', MOOD_SELECTED[mood])
+                  : 'border-border-subtle bg-surface-overlay/40 text-text-secondary hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary',
               )}
             >
               {NOTE_MOOD_LABELS[mood]}
@@ -117,7 +118,7 @@ export function NoteComposer() {
         title.markSubmitted();
         body.markSubmitted();
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
       noValidate
     >
       {state.message && (
@@ -133,6 +134,7 @@ export function NoteComposer() {
         value={title.value}
         onChange={title.onChange}
         error={state.fieldErrors?.title}
+        className="h-12 px-4 font-serif text-2xl tracking-display placeholder:font-sans placeholder:text-sm placeholder:tracking-normal"
       />
 
       <TextareaField
@@ -147,45 +149,52 @@ export function NoteComposer() {
         onChange={body.onChange}
         onKeyDown={submitOnModEnter}
         error={state.fieldErrors?.body}
-        className="text-base leading-7"
+        className="px-4 py-3 text-base leading-7"
       />
 
-      {drawing ? (
-        <div className="flex flex-col gap-2">
+      {drawing && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle/70 bg-surface-inset/30 p-3 sm:p-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-xs font-medium text-text-secondary">Drawing</p>
+            <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+              Drawing
+            </p>
             <button
               type="button"
               onClick={() => {
                 setDrawing(false);
                 setInk(null);
               }}
-              className="text-xs text-text-muted underline-offset-4 hover:text-text-primary hover:underline"
+              className="rounded-full px-2 py-1 text-xs text-text-muted underline-offset-4 transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/70 hover:text-text-primary"
             >
               Remove drawing
             </button>
           </div>
           <InkPad key={page} onChange={setInk} />
         </div>
-      ) : (
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => setDrawing(true)}
-          icon={<PenTool aria-hidden className="size-4" />}
-          className="self-start"
-        >
-          Add drawing
-        </Button>
       )}
 
-      <MoodPicker value={mood} onChange={setMood} />
+      <div className="flex flex-col gap-5 border-t border-border-subtle/70 pt-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+          <MoodPicker value={mood} onChange={setMood} />
+          {!drawing && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setDrawing(true)}
+              icon={<PenTool aria-hidden className="size-3.5" />}
+            >
+              Add drawing
+            </Button>
+          )}
+        </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" loading={pending}>
-          Save entry
-        </Button>
-        <span className="text-xs text-text-muted max-sm:hidden">or Ctrl + Enter</span>
+        <div className="flex flex-wrap items-center gap-3 lg:flex-row-reverse">
+          <Button type="submit" loading={pending}>
+            Save entry
+          </Button>
+          <span className="text-xs text-text-muted max-sm:hidden">or Ctrl + Enter</span>
+        </div>
       </div>
     </form>
   );
@@ -215,22 +224,22 @@ export function NoteEntry({ note }: { note: NoteView }) {
   if (editing) return <NoteEditor note={note} onDone={() => setEditing(false)} />;
 
   return (
-    <article className="group px-5 py-4">
+    <article className="group px-5 py-5 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/20 sm:px-6 sm:py-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
             <span className="numeric">{note.when}</span>
             {note.edited && <span>· edited</span>}
             {note.mood && <Badge tone={MOOD_TONE[note.mood]}>{NOTE_MOOD_LABELS[note.mood]}</Badge>}
             {note.pinned && (
-              <span className="inline-flex items-center gap-1 text-accent">
+              <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-overlay/60 px-2 py-0.5 text-2xs leading-4 font-medium text-text-secondary">
                 <Pin aria-hidden className="size-3" />
                 Pinned
               </span>
             )}
           </p>
           {note.title && (
-            <h3 className="mt-1.5 text-base font-semibold tracking-tight text-text-primary">
+            <h3 className="mt-2 font-serif text-2xl leading-tight font-normal tracking-display text-pretty break-words text-text-primary sm:text-3xl">
               {note.title}
             </h3>
           )}
@@ -240,7 +249,7 @@ export function NoteEntry({ note }: { note: NoteView }) {
 
       <p
         className={cn(
-          'mt-2 text-sm leading-7 break-words whitespace-pre-wrap text-text-secondary sm:text-base sm:leading-7',
+          'mt-2.5 max-w-prose text-sm leading-7 break-words whitespace-pre-wrap text-text-secondary sm:text-base sm:leading-7',
           !note.body && 'hidden',
           long && !open && 'line-clamp-6',
         )}
@@ -251,7 +260,7 @@ export function NoteEntry({ note }: { note: NoteView }) {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="mt-1 text-xs font-medium text-text-primary underline-offset-4 hover:underline"
+          className="mt-1.5 rounded-full text-xs font-medium text-text-primary underline decoration-border-strong underline-offset-4 hover:decoration-text-primary"
         >
           {open ? 'Show less' : 'Read more'}
         </button>
@@ -296,7 +305,7 @@ function InkPage({ id, label }: { id: string; label: string }) {
   return (
     <div
       ref={ref}
-      className="mt-3 overflow-hidden rounded-xl border border-border-subtle bg-surface-inset/50"
+      className="mt-4 max-w-3xl overflow-hidden rounded-2xl border border-border-subtle/70 bg-surface-inset/40"
     >
       {page === null ? (
         <div className="h-40 animate-pulse" aria-label="Loading the page" />
@@ -356,7 +365,7 @@ function NoteActions({ note, onEdit }: { note: NoteView; onEdit: () => void }) {
 
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
-      <div className="flex items-center gap-0.5">
+      <div className="-mt-1 -mr-2 flex items-center">
         <form action={pinAction}>
           <input type="hidden" name="id" value={note.id} />
           <input type="hidden" name="pinned" value={String(!note.pinned)} />
@@ -367,7 +376,7 @@ function NoteActions({ note, onEdit }: { note: NoteView; onEdit: () => void }) {
             loading={pinning}
             aria-label={note.pinned ? `Unpin ${label}` : `Pin ${label}`}
             title={note.pinned ? 'Unpin' : 'Pin to top'}
-            className="px-2"
+            className="w-8 px-0 text-text-muted hover:text-text-primary"
           >
             {!pinning &&
               (note.pinned ? (
@@ -384,7 +393,7 @@ function NoteActions({ note, onEdit }: { note: NoteView; onEdit: () => void }) {
           onClick={onEdit}
           aria-label={`Edit ${label}`}
           title="Edit"
-          className="px-2"
+          className="w-8 px-0 text-text-muted hover:text-text-primary"
         >
           <Pencil aria-hidden className="size-3.5" />
         </Button>
@@ -395,7 +404,7 @@ function NoteActions({ note, onEdit }: { note: NoteView; onEdit: () => void }) {
           onClick={() => setConfirming(true)}
           aria-label={`Delete ${label}`}
           title="Delete"
-          className="px-2 hover:text-negative"
+          className="w-8 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
         >
           <Trash2 aria-hidden className="size-3.5" />
         </Button>
@@ -418,7 +427,11 @@ function NoteEditor({ note, onDone }: { note: NoteView; onDone: () => void }) {
   }, [state, onDone]);
 
   return (
-    <form action={action} className="flex flex-col gap-4 bg-surface-inset/40 px-5 py-4" noValidate>
+    <form
+      action={action}
+      className="flex flex-col gap-4 border-l-2 border-accent/60 bg-surface-inset/40 px-5 py-5 sm:px-6"
+      noValidate
+    >
       <input type="hidden" name="id" value={note.id} />
       {state.tone === 'error' && state.message && (
         <FormAlert tone="error">{state.message}</FormAlert>

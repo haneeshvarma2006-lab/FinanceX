@@ -162,42 +162,54 @@ export default async function InsightsPage({
   const hasBills = bills.some((b) => b.status === 'active');
   const biggest = rows[0]?.spentMinor ?? 0n;
 
+  const monthNav = (
+    <nav
+      aria-label="Month"
+      className={cn(
+        'flex w-full items-center justify-between gap-1 rounded-full border border-border-subtle bg-surface-raised p-1',
+        'shadow-[var(--shadow-raised),var(--shadow-edge)] sm:w-auto',
+      )}
+    >
+      <Link
+        href={`/finance/insights?month=${previous}`}
+        aria-label={`Previous month, ${monthLabel(previous, locale)}`}
+        className={STEP}
+      >
+        <ChevronLeft aria-hidden className="size-4" />
+      </Link>
+      <p
+        className="numeric min-w-36 px-2 text-center text-sm font-semibold tracking-tight text-text-primary"
+        aria-live="polite"
+      >
+        {label}
+      </p>
+      {month < thisMonth ? (
+        <Link
+          href={`/finance/insights?month=${shiftMonth(month, 1)}`}
+          aria-label={`Next month, ${monthLabel(shiftMonth(month, 1), locale)}`}
+          className={STEP}
+        >
+          <ChevronRight aria-hidden className="size-4" />
+        </Link>
+      ) : (
+        <span aria-hidden className="size-9" />
+      )}
+    </nav>
+  );
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
         eyebrow="Money"
         accent="finance"
         icon={<PieChart />}
         title="Where your money went"
         description="Your spending by category, who you paid most and what changed, from what you recorded or imported."
+        action={monthNav}
       />
 
-      <nav aria-label="Month" className="flex items-center justify-between gap-3">
-        <Link
-          href={`/finance/insights?month=${previous}`}
-          aria-label={`Previous month, ${monthLabel(previous, locale)}`}
-          className="inline-flex size-10 items-center justify-center rounded-full border border-border-subtle bg-surface-overlay text-text-secondary hover:text-text-primary"
-        >
-          <ChevronLeft aria-hidden className="size-4" />
-        </Link>
-        <p className="text-base font-semibold text-text-primary" aria-live="polite">
-          {label}
-        </p>
-        {month < thisMonth ? (
-          <Link
-            href={`/finance/insights?month=${shiftMonth(month, 1)}`}
-            aria-label={`Next month, ${monthLabel(shiftMonth(month, 1), locale)}`}
-            className="inline-flex size-10 items-center justify-center rounded-full border border-border-subtle bg-surface-overlay text-text-secondary hover:text-text-primary"
-          >
-            <ChevronRight aria-hidden className="size-4" />
-          </Link>
-        ) : (
-          <span aria-hidden className="size-10" />
-        )}
-      </nav>
-
       {spent === 0n && totals.incomeMinor === 0n ? (
-        <Card accent="finance">
+        <Card>
           <EmptyState
             icon={<FileUp aria-hidden className="size-5" />}
             title={`Nothing recorded for ${label}`}
@@ -205,7 +217,11 @@ export default async function InsightsPage({
             action={
               <Link
                 href="/finance/import"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-text-primary px-4 text-sm font-medium text-surface-sunken"
+                className={cn(
+                  'inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4.5',
+                  'text-sm font-semibold text-accent-contrast hover:bg-accent/90',
+                  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                )}
               >
                 <FileUp aria-hidden className="size-4" />
                 Import a statement
@@ -215,261 +231,307 @@ export default async function InsightsPage({
         </Card>
       ) : (
         <>
-          <section aria-label={`${label} in numbers`} className="grid grid-cols-3 gap-2 sm:gap-3">
-            <Stat label="Spent" value={money(spent)} tone="negative">
-              {overall !== null && (
-                <>
-                  {overall >= 0 ? '▲' : '▼'} {Math.abs(Math.round(overall))}% vs {previousLabel}
-                </>
-              )}
-            </Stat>
-            <Stat label="Came in" value={money(totals.incomeMinor)} tone="positive" />
-            <Stat
-              label={totals.incomeMinor >= spent ? 'Left over' : 'Overspent'}
-              value={money(
-                totals.incomeMinor >= spent
-                  ? totals.incomeMinor - spent
-                  : spent - totals.incomeMinor,
-              )}
-              tone={totals.incomeMinor >= spent ? 'positive' : 'negative'}
-            />
-          </section>
-
-          <Card accent="finance" labelledBy="insights-trend">
-            <CardHeader
-              id="insights-trend"
-              title="Last 6 months"
-              accent="finance"
-              icon={<BarChart3 className="size-4" />}
-            />
-            <CardBody>
-              <ol className="flex h-40 items-end gap-2 sm:gap-4">
-                {sixMonths.map((t) => {
-                  const pct = trendMax > 0n ? share(t.spentMinor, trendMax) : 0;
-                  const current = t.month === month;
-                  return (
-                    <li key={t.month} className="flex h-full min-w-0 flex-1 flex-col">
-                      <Link
-                        href={`/finance/insights?month=${t.month}`}
-                        aria-label={`${monthLabel(t.month, locale)}: ${money(t.spentMinor)} spent`}
-                        aria-current={current ? 'page' : undefined}
-                        className="group flex h-full flex-col items-center justify-end gap-1.5"
-                      >
-                        <span
-                          className={cn(
-                            'numeric text-2xs whitespace-nowrap',
-                            current ? 'font-semibold text-text-primary' : 'text-text-muted',
-                          )}
-                        >
-                          {t.spentMinor > 0n ? short(t.spentMinor) : '—'}
-                        </span>
-                        <span
-                          aria-hidden
-                          className={cn(
-                            'w-full max-w-12 rounded-t-lg transition-colors',
-                            current ? 'bg-finance' : 'bg-finance/30 group-hover:bg-finance/50',
-                          )}
-                          style={{ height: `${Math.max(3, pct * 0.75)}%` }}
-                        />
-                        <span
-                          className={cn(
-                            'text-xs',
-                            current ? 'font-semibold text-text-primary' : 'text-text-muted',
-                          )}
-                        >
-                          {monthLabel(t.month, locale, true).split(' ')[0]}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ol>
-            </CardBody>
-          </Card>
-
-          {notes.length > 0 && (
-            <Card accent="finance">
-              <CardHeader
-                title="In short"
-                accent="finance"
-                icon={<Sparkles className="size-4" />}
-              />
-              <CardBody>
-                <ul className="flex flex-col gap-2.5">
-                  {notes.map((note) => (
-                    <li key={note} className="flex gap-2.5 text-sm text-pretty text-text-primary">
-                      <span
-                        aria-hidden
-                        className="mt-2 size-1.5 shrink-0 rounded-full bg-finance"
-                      />
-                      {note}
-                    </li>
-                  ))}
-                </ul>
-              </CardBody>
-            </Card>
-          )}
-
-          {rows.length > 0 && (
-            <Card accent="finance" labelledBy="insights-categories">
-              <CardHeader
-                id="insights-categories"
-                title="By category"
-                accent="finance"
-                icon={<PieChart className="size-4" />}
-                description={`${rows.length} categor${rows.length === 1 ? 'y' : 'ies'} · ${money(spent)}`}
-              />
-              <ul className="divide-y divide-border-subtle/70">
-                {rows.map((row) => {
-                  const change = percentChange(row.spentMinor, row.previousMinor);
-                  return (
-                    <li key={row.name} className="flex flex-col gap-2 px-5 py-3.5">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <p
-                          className={cn(
-                            'min-w-0 truncate text-sm font-medium',
-                            row.sorted ? 'text-text-primary' : 'text-text-muted',
-                          )}
-                        >
-                          <Link
-                            href={`/finance/transactions?month=${month}&category=${row.id ?? 'none'}&direction=out`}
-                            className="hover:underline"
-                          >
-                            {row.name}
-                          </Link>
-                          <span className="ml-2 text-xs font-normal text-text-muted">
-                            {row.count} payment{row.count === 1 ? '' : 's'}
-                          </span>
-                        </p>
-                        <p className="numeric shrink-0 text-sm font-semibold text-text-primary">
-                          {money(row.spentMinor)}
-                        </p>
-                      </div>
-                      <div
-                        role="img"
-                        aria-label={`${Math.round(share(row.spentMinor, spent))}% of spending`}
-                        className="h-2 overflow-hidden rounded-full bg-surface-sunken"
-                      >
-                        <div
-                          className={cn(
-                            'h-full rounded-full',
-                            row.sorted ? 'bg-finance' : 'bg-text-muted/40',
-                          )}
-                          style={{
-                            width: `${Math.max(2, share(row.spentMinor, biggest))}%`,
-                          }}
-                        />
-                      </div>
-                      <p className="flex justify-between gap-2 text-xs text-text-muted">
-                        <span className="numeric">
-                          {Math.round(share(row.spentMinor, spent))}% of spending
-                        </span>
-                        <span
-                          className={cn(
-                            'numeric',
-                            change !== null && change >= 20 && 'text-warning',
-                            change !== null && change <= -20 && 'text-positive',
-                          )}
-                        >
-                          {change === null
-                            ? row.previousMinor === 0n && lastTotals.expenseMinor > 0n
-                              ? `New since ${previousLabel}`
-                              : ''
-                            : Math.round(change) === 0
-                              ? `Same as ${previousLabel}`
-                              : `${change >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(change))}% vs ${previousLabel}`}
-                        </span>
+          {/* A report in two columns on a wide screen: the story on the left,
+              the margin notes on the right. On a phone the columns dissolve
+              and the tiles fall into reading order. */}
+          <div className="grid gap-4 sm:gap-5 lg:grid-cols-3 lg:items-start">
+            <div className="flex flex-col gap-4 max-lg:contents sm:gap-5 lg:col-span-2">
+              <section
+                aria-label={`${label} in numbers`}
+                className={cn(
+                  'ui-card relative isolate overflow-clip rounded-[var(--radius-card)] max-lg:order-1',
+                  'shadow-[var(--shadow-raised),var(--shadow-edge)]',
+                  'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-0.5',
+                  'before:bg-linear-to-r before:from-transparent before:via-finance/70 before:to-transparent',
+                  'px-5 py-6 sm:px-7 sm:py-8',
+                )}
+              >
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+                        Spent
                       </p>
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          )}
-
-          {/* Stays once everything is sorted, so the last confirmation is not cut off. */}
-          {spent > 0n && (
-            <Card accent="finance" labelledBy="insights-sort">
-              <CardHeader
-                id="insights-sort"
-                title="Sort your payments"
-                accent="finance"
-                icon={<Tags className="size-4" />}
-                description="One choice files every payment to that place, in every month, and is remembered for your next statement."
-              />
-              <SortPayees payees={toSort} categories={categoryOptions} />
-            </Card>
-          )}
-
-          {(monthlyItems.length > 0 || hasBills) && (
-            <Card accent="finance" labelledBy="insights-monthly">
-              <CardHeader
-                id="insights-monthly"
-                title="Paid every month"
-                accent="finance"
-                icon={<CalendarClock className="size-4" />}
-                description="Found in your last six months. Track one as a bill and you get a reminder three days before it is due."
-              />
-              <MonthlyBills items={monthlyItems} />
-            </Card>
-          )}
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            {payees.length > 0 && (
-              <Card accent="finance" labelledBy="insights-payees">
-                <CardHeader
-                  id="insights-payees"
-                  title="Where you spent most"
-                  accent="finance"
-                  icon={<Store className="size-4" />}
-                />
-                <ol className="divide-y divide-border-subtle/70">
-                  {payees.map((p, i) => (
-                    <li key={p.name} className="flex items-center gap-3 px-5 py-3">
-                      <span className="numeric w-4 shrink-0 text-xs text-text-muted">{i + 1}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-text-primary">{p.name}</p>
-                        <p className="text-xs text-text-muted">
-                          {p.count} payment{p.count === 1 ? '' : 's'}
+                      {overall !== null && (
+                        <p className="numeric inline-flex items-center rounded-full bg-surface-overlay/60 px-2 py-0.5 text-2xs font-medium text-text-secondary ring-1 ring-border-subtle/70 ring-inset">
+                          {overall >= 0 ? '▲' : '▼'} {Math.abs(Math.round(overall))}% vs{' '}
+                          {previousLabel}
                         </p>
-                      </div>
-                      <span className="numeric shrink-0 text-sm text-text-primary">
-                        {money(p.spentMinor)}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </Card>
-            )}
+                      )}
+                    </div>
+                    <p className="mt-3 font-serif text-5xl leading-[1.05] font-normal tracking-display break-words text-text-primary sm:text-6xl xl:text-7xl">
+                      {money(spent)}
+                    </p>
+                  </div>
+                  <div className="grid shrink-0 grid-cols-2 gap-4 border-t border-border-subtle/70 pt-5 sm:min-w-48 sm:grid-cols-1 sm:gap-5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-7">
+                    <Figure label="Came in" value={money(totals.incomeMinor)} tone="positive" />
+                    <Figure
+                      label={totals.incomeMinor >= spent ? 'Left over' : 'Overspent'}
+                      value={money(
+                        totals.incomeMinor >= spent
+                          ? totals.incomeMinor - spent
+                          : spent - totals.incomeMinor,
+                      )}
+                      tone={totals.incomeMinor >= spent ? 'positive' : 'negative'}
+                    />
+                  </div>
+                </div>
+              </section>
 
-            {largest.length > 0 && (
-              <Card accent="finance" labelledBy="insights-largest">
+              {rows.length > 0 && (
+                <Card labelledBy="insights-categories" className="max-lg:order-4">
+                  <CardHeader
+                    id="insights-categories"
+                    title="By category"
+                    accent="finance"
+                    icon={<PieChart className="size-4" />}
+                    description={`${rows.length} categor${rows.length === 1 ? 'y' : 'ies'} · ${money(spent)}`}
+                  />
+                  <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
+                    {rows.map((row) => {
+                      const change = percentChange(row.spentMinor, row.previousMinor);
+                      return (
+                        <li
+                          key={row.name}
+                          className="flex flex-col gap-2.5 px-5 py-4 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40 sm:px-6"
+                        >
+                          <div className="flex items-baseline gap-3">
+                            <p
+                              className={cn(
+                                'min-w-0 truncate text-sm font-medium',
+                                row.sorted ? 'text-text-primary' : 'text-text-muted',
+                              )}
+                            >
+                              <Link
+                                href={`/finance/transactions?month=${month}&category=${row.id ?? 'none'}&direction=out`}
+                                className="underline-offset-4 hover:underline"
+                              >
+                                {row.name}
+                              </Link>
+                              <span className="numeric ml-2 text-xs font-normal text-text-muted">
+                                {row.count} payment{row.count === 1 ? '' : 's'}
+                              </span>
+                            </p>
+                            <span
+                              className={cn(
+                                'numeric shrink-0 text-xs whitespace-nowrap text-text-muted',
+                                change !== null && change >= 20 && 'text-warning',
+                                change !== null && change <= -20 && 'text-positive',
+                              )}
+                            >
+                              {change === null
+                                ? row.previousMinor === 0n && lastTotals.expenseMinor > 0n
+                                  ? `New since ${previousLabel}`
+                                  : ''
+                                : Math.round(change) === 0
+                                  ? `Same as ${previousLabel}`
+                                  : `${change >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(change))}% vs ${previousLabel}`}
+                            </span>
+                            <p className="numeric ml-auto shrink-0 text-sm font-semibold tracking-tight text-text-primary">
+                              {money(row.spentMinor)}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div
+                              role="img"
+                              aria-label={`${Math.round(share(row.spentMinor, spent))}% of spending`}
+                              className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-inset"
+                            >
+                              <div
+                                className={cn(
+                                  'h-full rounded-full',
+                                  row.sorted ? 'bg-finance' : 'bg-text-muted/40',
+                                )}
+                                style={{
+                                  width: `${Math.max(2, share(row.spentMinor, biggest))}%`,
+                                }}
+                              />
+                            </div>
+                            <p className="numeric w-28 shrink-0 text-right text-xs whitespace-nowrap text-text-muted">
+                              {Math.round(share(row.spentMinor, spent))}% of spending
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </Card>
+              )}
+
+              {/* Stays once everything is sorted, so the last confirmation is not cut off. */}
+              {spent > 0n && (
+                <Card labelledBy="insights-sort" className="max-lg:order-5">
+                  <CardHeader
+                    id="insights-sort"
+                    title="Sort your payments"
+                    accent="finance"
+                    icon={<Tags className="size-4" />}
+                    description="One choice files every payment to that place, in every month, and is remembered for your next statement."
+                  />
+                  <SortPayees payees={toSort} categories={categoryOptions} />
+                </Card>
+              )}
+
+              {(monthlyItems.length > 0 || hasBills) && (
+                <Card labelledBy="insights-monthly" className="max-lg:order-6">
+                  <CardHeader
+                    id="insights-monthly"
+                    title="Paid every month"
+                    accent="finance"
+                    icon={<CalendarClock className="size-4" />}
+                    description="Found in your last six months. Track one as a bill and you get a reminder three days before it is due."
+                  />
+                  <MonthlyBills items={monthlyItems} />
+                </Card>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-4 max-lg:contents sm:gap-5">
+              {notes.length > 0 && (
+                <Card className="max-lg:order-2">
+                  <CardHeader
+                    title="In short"
+                    accent="finance"
+                    icon={<Sparkles className="size-4" />}
+                  />
+                  <CardBody>
+                    <ul className="flex flex-col gap-3">
+                      {notes.map((note) => (
+                        <li
+                          key={note}
+                          className="numeric flex gap-3 text-sm leading-6 text-pretty text-text-primary"
+                        >
+                          <span
+                            aria-hidden
+                            className="mt-2.5 size-1.5 shrink-0 rounded-full bg-finance"
+                          />
+                          {note}
+                        </li>
+                      ))}
+                    </ul>
+                  </CardBody>
+                </Card>
+              )}
+
+              <Card labelledBy="insights-trend" className="max-lg:order-3">
                 <CardHeader
-                  id="insights-largest"
-                  title="Biggest payments"
+                  id="insights-trend"
+                  title="Last 6 months"
                   accent="finance"
-                  icon={<Trophy className="size-4" />}
+                  icon={<BarChart3 className="size-4" />}
                 />
-                <ul className="divide-y divide-border-subtle/70">
-                  {largest.map((tx) => (
-                    <li key={tx.id} className="flex items-center gap-3 px-5 py-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm text-text-primary">{tx.description}</p>
-                        <p className="text-xs text-text-muted">
-                          {shortDay(tx.occurredOn, today)}
-                          {tx.categoryId && name.get(tx.categoryId)
-                            ? ` · ${name.get(tx.categoryId)}`
-                            : ''}
-                        </p>
-                      </div>
-                      <span className="numeric shrink-0 text-sm text-negative">
-                        {money(-tx.amountMinor)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <CardBody className="pt-3">
+                  <ol className="flex h-48 items-stretch">
+                    {sixMonths.map((t) => {
+                      const pct = trendMax > 0n ? share(t.spentMinor, trendMax) : 0;
+                      const current = t.month === month;
+                      return (
+                        <li key={t.month} className="flex min-w-0 flex-1 flex-col">
+                          <Link
+                            href={`/finance/insights?month=${t.month}`}
+                            aria-label={`${monthLabel(t.month, locale)}: ${money(t.spentMinor)} spent`}
+                            aria-current={current ? 'page' : undefined}
+                            className="group flex h-full flex-col rounded-xl"
+                          >
+                            <span className="flex min-h-0 flex-1 flex-col items-center justify-end gap-1.5 px-1 sm:px-2">
+                              <span
+                                className={cn(
+                                  'numeric text-2xs whitespace-nowrap',
+                                  current ? 'font-semibold text-text-primary' : 'text-text-muted',
+                                )}
+                              >
+                                {t.spentMinor > 0n ? short(t.spentMinor) : '—'}
+                              </span>
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  'w-full max-w-10 rounded-t-md',
+                                  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                                  current
+                                    ? 'bg-finance'
+                                    : 'bg-text-muted/25 group-hover:bg-text-muted/45',
+                                )}
+                                style={{ height: `${Math.max(2, pct * 0.82)}%` }}
+                              />
+                            </span>
+                            <span
+                              className={cn(
+                                'border-t pt-2 text-center text-xs',
+                                current
+                                  ? 'border-text-primary/60 font-semibold text-text-primary'
+                                  : 'border-border-subtle text-text-muted group-hover:text-text-secondary',
+                              )}
+                            >
+                              {monthLabel(t.month, locale, true).split(' ')[0]}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </CardBody>
               </Card>
-            )}
+
+              {payees.length > 0 && (
+                <Card labelledBy="insights-payees" className="max-lg:order-7">
+                  <CardHeader
+                    id="insights-payees"
+                    title="Where you spent most"
+                    accent="finance"
+                    icon={<Store className="size-4" />}
+                  />
+                  <ol className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
+                    {payees.map((p, i) => (
+                      <li key={p.name} className="flex items-center gap-3 px-5 py-3 sm:px-6">
+                        <span className="numeric w-5 shrink-0 text-xs font-medium text-text-muted">
+                          {i + 1}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-text-primary">{p.name}</p>
+                          <p className="numeric text-xs text-text-muted">
+                            {p.count} payment{p.count === 1 ? '' : 's'}
+                          </p>
+                        </div>
+                        <span className="numeric shrink-0 text-sm font-semibold tracking-tight text-text-primary">
+                          {money(p.spentMinor)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </Card>
+              )}
+
+              {largest.length > 0 && (
+                <Card labelledBy="insights-largest" className="max-lg:order-8">
+                  <CardHeader
+                    id="insights-largest"
+                    title="Biggest payments"
+                    accent="finance"
+                    icon={<Trophy className="size-4" />}
+                  />
+                  <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
+                    {largest.map((tx) => (
+                      <li key={tx.id} className="flex items-center gap-3 px-5 py-3 sm:px-6">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-text-primary">
+                            {tx.description}
+                          </p>
+                          <p className="numeric truncate text-xs text-text-muted">
+                            {shortDay(tx.occurredOn, today)}
+                            {tx.categoryId && name.get(tx.categoryId)
+                              ? ` · ${name.get(tx.categoryId)}`
+                              : ''}
+                          </p>
+                        </div>
+                        <span className="numeric shrink-0 text-sm font-semibold tracking-tight text-text-primary">
+                          {money(-tx.amountMinor)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+            </div>
           </div>
 
           <p className="text-xs text-pretty text-text-muted">
@@ -482,29 +544,32 @@ export default async function InsightsPage({
   );
 }
 
-function Stat({
+const STEP = cn(
+  'inline-flex size-9 shrink-0 items-center justify-center rounded-full text-text-secondary',
+  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+  'hover:bg-surface-overlay hover:text-text-primary',
+);
+
+function Figure({
   label,
   value,
   tone,
-  children,
 }: {
   label: string;
   value: string;
   tone: 'positive' | 'negative';
-  children?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-2xl border border-border-subtle bg-surface-raised p-3 shadow-(--shadow-edge) sm:p-4">
-      <p className="text-2xs font-medium tracking-wide text-text-muted uppercase">{label}</p>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">{label}</p>
       <p
         className={cn(
-          'numeric text-sm font-semibold tracking-tight break-all sm:text-2xl',
+          'numeric text-lg leading-tight font-semibold tracking-tight break-words sm:text-xl',
           tone === 'positive' ? 'text-positive' : 'text-negative',
         )}
       >
         {value}
       </p>
-      {children && <p className="numeric text-2xs text-text-muted">{children}</p>}
     </div>
   );
 }

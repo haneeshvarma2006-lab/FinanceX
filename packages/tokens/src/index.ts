@@ -35,6 +35,13 @@ export const typography = {
    */
   fontFigures: "var(--font-geist-sans), 'Inter Variable', ui-sans-serif, system-ui, sans-serif",
   fontCode: "var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace",
+  /**
+   * Instrument Serif (SIL OFL 1.1, self-hosted from @fontsource): page titles
+   * and the large headline figures only. One weight exists, so nothing set in
+   * it is ever bolded — a synthesised bold serif is the fastest way to look
+   * cheap.
+   */
+  fontSerif: "'Instrument Serif', ui-serif, Georgia, 'Times New Roman', serif",
 
   /**
    * Eight sizes. Enough for an information-dense product, few enough that
@@ -52,6 +59,8 @@ export const typography = {
     xl: { size: '1.375rem', line: '1.75rem' },
     '2xl': { size: '1.75rem', line: '2.125rem' },
     '3xl': { size: '2.25rem', line: '2.5rem' },
+    /** Serif page titles on a phone, and standalone headline figures. */
+    display: { size: '2.75rem', line: '1.02' },
   },
 
   tracking: {
@@ -59,39 +68,42 @@ export const typography = {
     wide: '0.08em',
     /** The wordmark and the eyebrows above it. Wide enough to read as set. */
     brand: '0.2em',
+    /** Uppercase eyebrows and small labels in chips. */
+    eyebrow: '0.14em',
+    /** Large serif display type, drawn a touch tighter. */
+    display: '-0.02em',
   },
 } as const;
 
 export const radius = {
   /** A single pixel, for cells too small for a real corner. */
   hairline: '1px',
-  control: '0.5rem',
-  card: '0.75rem',
-  sheet: '1rem',
+  control: '0.75rem',
+  card: '1.25rem',
+  sheet: '1.5rem',
+  /** The floating phone dock and its items. */
+  dock: '1.75rem',
+  dockItem: '1.375rem',
 } as const;
 
 /**
- * Shadows on a dark surface must be near-black and generous, not grey and
- * tight, or they read as a smudge rather than elevation.
+ * Elevation on the Midnight theme: near-black, soft and wide. A tight grey
+ * shadow on a dark surface reads as a smudge, not as height.
  */
 export const shadow = {
-  /**
-   * A one-pixel inset highlight along the top edge, as a lit surface has.
-   * This is what separates a raised panel from a rectangle of lighter paint
-   * on a dark theme, and it costs no gradient and no glow to say it.
-   */
-  edge: 'inset 0 1px 0 oklch(1 0 0 / 0.055)',
-  raised: '0 1px 2px oklch(0% 0 0 / 0.4)',
-  overlay: '0 4px 12px oklch(0% 0 0 / 0.35), 0 1px 3px oklch(0% 0 0 / 0.3)',
-  sheet: '0 16px 48px oklch(0% 0 0 / 0.5), 0 4px 12px oklch(0% 0 0 / 0.35)',
+  /** A one-pixel lit top edge: what makes a dark panel read as a material. */
+  edge: 'inset 0 1px 0 oklch(1 0 0 / 0.045)',
+  raised: '0 1px 2px oklch(0% 0 0 / 0.45)',
+  overlay: '0 10px 30px -6px oklch(0% 0 0 / 0.55), 0 2px 6px oklch(0% 0 0 / 0.3)',
+  sheet: '0 28px 72px -12px oklch(0% 0 0 / 0.65), 0 8px 20px oklch(0% 0 0 / 0.35)',
 } as const;
 
 export const shadowLight = {
-  /** On white the highlight would be invisible, so light gets a rim instead. */
-  edge: 'inset 0 1px 0 oklch(1 0 0 / 0.9)',
-  raised: '0 1px 2px oklch(0% 0 0 / 0.06)',
-  overlay: '0 4px 12px oklch(0% 0 0 / 0.08), 0 1px 3px oklch(0% 0 0 / 0.06)',
-  sheet: '0 16px 48px oklch(0% 0 0 / 0.12), 0 4px 12px oklch(0% 0 0 / 0.08)',
+  /** On paper the highlight would be invisible, so light gets a rim instead. */
+  edge: 'inset 0 1px 0 oklch(1 0 0 / 0.85)',
+  raised: '0 1px 2px oklch(0.25 0.02 265 / 0.07)',
+  overlay: '0 10px 30px -8px oklch(0.25 0.02 265 / 0.16), 0 2px 6px oklch(0.25 0.02 265 / 0.06)',
+  sheet: '0 28px 72px -16px oklch(0.25 0.02 265 / 0.24), 0 8px 20px oklch(0.25 0.02 265 / 0.08)',
 } as const;
 
 /** Short, decelerating, never decorative. Past ~200ms reads as latency. */
@@ -114,84 +126,87 @@ export const breakpoints = {
 } as const;
 
 /**
- * Black — the dark theme, and the default.
+ * Midnight — the dark theme, and the default.
  *
- * Pure neutrals, no hue at all: black canvas, near-black cards, grey
- * hairlines, white ink. Colour is reserved for meaning — the three domain
- * accents and the money signals — so on a monochrome surface they are the
- * only things that glow.
+ * Neutrals carry a trace of ink-blue (hue 265, chroma ~0.01), so the canvas
+ * reads as deep night rather than as a switched-off screen. One signature
+ * colour, Signal lime, marks what the person can act on — the primary
+ * action, the active place, focus. The three domain accents and the money
+ * signals keep their meanings and stay off everything else.
  */
 export const dark = {
-  surfaceSunken: 'oklch(0 0 0)',
-  surfaceBase: 'oklch(0.145 0 0)',
-  surfaceRaised: 'oklch(0.178 0 0)',
-  surfaceOverlay: 'oklch(0.218 0 0)',
-  surfaceInset: 'oklch(0.12 0 0)',
+  surfaceSunken: 'oklch(0.13 0.008 265)',
+  surfaceBase: 'oklch(0.155 0.009 265)',
+  surfaceRaised: 'oklch(0.185 0.01 265)',
+  surfaceOverlay: 'oklch(0.225 0.012 265)',
+  surfaceInset: 'oklch(0.115 0.008 265)',
 
-  borderSubtle: 'oklch(0.269 0 0)',
-  borderStrong: 'oklch(0.371 0 0)',
+  borderSubtle: 'oklch(0.27 0.012 265)',
+  borderStrong: 'oklch(0.36 0.014 265)',
 
-  // Contrast on surfaceRaised: primary ~17:1, secondary ~12:1, muted ~7:1.
-  textPrimary: 'oklch(0.985 0 0)',
-  textSecondary: 'oklch(0.87 0 0)',
-  textMuted: 'oklch(0.708 0 0)',
+  // Contrast on surfaceRaised: primary ~16:1, secondary ~11:1, muted ~6:1.
+  textPrimary: 'oklch(0.97 0.004 265)',
+  textSecondary: 'oklch(0.82 0.01 265)',
+  textMuted: 'oklch(0.66 0.014 265)',
 
-  // The brand's domain colours: #3B82F6, #10B981, #8B5CF6.
-  accentTasks: 'oklch(0.623 0.188 259.8)',
-  accentHabits: 'oklch(0.72 0.13 175)',
-  accentFinance: 'oklch(0.696 0.149 162.5)',
-  accentTrading: 'oklch(0.606 0.219 292.7)',
+  accentTasks: 'oklch(0.7 0.15 245)',
+  accentHabits: 'oklch(0.76 0.12 185)',
+  accentFinance: 'oklch(0.76 0.15 162)',
+  accentTrading: 'oklch(0.7 0.17 300)',
 
-  // The generic accent is ink itself (see css.ts), so what sits on it is black.
-  accentContrast: 'oklch(0 0 0)',
-  accentSoft: 'oklch(0.985 0 0 / 0.1)',
+  /** Signal lime: the product's own colour. `--accent` points here. */
+  accentBrand: 'oklch(0.9 0.19 122)',
+  // What sits on lime: a near-black olive, ~14:1.
+  accentContrast: 'oklch(0.2 0.04 125)',
+  accentSoft: 'oklch(0.9 0.19 122 / 0.12)',
 
-  positive: 'oklch(0.755 0.155 162)',
-  positiveSoft: 'oklch(0.755 0.155 162 / 0.13)',
-  negative: 'oklch(0.685 0.185 22)',
-  negativeSoft: 'oklch(0.685 0.185 22 / 0.13)',
-  warning: 'oklch(0.8 0.145 78)',
-  warningSoft: 'oklch(0.8 0.145 78 / 0.13)',
+  positive: 'oklch(0.78 0.16 155)',
+  positiveSoft: 'oklch(0.78 0.16 155 / 0.14)',
+  negative: 'oklch(0.7 0.19 22)',
+  negativeSoft: 'oklch(0.7 0.19 22 / 0.14)',
+  warning: 'oklch(0.83 0.15 78)',
+  warningSoft: 'oklch(0.83 0.15 78 / 0.14)',
 
-  focusRing: 'oklch(0.87 0 0)',
+  focusRing: 'oklch(0.9 0.19 122)',
 } as const;
 
 /**
- * White — the light theme. The same monochrome idea, inverted with care
- * rather than by formula: the page is a hair off white so pure-white cards
- * lift from it, and the domain accents drop a step darker to hold AA on white.
+ * Paper — the light theme. Warm off-white canvas with pure-white cards that
+ * lift from it, cool ink for text. Lime would vanish on paper, so the signal
+ * colour drops to a leaf green that holds AA under white text and as text.
  */
 export const light = {
-  surfaceSunken: 'oklch(0.985 0 0)',
-  surfaceBase: 'oklch(1 0 0)',
+  surfaceSunken: 'oklch(0.972 0.005 90)',
+  surfaceBase: 'oklch(0.985 0.003 90)',
   surfaceRaised: 'oklch(1 0 0)',
-  surfaceOverlay: 'oklch(0.97 0 0)',
-  surfaceInset: 'oklch(0.97 0 0)',
+  surfaceOverlay: 'oklch(0.962 0.005 90)',
+  surfaceInset: 'oklch(0.955 0.006 90)',
 
-  borderSubtle: 'oklch(0.922 0 0)',
-  borderStrong: 'oklch(0.87 0 0)',
+  borderSubtle: 'oklch(0.91 0.007 90)',
+  borderStrong: 'oklch(0.84 0.01 90)',
 
-  // Contrast on white: primary ~19:1, secondary ~10:1, muted ~4.7:1.
-  textPrimary: 'oklch(0.145 0 0)',
-  textSecondary: 'oklch(0.371 0 0)',
-  textMuted: 'oklch(0.556 0 0)',
+  // Contrast on white: primary ~16:1, secondary ~9:1, muted ~5:1.
+  textPrimary: 'oklch(0.2 0.015 265)',
+  textSecondary: 'oklch(0.4 0.015 265)',
+  textMuted: 'oklch(0.53 0.015 265)',
 
-  accentTasks: 'oklch(0.546 0.245 262.9)',
-  accentHabits: 'oklch(0.545 0.115 178)',
-  accentFinance: 'oklch(0.596 0.145 163.2)',
-  accentTrading: 'oklch(0.541 0.247 293)',
+  accentTasks: 'oklch(0.53 0.19 255)',
+  accentHabits: 'oklch(0.54 0.11 185)',
+  accentFinance: 'oklch(0.55 0.13 162)',
+  accentTrading: 'oklch(0.52 0.22 300)',
 
+  accentBrand: 'oklch(0.5 0.15 135)',
   accentContrast: 'oklch(1 0 0)',
-  accentSoft: 'oklch(0.145 0 0 / 0.06)',
+  accentSoft: 'oklch(0.5 0.15 135 / 0.1)',
 
-  positive: 'oklch(0.515 0.145 162)',
-  positiveSoft: 'oklch(0.515 0.145 162 / 0.1)',
-  negative: 'oklch(0.535 0.195 25)',
-  negativeSoft: 'oklch(0.535 0.195 25 / 0.1)',
-  warning: 'oklch(0.575 0.135 70)',
-  warningSoft: 'oklch(0.575 0.135 70 / 0.12)',
+  positive: 'oklch(0.52 0.14 155)',
+  positiveSoft: 'oklch(0.52 0.14 155 / 0.1)',
+  negative: 'oklch(0.54 0.2 25)',
+  negativeSoft: 'oklch(0.54 0.2 25 / 0.1)',
+  warning: 'oklch(0.58 0.14 70)',
+  warningSoft: 'oklch(0.58 0.14 70 / 0.12)',
 
-  focusRing: 'oklch(0.145 0 0)',
+  focusRing: 'oklch(0.5 0.15 135)',
 } as const;
 
 /**
@@ -205,27 +220,29 @@ export const light = {
  * the whole site switches together.
  */
 export const brandPalette = {
-  canvas: 'oklch(0 0 0)',
-  card: 'oklch(0.16 0 0)',
-  line: 'oklch(0.269 0 0)',
-  ink: 'oklch(0.985 0 0)',
-  inkMuted: 'oklch(0.708 0 0)',
-  inkSubtle: 'oklch(0.556 0 0)',
-  tasks: 'oklch(0.623 0.188 259.8)',
-  finance: 'oklch(0.696 0.149 162.5)',
-  trading: 'oklch(0.606 0.219 292.7)',
+  canvas: 'oklch(0.13 0.008 265)',
+  card: 'oklch(0.175 0.01 265)',
+  line: 'oklch(0.27 0.012 265)',
+  ink: 'oklch(0.97 0.004 265)',
+  inkMuted: 'oklch(0.72 0.012 265)',
+  inkSubtle: 'oklch(0.56 0.014 265)',
+  tasks: 'oklch(0.7 0.15 245)',
+  finance: 'oklch(0.76 0.15 162)',
+  trading: 'oklch(0.7 0.17 300)',
+  signal: 'oklch(0.9 0.19 122)',
 } as const;
 
 export const brandPaletteLight: Record<keyof typeof brandPalette, string> = {
-  canvas: 'oklch(1 0 0)',
-  card: 'oklch(0.985 0 0)',
-  line: 'oklch(0.922 0 0)',
-  ink: 'oklch(0.145 0 0)',
-  inkMuted: 'oklch(0.439 0 0)',
-  inkSubtle: 'oklch(0.556 0 0)',
-  tasks: 'oklch(0.546 0.245 262.9)',
-  finance: 'oklch(0.596 0.145 163.2)',
-  trading: 'oklch(0.541 0.247 293)',
+  canvas: 'oklch(0.972 0.005 90)',
+  card: 'oklch(1 0 0)',
+  line: 'oklch(0.9 0.007 90)',
+  ink: 'oklch(0.2 0.015 265)',
+  inkMuted: 'oklch(0.42 0.015 265)',
+  inkSubtle: 'oklch(0.55 0.015 265)',
+  tasks: 'oklch(0.53 0.19 255)',
+  finance: 'oklch(0.55 0.13 162)',
+  trading: 'oklch(0.52 0.22 300)',
+  signal: 'oklch(0.5 0.15 135)',
 };
 
 export type ColorScheme = Record<keyof typeof dark, string>;

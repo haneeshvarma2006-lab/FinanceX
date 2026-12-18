@@ -73,7 +73,7 @@ export function AddAccountForm({ defaultCurrency }: { defaultCurrency: string })
         error={state.fieldErrors?.openingBalance}
       />
 
-      <Button type="submit" loading={pending} className="self-start">
+      <Button type="submit" loading={pending} className="mt-1 w-full sm:w-auto sm:self-start">
         Add account
       </Button>
     </form>
@@ -150,7 +150,7 @@ export function AddTransactionForm({
         error={state.fieldErrors?.occurredOn}
       />
 
-      <Button type="submit" loading={pending} className="self-start">
+      <Button type="submit" loading={pending} className="mt-1 w-full sm:w-auto sm:self-start">
         Record transaction
       </Button>
     </form>
@@ -207,7 +207,7 @@ export function AddTransferForm({ accounts }: { accounts: Account[] }) {
 
       <Field label="Description" name="description" defaultValue="Transfer" maxLength={240} />
 
-      <Button type="submit" variant="secondary" loading={pending}>
+      <Button type="submit" loading={pending} className="mt-1 w-full sm:w-auto sm:self-start">
         Record transfer
       </Button>
     </form>
@@ -272,7 +272,7 @@ export function AddBudgetForm({
         placeholder="8000"
         error={state.fieldErrors?.amount}
       />
-      <Button type="submit" loading={pending}>
+      <Button type="submit" loading={pending} className="mt-1 w-full sm:w-auto sm:self-start">
         Save budget
       </Button>
     </form>
@@ -375,7 +375,7 @@ export function AddRecurringForm({
             ))}
         </SelectField>
       </div>
-      <Button type="submit" loading={pending}>
+      <Button type="submit" loading={pending} className="mt-1 w-full sm:w-auto sm:self-start">
         Add recurring bill
       </Button>
     </form>

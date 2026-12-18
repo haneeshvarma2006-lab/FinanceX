@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from 'react';
 import { useClearingField } from '@/components/ui/use-clearing-field';
-import { CheckCircle2, Circle, Link2, Trash2 } from 'lucide-react';
+import { CheckCircle2, Circle, Link2, Target, Trash2 } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CheckboxField, Field, FormAlert, SelectField, TextareaField } from '@/components/ui/form';
 import { Badge, Progress } from '@/components/ui/money';
@@ -254,7 +255,7 @@ function CheckpointForm({ goalId, unit }: { goalId: string; unit: string | null 
     <form action={action} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="goalId" value={goalId} />
 
-      <div className="w-40">
+      <div className="min-w-0 flex-1 sm:max-w-48">
         <Field
           label={unit ? `Now at (${unit})` : 'Now at'}
           name="value"
@@ -288,7 +289,14 @@ function DeleteGoalButton({ id }: { id: string }) {
   return (
     <form action={action}>
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="ghost" size="sm" loading={pending} aria-label="Delete goal">
+      <Button
+        type="submit"
+        variant="ghost"
+        size="sm"
+        loading={pending}
+        aria-label="Delete goal"
+        className="w-8 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
+      >
         <Trash2 aria-hidden className="size-3.5" />
       </Button>
     </form>
@@ -311,83 +319,97 @@ export function GoalCard({
   const openCount = tasks.open.length;
 
   return (
-    <article className="rounded-2xl border border-border-subtle bg-surface-overlay/30 p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold tracking-tight text-text-primary">
-            {goal.title}
-            {progress.offTrack && <Badge tone="warning">Behind pace</Badge>}
-          </h3>
-          <p className="numeric mt-1 text-xs text-text-muted">
-            {progress.currentLabel} of {progress.targetLabel}
-            {goal.unit ? ` ${goal.unit}` : ''}
-            {progress.daysRemaining !== null
-              ? progress.daysRemaining >= 0
-                ? ` · ${progress.daysRemaining} day${progress.daysRemaining === 1 ? '' : 's'} left`
-                : ` · ${Math.abs(progress.daysRemaining)} days overdue`
-              : ''}
-          </p>
-        </div>
-        <DeleteGoalButton id={goal.id} />
-      </div>
-
-      <div className="mt-4 flex items-center gap-3">
-        <Progress
-          value={progress.percent}
-          label={`${goal.title} progress`}
-          tone={progress.offTrack ? 'warning' : 'positive'}
-        />
-        <span className="numeric shrink-0 text-sm font-semibold text-text-primary">
-          {progress.percent}%
-        </span>
-      </div>
-
-      {goal.description && (
-        <p className="mt-3 text-xs text-pretty text-text-secondary">{goal.description}</p>
-      )}
-
-      {/* The tasks that serve this goal: how it actually gets done. */}
-      <div className="mt-4 rounded-xl border border-border-subtle/70 bg-surface-inset/40 p-3">
-        <p className="flex items-center justify-between text-2xs font-medium tracking-wide text-text-muted uppercase">
-          <span>Tasks for this goal</span>
-          <span className="numeric normal-case">
-            {openCount} open · {tasks.done} done
+    <Card as="article" accent="goals" className="flex flex-col">
+      <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6">
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            aria-hidden
+            className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning/12 text-warning ring-1 ring-warning/25 ring-inset"
+          >
+            <Target className="size-4" />
           </span>
-        </p>
-        {openCount === 0 ? (
-          <p className="mt-2 text-xs text-text-muted">
-            {tasks.done > 0
-              ? 'Everything open is done.'
-              : 'None yet — on the Tasks page, pick this goal when you add one.'}
-          </p>
-        ) : (
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {tasks.open.slice(0, 4).map((task) => (
-              <li key={task.id} className="flex items-center gap-2 text-sm text-text-primary">
-                <Circle aria-hidden className="size-3.5 shrink-0 text-text-muted" />
-                <span className="truncate">{task.title}</span>
-              </li>
-            ))}
-            {openCount > 4 && (
-              <li className="pl-5.5 text-xs text-text-muted">and {openCount - 4} more</li>
-            )}
-          </ul>
-        )}
-        {tasks.done > 0 && openCount === 0 && (
-          <CheckCircle2 aria-hidden className="mt-2 size-4 text-positive" />
-        )}
+          <div className="min-w-0">
+            <h3 className="flex flex-wrap items-center gap-2 text-base leading-6 font-semibold tracking-tight text-pretty text-text-primary">
+              {goal.title}
+              {progress.offTrack && <Badge tone="warning">Behind pace</Badge>}
+            </h3>
+            <p className="numeric mt-0.5 text-xs text-text-muted">
+              {progress.currentLabel} of {progress.targetLabel}
+              {goal.unit ? ` ${goal.unit}` : ''}
+              {progress.daysRemaining !== null
+                ? progress.daysRemaining >= 0
+                  ? ` · ${progress.daysRemaining} day${progress.daysRemaining === 1 ? '' : 's'} left`
+                  : ` · ${Math.abs(progress.daysRemaining)} days overdue`
+                : ''}
+            </p>
+          </div>
+        </div>
+        <div className="-mt-1 -mr-2">
+          <DeleteGoalButton id={goal.id} />
+        </div>
       </div>
 
-      <div className="mt-4">
+      <div className="flex flex-1 flex-col gap-5 px-5 pt-6 pb-5 sm:px-6">
+        <div>
+          <span className="numeric block font-serif text-5xl leading-none font-normal tracking-display text-text-primary">
+            {progress.percent}%
+          </span>
+          <div className="mt-4">
+            <Progress
+              value={progress.percent}
+              label={`${goal.title} progress`}
+              tone={progress.offTrack ? 'warning' : 'positive'}
+            />
+          </div>
+        </div>
+
+        {goal.description && (
+          <p className="max-w-prose text-sm text-pretty text-text-secondary">{goal.description}</p>
+        )}
+
+        {/* The tasks that serve this goal: how it actually gets done. */}
+        <div className="rounded-2xl border border-border-subtle/70 bg-surface-inset/50 px-4 py-3.5">
+          <p className="flex items-center justify-between gap-3 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+            <span>Tasks for this goal</span>
+            <span className="numeric font-medium tracking-normal normal-case">
+              {openCount} open · {tasks.done} done
+            </span>
+          </p>
+          {openCount === 0 ? (
+            <p className="mt-2.5 text-xs text-text-muted">
+              {tasks.done > 0
+                ? 'Everything open is done.'
+                : 'None yet — on the Tasks page, pick this goal when you add one.'}
+            </p>
+          ) : (
+            <ul className="mt-2.5 flex flex-col gap-2">
+              {tasks.open.slice(0, 4).map((task) => (
+                <li key={task.id} className="flex items-center gap-2.5 text-sm text-text-primary">
+                  <Circle aria-hidden className="size-3.5 shrink-0 text-text-muted" />
+                  <span className="truncate">{task.title}</span>
+                </li>
+              ))}
+              {openCount > 4 && (
+                <li className="pl-6 text-xs text-text-muted">and {openCount - 4} more</li>
+              )}
+            </ul>
+          )}
+          {tasks.done > 0 && openCount === 0 && (
+            <CheckCircle2 aria-hidden className="mt-2 size-4 text-positive" />
+          )}
+        </div>
+      </div>
+
+      <div className="mt-auto border-t border-border-subtle/70 px-5 py-4 sm:px-6">
         {source ? (
           <p className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
-            <Link2 aria-hidden className="size-3.5" />
+            <Link2 aria-hidden className="size-3.5 text-text-muted" />
             Updates by itself from {source}
           </p>
         ) : (
           <CheckpointForm goalId={goal.id} unit={goal.unit} />
         )}
       </div>
-    </article>
+    </Card>
   );
 }

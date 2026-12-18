@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CheckSquare } from 'lucide-react';
+import { CheckSquare, ListPlus } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { paginate, paginationSchema, searchSchema, sortSchema } from '@/lib/query';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -62,7 +62,7 @@ export default async function TasksPage({
   const filtered = Boolean(q || params.project);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Work"
         accent="tasks"
@@ -71,10 +71,12 @@ export default async function TasksPage({
         description="What you've decided to do, and when."
       />
 
-      <TasksTabs />
+      <div className="-mt-2">
+        <TasksTabs />
+      </div>
 
       <Card accent="tasks">
-        <CardHeader title="Add a task" />
+        <CardHeader title="Add a task" accent="tasks" icon={<ListPlus />} />
         <CardBody>
           <AddTaskForm
             projects={projects}
@@ -89,11 +91,11 @@ export default async function TasksPage({
           description={`${total} ${total === 1 ? 'task' : 'tasks'}`}
         />
 
-        <CardBody className="border-b border-border-subtle">
+        <CardBody className="border-b border-border-subtle/70 pt-1 pb-4">
           <TaskFilters projects={projects} />
         </CardBody>
 
-        <CardBody className="p-0">
+        <CardBody className="p-0 sm:p-0">
           {page.items.length === 0 ? (
             filtered ? (
               <EmptyState
@@ -124,7 +126,7 @@ export default async function TasksPage({
         </CardBody>
 
         {page.totalPages > 1 && (
-          <CardBody className="border-t border-border-subtle">
+          <CardBody className="border-t border-border-subtle/70 pt-4">
             <Pagination page={page} />
           </CardBody>
         )}

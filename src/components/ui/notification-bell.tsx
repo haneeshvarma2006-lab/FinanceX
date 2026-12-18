@@ -12,7 +12,7 @@ export function NotificationBell({ count }: { count: number }) {
     <Link
       href="/notifications"
       aria-label={label}
-      className="relative rounded-[var(--radius-control)] p-2 text-text-secondary transition-colors hover:bg-surface-raised hover:text-text-primary"
+      className="relative inline-flex size-8 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
     >
       <Bell aria-hidden className="size-4" />
       {count > 0 && (

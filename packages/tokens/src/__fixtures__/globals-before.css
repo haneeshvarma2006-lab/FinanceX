@@ -48,18 +48,18 @@
   --tracking-wide: 0.08em;
 
   /* ---- Radii ------------------------------------------------------- */
-  --radius-control: 0.5rem; /* inputs, buttons, chips */
-  --radius-card: 0.75rem; /* cards, panels */
-  --radius-sheet: 1rem; /* modals, sheets */
+  --radius-control: 0.75rem; /* inputs, buttons, chips */
+  --radius-card: 1.25rem; /* cards, panels */
+  --radius-sheet: 1.5rem; /* modals, sheets */
 
   /* ---- Elevation ---------------------------------------------------
    * Shadows on a dark surface must be near-black and generous, not grey and
    * tight, or they read as a smudge. Each level pairs a contact shadow with
    * a soft ambient one.
    */
-  --shadow-raised: 0 1px 2px oklch(0% 0 0 / 0.4);
-  --shadow-overlay: 0 4px 12px oklch(0% 0 0 / 0.35), 0 1px 3px oklch(0% 0 0 / 0.3);
-  --shadow-sheet: 0 16px 48px oklch(0% 0 0 / 0.5), 0 4px 12px oklch(0% 0 0 / 0.35);
+  --shadow-raised: 0 1px 2px oklch(0% 0 0 / 0.45);
+  --shadow-overlay: 0 10px 30px -6px oklch(0% 0 0 / 0.55), 0 2px 6px oklch(0% 0 0 / 0.3);
+  --shadow-sheet: 0 28px 72px -12px oklch(0% 0 0 / 0.65), 0 8px 20px oklch(0% 0 0 / 0.35);
 
   /* ---- Motion -------------------------------------------------------
    * Short, decelerating, and never decorative. Anything past ~200ms on a
@@ -93,43 +93,43 @@
   color-scheme: dark;
 
   /* Surfaces, in ascending elevation. */
-  --surface-sunken: oklch(0 0 0);
-  --surface-base: oklch(0.145 0 0);
-  --surface-raised: oklch(0.178 0 0);
-  --surface-overlay: oklch(0.218 0 0);
-  --surface-inset: oklch(0.12 0 0);
+  --surface-sunken: oklch(0.13 0.008 265);
+  --surface-base: oklch(0.155 0.009 265);
+  --surface-raised: oklch(0.185 0.01 265);
+  --surface-overlay: oklch(0.225 0.012 265);
+  --surface-inset: oklch(0.115 0.008 265);
 
   /* Borders. Subtle is a hairline; strong appears on hover and focus. */
-  --border-subtle: oklch(0.269 0 0);
-  --border-strong: oklch(0.371 0 0);
+  --border-subtle: oklch(0.27 0.012 265);
+  --border-strong: oklch(0.36 0.014 265);
 
   /**
    * Text. Three weights of emphasis, all meeting WCAG AA on surface-base:
    * primary ~15:1, secondary ~7.5:1, muted ~4.6:1.
    */
-  --text-primary: oklch(0.985 0 0);
-  --text-secondary: oklch(0.87 0 0);
-  --text-muted: oklch(0.708 0 0);
+  --text-primary: oklch(0.97 0.004 265);
+  --text-secondary: oklch(0.82 0.01 265);
+  --text-muted: oklch(0.66 0.014 265);
 
   /* Domain accents — equal lightness, so none dominates the others. */
-  --accent-tasks: oklch(0.623 0.188 259.8); /* blue */
-  --accent-habits: oklch(0.72 0.13 175); /* mint */
-  --accent-finance: oklch(0.696 0.149 162.5); /* emerald */
-  --accent-trading: oklch(0.606 0.219 292.7); /* violet */
+  --accent-tasks: oklch(0.7 0.15 245); /* blue */
+  --accent-habits: oklch(0.76 0.12 185); /* mint */
+  --accent-finance: oklch(0.76 0.15 162); /* emerald */
+  --accent-trading: oklch(0.7 0.17 300); /* violet */
 
-  --accent: var(--text-primary);
-  --accent-contrast: oklch(0 0 0);
-  --accent-soft: oklch(0.985 0 0 / 0.1);
+  --accent: var(--accent-brand);
+  --accent-contrast: oklch(0.2 0.04 125);
+  --accent-soft: oklch(0.9 0.19 122 / 0.12);
 
   /* Status. Paired with a symbol or word everywhere — never colour alone. */
-  --positive: oklch(0.755 0.155 162);
-  --positive-soft: oklch(0.755 0.155 162 / 0.13);
-  --negative: oklch(0.685 0.185 22);
-  --negative-soft: oklch(0.685 0.185 22 / 0.13);
-  --warning: oklch(0.8 0.145 78);
-  --warning-soft: oklch(0.8 0.145 78 / 0.13);
+  --positive: oklch(0.78 0.16 155);
+  --positive-soft: oklch(0.78 0.16 155 / 0.14);
+  --negative: oklch(0.7 0.19 22);
+  --negative-soft: oklch(0.7 0.19 22 / 0.14);
+  --warning: oklch(0.83 0.15 78);
+  --warning-soft: oklch(0.83 0.15 78 / 0.14);
 
-  --focus-ring: oklch(0.87 0 0);
+  --focus-ring: oklch(0.9 0.19 122);
 }
 
 /**
@@ -140,40 +140,42 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --surface-sunken: oklch(0.985 0 0);
-  --surface-base: oklch(1 0 0);
+  --surface-sunken: oklch(0.972 0.005 90);
+  --surface-base: oklch(0.985 0.003 90);
   --surface-raised: oklch(1 0 0);
-  --surface-overlay: oklch(0.97 0 0);
-  --surface-inset: oklch(0.97 0 0);
+  --surface-overlay: oklch(0.962 0.005 90);
+  --surface-inset: oklch(0.955 0.006 90);
 
-  --border-subtle: oklch(0.922 0 0);
-  --border-strong: oklch(0.87 0 0);
+  --border-subtle: oklch(0.91 0.007 90);
+  --border-strong: oklch(0.84 0.01 90);
 
-  --text-primary: oklch(0.145 0 0);
-  --text-secondary: oklch(0.371 0 0);
-  --text-muted: oklch(0.556 0 0);
+  --text-primary: oklch(0.2 0.015 265);
+  --text-secondary: oklch(0.4 0.015 265);
+  --text-muted: oklch(0.53 0.015 265);
 
-  --accent-tasks: oklch(0.546 0.245 262.9);
-  --accent-habits: oklch(0.545 0.115 178);
-  --accent-finance: oklch(0.596 0.145 163.2);
-  --accent-trading: oklch(0.541 0.247 293);
+  --accent-tasks: oklch(0.53 0.19 255);
+  --accent-habits: oklch(0.54 0.11 185);
+  --accent-finance: oklch(0.55 0.13 162);
+  --accent-trading: oklch(0.52 0.22 300);
 
-  --accent: var(--text-primary);
+  --accent: var(--accent-brand);
   --accent-contrast: oklch(1 0 0);
-  --accent-soft: oklch(0.145 0 0 / 0.06);
+  --accent-soft: oklch(0.5 0.15 135 / 0.1);
 
-  --positive: oklch(0.515 0.145 162);
-  --positive-soft: oklch(0.515 0.145 162 / 0.1);
-  --negative: oklch(0.535 0.195 25);
-  --negative-soft: oklch(0.535 0.195 25 / 0.1);
-  --warning: oklch(0.575 0.135 70);
-  --warning-soft: oklch(0.575 0.135 70 / 0.12);
+  --positive: oklch(0.52 0.14 155);
+  --positive-soft: oklch(0.52 0.14 155 / 0.1);
+  --negative: oklch(0.54 0.2 25);
+  --negative-soft: oklch(0.54 0.2 25 / 0.1);
+  --warning: oklch(0.58 0.14 70);
+  --warning-soft: oklch(0.58 0.14 70 / 0.12);
 
-  --focus-ring: oklch(0.145 0 0);
+  --focus-ring: oklch(0.5 0.15 135);
 
-  --shadow-raised: 0 1px 2px oklch(0% 0 0 / 0.06);
-  --shadow-overlay: 0 4px 12px oklch(0% 0 0 / 0.08), 0 1px 3px oklch(0% 0 0 / 0.06);
-  --shadow-sheet: 0 16px 48px oklch(0% 0 0 / 0.12), 0 4px 12px oklch(0% 0 0 / 0.08);
+  --shadow-raised: 0 1px 2px oklch(0.25 0.02 265 / 0.07);
+  --shadow-overlay:
+    0 10px 30px -8px oklch(0.25 0.02 265 / 0.16), 0 2px 6px oklch(0.25 0.02 265 / 0.06);
+  --shadow-sheet:
+    0 28px 72px -16px oklch(0.25 0.02 265 / 0.24), 0 8px 20px oklch(0.25 0.02 265 / 0.08);
 }
 
 /* Expose the semantic layer as Tailwind utilities. */

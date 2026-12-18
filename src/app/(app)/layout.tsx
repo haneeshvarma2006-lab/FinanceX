@@ -8,7 +8,6 @@ import {
   Wallet,
   Workflow,
 } from 'lucide-react';
-import { cn } from '@/lib/cn';
 import { requireUser } from '@/lib/auth/current-user';
 import { countUnreadNotifications } from '@/modules/productivity/repository';
 import { listActiveAlerts } from '@/modules/markets/repository';
@@ -70,15 +69,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col">
-      {/* The landing page's light, turned down for daily use: one soft
-          horizon above the work. No grain here — a full-screen blended
-          overlay costs every frame, and the app is used all day. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-160 overflow-hidden opacity-70"
-      >
-        <div className="lp-horizon lp-breathe absolute inset-0" />
+    <div className="relative isolate min-h-dvh">
+      {/* The canvas: a faint dot grid and one low lime light at the top of
+          every screen, fading before the reading area. Static — nothing on a
+          screen used all day should move on its own. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-144">
+        <div className="nf-canvas-glow absolute inset-0" />
+        <div className="nf-canvas absolute inset-0" />
       </div>
 
       <a
@@ -88,82 +85,99 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         Skip to content
       </a>
 
-      <header
-        data-vt-anchor="header"
-        className={cn(
-          'chrome sticky top-0 z-40 border-b border-border-subtle/70',
-          // From sm up the bar floats: a glass pill over the page. The blur
-          // lives on the pill and starts at sm on purpose — a backdrop-filter
-          // makes an element the containing block for its `position: fixed`
-          // descendants, which on a phone would pin the bottom nav to the
-          // bottom of this header instead of the viewport.
-          'sm:border-0 sm:bg-transparent sm:px-4 sm:pt-3 sm:shadow-none',
-        )}
-      >
-        {/* Phone glass. The blur sits on this separate layer rather than on
-            the header, so the header never becomes the containing block of
-            the fixed bottom dock inside it. */}
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 bg-surface-sunken/75 backdrop-blur-xl backdrop-saturate-150 sm:hidden"
-        />
-        <div className="mx-auto flex h-15 max-w-6xl items-center gap-3 px-4 sm:h-14 sm:rounded-full sm:pr-2 sm:pl-5 sm:shadow-(--shadow-overlay) sm:ui-card sm:backdrop-blur-xl sm:backdrop-saturate-150">
+      {/* The desktop sidebar's panel: the wordmark above the navigation,
+          which positions itself into this column, and who is signed in. */}
+      <div className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border-subtle bg-surface-base/70 lg:flex">
+        <div className="flex h-24 items-center px-7">
           <Link
             href="/today"
-            className="shrink-0 rounded-[var(--radius-control)] text-text-primary"
+            className="inline-flex items-center gap-2.5 rounded-[var(--radius-control)] text-text-primary"
           >
-            <span className="inline-flex items-center gap-2">
-              <LogoMark />
-              <Wordmark className="text-sm" />
-            </span>
+            <LogoMark />
+            <Wordmark className="text-base" />
           </Link>
-
-          <span aria-hidden className="hidden h-4 w-px shrink-0 bg-border-subtle sm:block" />
-
-          <MainNav items={NAV} />
-
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            <ThemeToggle />
-            <NotificationBell count={unread} />
-
-            <span aria-hidden className="mx-1 hidden h-4 w-px bg-border-subtle sm:block" />
-
-            <AccountMenu
-              name={user.displayName}
-              email={user.email}
-              signOut={
-                <SignOutForm action={signOutAction}>
-                  <button
-                    type="submit"
-                    role="menuitem"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-text-secondary transition-colors hover:bg-negative-soft hover:text-negative"
-                  >
-                    <LogOut aria-hidden className="size-4" />
-                    Sign out
-                  </button>
-                </SignOutForm>
-              }
-            />
+        </div>
+        <div className="mt-auto px-4 pb-5">
+          <div className="rounded-2xl border border-border-subtle bg-surface-raised/70 p-4 shadow-(--shadow-edge)">
+            <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+              Signed in
+            </p>
+            <p className="mt-1.5 truncate text-sm font-medium text-text-primary">
+              {user.displayName}
+            </p>
+            <p className="truncate text-xs text-text-muted">{user.email}</p>
           </div>
         </div>
-      </header>
+      </div>
 
-      <ServiceWorker />
-      <AlertWatcher
-        alerts={alerts.map((a) => ({
-          id: a.id,
-          instrumentId: a.instrumentId,
-          direction: a.direction,
-          target: a.target,
-        }))}
-      />
+      <MainNav items={NAV} />
 
-      <main
-        id="main"
-        className="cascade mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-36 sm:px-6 sm:pt-12 sm:pb-16"
-      >
-        {children}
-      </main>
+      <div className="flex min-h-dvh flex-col lg:pl-64">
+        <header
+          data-vt-anchor="header"
+          className="chrome sticky top-0 z-40 lg:static lg:shadow-none"
+        >
+          {/* Phone and tablet glass. The blur sits on this separate layer
+              rather than on the header, so the header never becomes the
+              containing block of anything fixed inside it. */}
+          <div
+            aria-hidden
+            className="absolute inset-0 -z-10 border-b border-border-subtle/70 bg-surface-sunken/75 backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+          />
+          <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6 lg:h-20 lg:px-10">
+            <Link
+              href="/today"
+              className="shrink-0 rounded-[var(--radius-control)] text-text-primary lg:hidden"
+            >
+              <span className="inline-flex items-center gap-2">
+                <LogoMark />
+                <Wordmark className="text-sm" />
+              </span>
+            </Link>
+
+            <div className="ml-auto flex shrink-0 items-center gap-1 rounded-full lg:border lg:border-border-subtle lg:bg-surface-raised/70 lg:p-1 lg:shadow-(--shadow-edge)">
+              <ThemeToggle />
+              <NotificationBell count={unread} />
+
+              <span aria-hidden className="mx-1 hidden h-4 w-px bg-border-subtle sm:block" />
+
+              <AccountMenu
+                name={user.displayName}
+                email={user.email}
+                signOut={
+                  <SignOutForm action={signOutAction}>
+                    <button
+                      type="submit"
+                      role="menuitem"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-text-secondary transition-colors hover:bg-negative-soft hover:text-negative"
+                    >
+                      <LogOut aria-hidden className="size-4" />
+                      Sign out
+                    </button>
+                  </SignOutForm>
+                }
+              />
+            </div>
+          </div>
+        </header>
+
+        <ServiceWorker />
+        <AlertWatcher
+          alerts={alerts.map((a) => ({
+            id: a.id,
+            instrumentId: a.instrumentId,
+            direction: a.direction,
+            target: a.target,
+          }))}
+        />
+
+        <main
+          id="main"
+          className="cascade mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-36 sm:px-6 sm:pt-10 lg:px-10 lg:pt-4 lg:pb-20"
+        >
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

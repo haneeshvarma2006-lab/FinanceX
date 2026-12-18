@@ -31,7 +31,7 @@ export function SignInForm({
         <>
           <a
             href="/api/auth/google"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay px-4 py-2.5 text-sm text-text-primary transition-colors hover:border-border-strong"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm font-medium text-text-primary shadow-(--shadow-edge) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
           >
             Continue with Google
           </a>

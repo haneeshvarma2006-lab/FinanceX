@@ -22,9 +22,10 @@ export const metadata: Metadata = {
  * The marketing page.
  *
  * Sections are server components; only the motion wrappers and the
- * pointer-following glow run in the browser. It shows to everyone — signed
- * in or not — so the front door is always the same; a signed-in visitor just
- * gets "Open app" where everyone else gets the sign-up buttons.
+ * notification slot beside the dashboard run in the browser. It shows to
+ * everyone — signed in or not — so the front door is always the same; a
+ * signed-in visitor just gets "Open app" where everyone else gets the
+ * sign-up buttons.
  */
 export default async function LandingPage() {
   const signedIn = Boolean(await getCurrentUser());
@@ -33,7 +34,7 @@ export default async function LandingPage() {
     <div
       className={cn(
         'min-h-dvh bg-brand-canvas font-display text-brand-ink antialiased',
-        'selection:bg-brand-tasks/30',
+        'selection:bg-brand-signal/25',
       )}
     >
       <MotionRoot>

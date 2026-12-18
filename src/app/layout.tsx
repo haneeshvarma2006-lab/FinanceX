@@ -8,6 +8,10 @@ import '@fontsource-variable/inter';
 // root; declared any lower, the token sees nothing and falls back to Inter.
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
+// Instrument Serif (SIL OFL-1.1), self-hosted from @fontsource: page titles
+// and headline figures. Bundled as local woff2 — no request leaves the origin.
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
 import './globals.css';
 import { Splash } from '@/components/splash';
 import { brand } from '@/lib/brand';
@@ -25,8 +29,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#000000' },
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#06070a' },
+    { media: '(prefers-color-scheme: light)', color: '#f7f6f2' },
   ],
 };
 

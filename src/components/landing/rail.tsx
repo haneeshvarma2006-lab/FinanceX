@@ -67,7 +67,7 @@ export function Rail({
             key={i}
             className={cn(
               'h-1.5 rounded-full transition-all duration-[var(--duration-base)] ease-(--ease-out-soft)',
-              i === active ? 'w-5 bg-brand-ink' : 'w-1.5 bg-brand-ink/25',
+              i === active ? 'w-5 bg-brand-signal' : 'w-1.5 bg-brand-ink/25',
             )}
           />
         ))}

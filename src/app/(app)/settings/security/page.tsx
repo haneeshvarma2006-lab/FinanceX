@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Monitor } from 'lucide-react';
+import { KeyRound, Monitor, Smartphone } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/states';
@@ -47,7 +47,7 @@ export default async function SecuritySettingsPage() {
           description="Every active session on your account. Signing one out takes effect immediately."
           action={sessions.length > 1 ? <RevokeOthersButton /> : undefined}
         />
-        <CardBody className="p-0">
+        <CardBody className="p-0 sm:px-0">
           {sessions.length === 0 ? (
             <EmptyState
               title="No active sessions"
@@ -55,21 +55,33 @@ export default async function SecuritySettingsPage() {
               icon={<Monitor aria-hidden className="size-5" />}
             />
           ) : (
-            <ul className="divide-y divide-border-subtle">
+            <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
               {sessions.map((session) => (
                 <li
                   key={session.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-surface-overlay/40 sm:px-6"
                 >
-                  <div className="min-w-0">
-                    <p className="flex flex-wrap items-center gap-2 text-sm text-text-primary">
-                      {describeSession(session.client, session.userAgent)}
-                      {session.client !== 'web' && <Badge tone="accent">{session.client}</Badge>}
-                    </p>
-                    <p className="numeric mt-0.5 text-xs text-text-muted">
-                      Started {session.createdAt.toISOString().slice(0, 16).replace('T', ' ')} UTC
-                      {session.ip ? ` · ${session.ip}` : ''}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay text-text-secondary"
+                    >
+                      {session.client === 'web' ? (
+                        <Monitor className="size-4" />
+                      ) : (
+                        <Smartphone className="size-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-text-primary">
+                        {describeSession(session.client, session.userAgent)}
+                        {session.client !== 'web' && <Badge tone="accent">{session.client}</Badge>}
+                      </p>
+                      <p className="numeric mt-0.5 text-xs text-text-muted">
+                        Started {session.createdAt.toISOString().slice(0, 16).replace('T', ' ')} UTC
+                        {session.ip ? ` · ${session.ip}` : ''}
+                      </p>
+                    </div>
                   </div>
                   <RevokeSessionButton sessionId={session.id} />
                 </li>
@@ -84,7 +96,7 @@ export default async function SecuritySettingsPage() {
           title="Connected accounts"
           description="External sign-in methods linked to this account."
         />
-        <CardBody className="p-0">
+        <CardBody className="p-0 sm:px-0">
           {linked.length === 0 ? (
             <EmptyState
               title="Nothing connected"
@@ -95,14 +107,16 @@ export default async function SecuritySettingsPage() {
               }
             />
           ) : (
-            <ul className="divide-y divide-border-subtle">
+            <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
               {linked.map((account) => (
                 <li
                   key={account.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-surface-overlay/40 sm:px-6"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm capitalize text-text-primary">{account.provider}</p>
+                    <p className="text-sm font-medium capitalize text-text-primary">
+                      {account.provider}
+                    </p>
                     <p className="mt-0.5 truncate text-xs text-text-muted">
                       {account.providerEmail ?? 'Linked account'}
                     </p>
@@ -121,14 +135,22 @@ export default async function SecuritySettingsPage() {
 
       <Card>
         <CardHeader title="Sign-in method" />
-        <CardBody className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-text-secondary">Password</span>
-            {hasPassword ? (
-              <Badge tone="positive">Set</Badge>
-            ) : (
-              <Badge tone="warning">Not set</Badge>
-            )}
+        <CardBody className="flex flex-col gap-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-surface-inset px-4 py-3">
+            <span
+              aria-hidden
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay text-text-secondary"
+            >
+              <KeyRound className="size-4" />
+            </span>
+            <span className="text-sm font-medium text-text-primary">Password</span>
+            <span className="ml-auto">
+              {hasPassword ? (
+                <Badge tone="positive">Set</Badge>
+              ) : (
+                <Badge tone="warning">Not set</Badge>
+              )}
+            </span>
           </div>
           <p className="text-sm text-pretty text-text-secondary">
             Password reset by email is not available on this deployment — no email provider is

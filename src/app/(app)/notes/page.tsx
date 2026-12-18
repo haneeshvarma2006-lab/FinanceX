@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Form from 'next/form';
 import Link from 'next/link';
-import { NotebookPen, PenLine, Search } from 'lucide-react';
+import { NotebookPen, PenLine, Pin, Search } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -93,14 +93,16 @@ export default async function NotesPage({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Diary"
         icon={<NotebookPen />}
         title="Notes"
         description="What happened, what you decided and why. Private to you."
       />
-      <NotesTabs />
+      <div className="-mt-2">
+        <NotesTabs />
+      </div>
 
       <Card>
         <CardHeader
@@ -108,13 +110,13 @@ export default async function NotesPage({
           description={dayLabel(today, today, yesterday, locale)}
           icon={<PenLine className="size-4" />}
         />
-        <CardBody>
+        <CardBody className="pt-3">
           <NoteComposer />
         </CardBody>
       </Card>
 
       {total > 0 && (
-        <Form action="/notes" role="search" className="flex items-end gap-2">
+        <Form action="/notes" role="search" className="flex items-end gap-2 sm:max-w-xl">
           <div className="min-w-0 flex-1">
             <Field
               label="Search your notes"
@@ -136,7 +138,7 @@ export default async function NotesPage({
       )}
 
       {search && (
-        <p className="text-sm text-text-secondary">
+        <p className="-mt-4 text-sm text-text-secondary">
           {notes.length === 0
             ? `Nothing matches “${search}”.`
             : `${notes.length} ${notes.length === 1 ? 'entry matches' : 'entries match'} “${search}”.`}{' '}
@@ -160,10 +162,18 @@ export default async function NotesPage({
       )}
 
       {pinned.length > 0 && (
-        <section aria-labelledby="notes-pinned">
-          <Card>
-            <CardHeader id="notes-pinned" title="Pinned" />
-            <div className="divide-y divide-border-subtle">
+        <section aria-labelledby="notes-pinned" className="flex flex-col gap-4">
+          <div className="flex items-center gap-2.5 px-1">
+            <Pin aria-hidden className="size-4 text-text-muted" />
+            <h2
+              id="notes-pinned"
+              className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+            >
+              Pinned
+            </h2>
+          </div>
+          <Card as="div">
+            <div className="divide-y divide-border-subtle/70">
               {pinned.map((note) => (
                 <NoteEntry key={note.id} note={toView(note, true)} />
               ))}
@@ -175,14 +185,20 @@ export default async function NotesPage({
       {[...days].map(([key, entries]) => {
         const headingId = `notes-day-${key}`;
         return (
-          <section key={key} aria-labelledby={headingId}>
-            <Card>
-              <CardHeader
+          <section key={key} aria-labelledby={headingId} className="flex flex-col gap-4">
+            <div className="flex items-baseline justify-between gap-4 px-1">
+              <h2
                 id={headingId}
-                title={dayLabel(key, today, yesterday, locale)}
-                description={`${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`}
-              />
-              <div className="divide-y divide-border-subtle">
+                className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+              >
+                {dayLabel(key, today, yesterday, locale)}
+              </h2>
+              <p className="numeric shrink-0 text-xs text-text-muted">
+                {`${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}`}
+              </p>
+            </div>
+            <Card as="div">
+              <div className="divide-y divide-border-subtle/70">
                 {entries.map((note) => (
                   <NoteEntry key={note.id} note={toView(note, false)} />
                 ))}

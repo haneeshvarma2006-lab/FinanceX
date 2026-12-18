@@ -24,15 +24,14 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="float-soft relative mb-4">
-        <span aria-hidden className="absolute inset-0 rounded-2xl bg-accent/20 blur-xl" />
-        <div className="relative rounded-2xl border border-border-subtle bg-surface-overlay p-3.5 text-text-secondary shadow-(--shadow-edge)">
+      <div className="mb-5 rounded-2xl border border-dashed border-border-strong bg-surface-inset/60 p-1.5">
+        <div className="rounded-xl bg-surface-overlay p-3 text-text-secondary shadow-(--shadow-edge) [&>svg]:size-5">
           {icon ?? <Inbox aria-hidden className="size-5" />}
         </div>
       </div>
-      <p className="text-base font-semibold tracking-tight text-text-primary">{title}</p>
-      <p className="mt-1 max-w-sm text-sm text-pretty text-text-secondary">{description}</p>
-      {action && <div className="mt-5">{action}</div>}
+      <p className="font-serif text-2xl leading-tight font-normal text-text-primary">{title}</p>
+      <p className="mt-2 max-w-sm text-sm text-pretty text-text-secondary">{description}</p>
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }

@@ -149,10 +149,10 @@ export function DecisionItem({ decision }: { decision: DecisionView }) {
   const [reviewing, setReviewing] = useState(false);
 
   return (
-    <article className="px-5 py-4">
+    <article className="px-5 py-5 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/20 sm:px-6 sm:py-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
             <span className="numeric">{decision.madeOn}</span>
             <Badge>{DECISION_AREA_LABELS[decision.area]}</Badge>
             {decision.confidence && <span>sure {decision.confidence}/5</span>}
@@ -166,7 +166,7 @@ export function DecisionItem({ decision }: { decision: DecisionView }) {
               <span>review {decision.reviewOnLabel}</span>
             ) : null}
           </p>
-          <h3 className="mt-1.5 text-base font-semibold tracking-tight text-pretty text-text-primary">
+          <h3 className="mt-2 font-serif text-2xl leading-tight font-normal tracking-display text-pretty break-words text-text-primary">
             {decision.title}
           </h3>
         </div>
@@ -174,19 +174,23 @@ export function DecisionItem({ decision }: { decision: DecisionView }) {
       </div>
 
       {(decision.reasoning || decision.expected) && (
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="mt-4 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
           {decision.reasoning && (
-            <div>
-              <dt className="text-xs font-medium text-text-muted">Why</dt>
-              <dd className="mt-0.5 break-words whitespace-pre-wrap text-text-secondary">
+            <div className="border-l border-border-subtle pl-3.5">
+              <dt className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+                Why
+              </dt>
+              <dd className="mt-1 leading-6 break-words whitespace-pre-wrap text-text-secondary">
                 {decision.reasoning}
               </dd>
             </div>
           )}
           {decision.expected && (
-            <div>
-              <dt className="text-xs font-medium text-text-muted">Expected</dt>
-              <dd className="mt-0.5 break-words whitespace-pre-wrap text-text-secondary">
+            <div className="border-l border-border-subtle pl-3.5">
+              <dt className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+                Expected
+              </dt>
+              <dd className="mt-1 leading-6 break-words whitespace-pre-wrap text-text-secondary">
                 {decision.expected}
               </dd>
             </div>
@@ -195,9 +199,11 @@ export function DecisionItem({ decision }: { decision: DecisionView }) {
       )}
 
       {decision.verdict && decision.outcome && (
-        <div className="mt-3 rounded-xl border border-border-subtle bg-surface-inset/50 px-3.5 py-2.5 text-sm">
-          <p className="text-xs font-medium text-text-muted">What happened</p>
-          <p className="mt-0.5 break-words whitespace-pre-wrap text-text-secondary">
+        <div className="mt-4 rounded-2xl border border-border-subtle/70 bg-surface-inset/50 px-4 py-3 text-sm">
+          <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+            What happened
+          </p>
+          <p className="mt-1 leading-6 break-words whitespace-pre-wrap text-text-primary">
             {decision.outcome}
           </p>
         </div>
@@ -239,7 +245,7 @@ function DecisionActions({ decision, onReview }: { decision: DecisionView; onRev
 
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
-      <div className="flex items-center gap-0.5">
+      <div className="-mt-1 -mr-2 flex items-center gap-0.5">
         {decision.verdict ? (
           <form action={reopenAction}>
             <input type="hidden" name="id" value={decision.id} />
@@ -250,7 +256,7 @@ function DecisionActions({ decision, onReview }: { decision: DecisionView; onRev
               loading={reopening}
               aria-label={`Reopen ${decision.title}`}
               title="Judge it again later"
-              className="px-2"
+              className="w-8 px-0 text-text-muted hover:text-text-primary"
             >
               {!reopening && <RotateCcw aria-hidden className="size-3.5" />}
             </Button>
@@ -274,7 +280,7 @@ function DecisionActions({ decision, onReview }: { decision: DecisionView; onRev
           onClick={() => setConfirming(true)}
           aria-label={`Delete ${decision.title}`}
           title="Delete"
-          className="px-2 hover:text-negative"
+          className="w-8 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
         >
           <Trash2 aria-hidden className="size-3.5" />
         </Button>
@@ -301,7 +307,7 @@ function ReviewForm({ decision, onDone }: { decision: DecisionView; onDone: () =
   return (
     <form
       action={action}
-      className="mt-4 flex flex-col gap-4 rounded-xl border border-border-subtle bg-surface-inset/40 p-4"
+      className="mt-5 flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-inset/40 p-4 sm:p-5"
       noValidate
     >
       <input type="hidden" name="id" value={decision.id} />
@@ -311,7 +317,7 @@ function ReviewForm({ decision, onDone }: { decision: DecisionView; onDone: () =
       )}
 
       <fieldset>
-        <legend className="mb-2 text-xs font-medium text-text-secondary">
+        <legend className="mb-2.5 text-xs font-medium text-text-secondary">
           Looking back, was it the right call?
         </legend>
         <div className="flex flex-wrap gap-1.5">
@@ -324,10 +330,11 @@ function ReviewForm({ decision, onDone }: { decision: DecisionView; onDone: () =
                 aria-pressed={selected}
                 onClick={() => setVerdict(v)}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-xs transition-colors duration-[var(--duration-fast)]',
+                  'inline-flex h-8 items-center rounded-full border px-3.5 text-xs',
+                  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   selected
-                    ? VERDICT_SELECTED[v]
-                    : 'border-border-subtle text-text-secondary hover:border-border-strong hover:text-text-primary',
+                    ? cn('font-medium', VERDICT_SELECTED[v])
+                    : 'border-border-subtle bg-surface-overlay/40 text-text-secondary hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary',
                 )}
               >
                 {VERDICT_LABELS[v]}

@@ -41,17 +41,17 @@ export function SortPayees({
   return (
     <>
       {payees.length === 0 && (
-        <p className="px-5 py-4 text-sm text-text-secondary">
+        <p className="border-t border-border-subtle/70 px-5 py-4 text-sm text-text-secondary sm:px-6">
           Every payment this month has a category.
         </p>
       )}
-      <ul className="divide-y divide-border-subtle/70">
+      <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70 empty:hidden">
         {shown.map((payee) => (
           <PayeeRow key={payee.key} payee={payee} categories={categories} onDone={setToast} />
         ))}
       </ul>
       {payees.length > 10 && (
-        <div className="border-t border-border-subtle/70 px-5 py-3">
+        <div className="border-t border-border-subtle/70 px-5 py-3 sm:px-6">
           <Button type="button" variant="ghost" size="sm" onClick={() => setAll((v) => !v)}>
             {all ? 'Show fewer' : `Show all ${payees.length} places`}
           </Button>
@@ -79,9 +79,9 @@ function PayeeRow({
   }, {});
 
   return (
-    <li className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-2.5 px-5 py-3.5 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-text-primary">{payee.name}</p>
+        <p className="truncate text-sm font-medium text-text-primary">{payee.name}</p>
         <p className="numeric text-xs text-text-muted">
           {payee.count} payment{payee.count === 1 ? '' : 's'} · {payee.spent}
         </p>
@@ -98,7 +98,7 @@ function PayeeRow({
           aria-label={`Category for ${payee.name}`}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="h-9 w-40 rounded-full border border-border-subtle bg-surface-overlay px-3 text-sm text-text-primary"
+          className="h-8 min-w-0 flex-1 rounded-full border border-border-subtle bg-surface-inset px-3 text-xs font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong sm:w-44 sm:flex-none"
         >
           <option value="">Pick a category</option>
           {categories.map((c) => (
@@ -110,6 +110,7 @@ function PayeeRow({
         <Button
           type="submit"
           size="sm"
+          variant="secondary"
           loading={pending}
           disabled={category === ''}
           aria-label={`File ${payee.name} under ${category || 'a category'}`}

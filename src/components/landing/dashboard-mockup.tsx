@@ -53,12 +53,12 @@ function Panel({
   return (
     <section
       className={cn(
-        'flex min-w-0 flex-col gap-3 rounded-xl border border-brand-line/80 bg-brand-canvas/50 p-3.5',
+        'flex min-w-0 flex-col gap-3 rounded-2xl border border-brand-line/70 bg-brand-card p-4',
         className,
       )}
     >
       <header className="flex items-center justify-between gap-2">
-        <h3 className="text-2xs font-medium tracking-wide text-brand-ink-muted uppercase">
+        <h3 className="text-3xs font-semibold tracking-eyebrow text-brand-ink-subtle uppercase">
           {title}
         </h3>
         {aside}
@@ -76,8 +76,12 @@ function NetWorth() {
       aside={<span className="text-2xs text-brand-ink-subtle">12 months</span>}
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="font-figures text-2xl font-medium tracking-tight text-brand-ink tabular-nums sm:text-3xl">
-          <Counter value={netWorthStats.current} format="inr" />
+        <p className="text-3xl leading-none text-brand-ink sm:text-4xl">
+          <Counter
+            value={netWorthStats.current}
+            format="inr"
+            className="font-serif font-normal tracking-display"
+          />
         </p>
         <p className="font-figures text-xs text-brand-finance tabular-nums">
           +{inr.format(netWorthStats.monthChange)} · +{netWorthStats.monthChangePct.toFixed(1)}%
@@ -103,7 +107,7 @@ function NetWorth() {
 function Portfolio() {
   return (
     <Panel title="Portfolio" className="col-span-6 hidden sm:col-span-2 sm:flex">
-      <p className="font-figures text-lg font-medium text-brand-ink tabular-nums">4 assets</p>
+      <p className="font-serif text-2xl leading-none text-brand-ink">4 assets</p>
       <AllocationBar parts={allocation} columns={1} />
     </Panel>
   );
@@ -205,7 +209,7 @@ function Insights() {
         {insights.slice(0, 2).map((insight) => (
           <li
             key={insight.title}
-            className="relative rounded-lg border border-brand-line/70 bg-brand-card/60 py-2.5 pr-3 pl-4"
+            className="relative rounded-xl border border-brand-line/70 bg-brand-canvas/60 py-2.5 pr-3 pl-4"
           >
             <span
               aria-hidden
@@ -231,12 +235,11 @@ export function DashboardMockup() {
       as="figure"
       aria-label="The Today dashboard, shown with example data"
       className={cn(
-        'relative overflow-hidden rounded-2xl border border-brand-line bg-brand-card/70',
-        'shadow-[var(--shadow-sheet),var(--shadow-edge)] backdrop-blur-xl',
+        'relative overflow-hidden rounded-[var(--radius-card)] border border-brand-line bg-brand-canvas',
+        'shadow-[var(--shadow-raised),var(--shadow-edge)]',
       )}
     >
-      <span aria-hidden className="lp-border" />
-      <div className="flex items-center gap-3 border-b border-brand-line/80 px-4 py-2.5">
+      <div className="flex items-center gap-3 border-b border-brand-line/70 px-4 py-2.5">
         <span aria-hidden className="flex gap-1.5">
           <span className="size-2.5 rounded-full bg-brand-line" />
           <span className="size-2.5 rounded-full bg-brand-line" />
@@ -245,7 +248,7 @@ export function DashboardMockup() {
         <span className="flex-1 truncate text-center text-2xs text-brand-ink-subtle">
           Today · Thursday
         </span>
-        <span className="rounded-full border border-brand-line px-2 py-0.5 text-3xs text-brand-ink-subtle">
+        <span className="rounded-full border border-brand-line bg-brand-card px-2 py-0.5 text-3xs text-brand-ink-subtle">
           {EXAMPLE_NOTE.replace(' for illustration', '')}
         </span>
       </div>
@@ -253,14 +256,14 @@ export function DashboardMockup() {
       <div className="flex">
         <nav
           aria-hidden
-          className="hidden flex-col items-center gap-1 border-r border-brand-line/80 p-2 md:flex"
+          className="hidden flex-col items-center gap-1 border-r border-brand-line/70 p-2.5 md:flex"
         >
           {NAV.map((Icon, i) => (
             <span
               key={i}
               className={cn(
-                'inline-flex size-8 items-center justify-center rounded-lg',
-                i === 0 ? 'bg-brand-tasks/15 text-brand-tasks' : 'text-brand-ink-subtle',
+                'inline-flex size-8 items-center justify-center rounded-xl',
+                i === 0 ? 'bg-brand-signal/12 text-brand-signal' : 'text-brand-ink-subtle',
               )}
             >
               <Icon className="size-4" strokeWidth={1.75} />
@@ -268,7 +271,7 @@ export function DashboardMockup() {
           ))}
         </nav>
 
-        <div className="grid min-w-0 flex-1 grid-cols-6 gap-2.5 p-2.5 sm:gap-3 sm:p-3.5">
+        <div className="grid min-w-0 flex-1 grid-cols-6 gap-2.5 p-2.5 sm:gap-3 sm:p-4">
           <NetWorth />
           <Portfolio />
           <Tasks />

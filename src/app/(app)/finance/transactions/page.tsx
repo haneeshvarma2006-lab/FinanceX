@@ -1,7 +1,16 @@
 import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Download, ListFilter, Receipt, Rows3, Search } from 'lucide-react';
+import {
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Download,
+  ListFilter,
+  Receipt,
+  Rows3,
+  Search,
+} from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Field, SelectField } from '@/components/ui/form';
@@ -9,6 +18,7 @@ import { Money, PageHeader } from '@/components/ui/money';
 import { Pagination } from '@/components/ui/pagination';
 import { EmptyState } from '@/components/ui/states';
 import { formatMoney, isCurrency, type Currency } from '@nestedflow/domain/money';
+import { cn } from '@/lib/cn';
 import { shortDay } from '@/lib/dates';
 import { paginate, paginationSchema } from '@/lib/query';
 import { todayFor } from '@/modules/dashboard/service';
@@ -73,7 +83,7 @@ export default async function TransactionsPage({
     isCurrency(currency) ? formatMoney(minor, currency, { locale }) : `${minor} ${currency}`;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
         eyebrow="Money"
         accent="finance"
@@ -84,31 +94,44 @@ export default async function TransactionsPage({
           <a
             href={`/finance/transactions/export${ledgerQuery(params)}`}
             download
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-overlay px-4 text-sm font-medium text-text-primary shadow-(--shadow-edge) hover:border-border-strong sm:w-auto"
+            className={cn(
+              'inline-flex h-10 w-full items-center justify-center gap-2 rounded-full px-4.5 sm:w-auto',
+              'border border-border-subtle bg-surface-overlay/70 shadow-(--shadow-edge)',
+              'text-sm font-medium text-text-primary',
+              'transition-[background-color,border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+              'hover:border-border-strong hover:bg-surface-overlay',
+            )}
           >
-            <Download aria-hidden className="size-4" />
+            <Download aria-hidden className="size-4 text-text-muted" />
             Download CSV
           </a>
         }
       />
 
-      <Card accent="finance">
-        <CardBody>
+      <Card>
+        <CardBody className="py-4 sm:py-5">
           <form
             method="get"
             role="search"
             aria-label="Filter transactions"
-            className="flex flex-col gap-4"
+            className="grid gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))_auto] xl:items-end xl:gap-3"
           >
-            <Field
-              label="Search"
-              name="q"
-              type="search"
-              defaultValue={params.q ?? ''}
-              placeholder="Swiggy, rent, a name…"
-              maxLength={80}
-            />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="relative">
+              <Field
+                label="Search"
+                name="q"
+                type="search"
+                defaultValue={params.q ?? ''}
+                placeholder="Swiggy, rent, a name…"
+                maxLength={80}
+                className="pl-10"
+              />
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute bottom-3 left-3.5 size-4 text-text-muted"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:contents">
               <SelectField label="Month" name="month" defaultValue={params.month ?? ''}>
                 <option value="">Any month</option>
                 {months.map((m) => (
@@ -142,10 +165,15 @@ export default async function TransactionsPage({
                 <option value="in">Money in</option>
               </SelectField>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
               <button
                 type="submit"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-text-primary px-5 text-sm font-medium text-surface-sunken"
+                className={cn(
+                  'inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4.5',
+                  'text-sm font-semibold text-accent-contrast',
+                  'shadow-(--shadow-raised) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                  'hover:bg-accent/90',
+                )}
               >
                 <Search aria-hidden className="size-4" />
                 Show
@@ -153,7 +181,11 @@ export default async function TransactionsPage({
               {filtered && (
                 <Link
                   href="/finance/transactions"
-                  className="inline-flex h-10 items-center rounded-full px-4 text-sm text-text-secondary hover:text-text-primary"
+                  className={cn(
+                    'inline-flex h-10 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap text-text-secondary',
+                    'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                    'hover:bg-surface-overlay/70 hover:text-text-primary',
+                  )}
                 >
                   Clear filters
                 </Link>
@@ -163,7 +195,7 @@ export default async function TransactionsPage({
         </CardBody>
       </Card>
 
-      <Card accent="finance" labelledBy="ledger-results">
+      <Card labelledBy="ledger-results">
         <CardHeader
           id="ledger-results"
           title={filtered ? 'Matching transactions' : 'Every transaction'}
@@ -188,7 +220,7 @@ export default async function TransactionsPage({
             }
           />
         ) : (
-          <ul className="divide-y divide-border-subtle/70">
+          <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
             {page.items.map((tx, i) => (
               <Fragment key={tx.id}>
                 {/* A heading wherever the month changes, so a long list scans by month. */}
@@ -196,17 +228,48 @@ export default async function TransactionsPage({
                   page.items[i - 1]!.occurredOn.slice(0, 7) !== tx.occurredOn.slice(0, 7)) && (
                   <li
                     aria-hidden
-                    className="bg-surface-sunken/60 px-5 py-1.5 text-2xs font-medium tracking-wide text-text-muted uppercase"
+                    className={cn(
+                      'flex items-center gap-3 px-5 pb-2 sm:px-6',
+                      i === 0 ? 'pt-4' : 'pt-7',
+                      'text-2xs font-semibold tracking-eyebrow text-text-muted uppercase',
+                    )}
                   >
+                    <span className="size-1.5 shrink-0 rounded-full bg-finance" />
                     {monthLabel(tx.occurredOn.slice(0, 7), locale)}
                   </li>
                 )}
-                <li className="flex items-start gap-3 px-5 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm text-text-primary" title={tx.notes ?? undefined}>
+                <li
+                  className={cn(
+                    'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-5 py-3.5',
+                    'sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-x-4 sm:px-6',
+                    'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                    'hover:bg-surface-overlay/40',
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'hidden size-9 items-center justify-center rounded-xl sm:inline-flex',
+                      'bg-surface-overlay/60 ring-1 ring-border-subtle/70 ring-inset [&>svg]:size-4',
+                      tx.kind === 'income' ? 'text-positive' : 'text-text-muted',
+                    )}
+                  >
+                    {tx.kind === 'income' ? (
+                      <ArrowDownLeft />
+                    ) : tx.kind === 'transfer' ? (
+                      <ArrowLeftRight />
+                    ) : (
+                      <ArrowUpRight />
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p
+                      className="truncate text-sm font-medium text-text-primary"
+                      title={tx.notes ?? undefined}
+                    >
                       {tx.description}
                     </p>
-                    <p className="numeric mt-0.5 text-xs text-text-muted">
+                    <p className="numeric mt-0.5 truncate text-xs text-text-muted">
                       {shortDay(tx.occurredOn, today)} ·{' '}
                       {accountName.get(tx.accountId) ?? 'Account'}
                       {tx.kind !== 'expense' && tx.categoryId
@@ -214,28 +277,39 @@ export default async function TransactionsPage({
                         : ''}
                       {tx.kind === 'transfer' ? ' · Transfer' : ''}
                     </p>
-                    {tx.kind === 'expense' && (
-                      <div className="mt-1.5">
-                        <CategoryPicker
-                          id={tx.id}
-                          label={`${tx.description} on ${tx.occurredOn}`}
-                          value={tx.categoryId ? (categoryName.get(tx.categoryId) ?? null) : null}
-                          options={options}
-                        />
-                      </div>
-                    )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {bills.has(tx.id) && (
+                  {tx.kind === 'expense' && (
+                    <div className="col-start-1 row-start-2 sm:col-start-3 sm:row-start-1 sm:justify-self-end">
+                      <CategoryPicker
+                        id={tx.id}
+                        label={`${tx.description} on ${tx.occurredOn}`}
+                        value={tx.categoryId ? (categoryName.get(tx.categoryId) ?? null) : null}
+                        options={options}
+                      />
+                    </div>
+                  )}
+                  <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 sm:col-start-4">
+                    {bills.has(tx.id) ? (
                       <Link
                         href={`/finance/bills/${bills.get(tx.id)}`}
                         aria-label={`Bill photo for ${tx.description}`}
-                        className="inline-flex size-7 items-center justify-center rounded-full text-text-muted hover:bg-surface-raised hover:text-text-primary"
+                        className={cn(
+                          'inline-flex size-7 items-center justify-center rounded-full text-text-muted',
+                          'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                          'hover:bg-surface-overlay hover:text-text-primary',
+                        )}
                       >
                         <Receipt aria-hidden className="size-3.5" />
                       </Link>
+                    ) : (
+                      <span aria-hidden className="hidden size-7 sm:block" />
                     )}
-                    <Money minor={tx.amountMinor} currency={tx.currency as Currency} signed />
+                    <Money
+                      minor={tx.amountMinor}
+                      currency={tx.currency as Currency}
+                      signed
+                      className="inline-block text-right text-sm font-semibold tracking-tight sm:min-w-28"
+                    />
                     <DeleteTransactionButton id={tx.id} />
                   </div>
                 </li>
@@ -244,7 +318,7 @@ export default async function TransactionsPage({
           </ul>
         )}
         {page.totalPages > 1 && (
-          <CardBody className="border-t border-border-subtle">
+          <CardBody className="border-t border-border-subtle/70 pt-4 pb-4">
             <Pagination page={page} />
           </CardBody>
         )}

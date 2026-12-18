@@ -24,7 +24,7 @@ export function SignUpForm({
         <>
           <a
             href="/api/auth/google"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay px-4 py-2.5 text-sm text-text-primary transition-colors hover:border-border-strong"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm font-medium text-text-primary shadow-(--shadow-edge) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
           >
             Continue with Google
           </a>
@@ -75,20 +75,22 @@ export function SignUpForm({
           error={state.fieldErrors?.dateOfBirth}
         />
 
-        <CheckboxField
-          name="acceptedTerms"
-          label="I accept the terms and privacy notice"
-          hint="Both are drafts and have not been reviewed by a lawyer."
-        />
-        {state.fieldErrors?.acceptedTerms && (
-          <p className="-mt-2 text-xs text-negative">{state.fieldErrors.acceptedTerms}</p>
-        )}
+        <div className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-inset/60 px-4 py-4">
+          <CheckboxField
+            name="acceptedTerms"
+            label="I accept the terms and privacy notice"
+            hint="Both are drafts and have not been reviewed by a lawyer."
+          />
+          {state.fieldErrors?.acceptedTerms && (
+            <p className="-mt-2 pl-7 text-xs text-negative">{state.fieldErrors.acceptedTerms}</p>
+          )}
 
-        <CheckboxField
-          name="marketingOptIn"
-          label="Send me tips and product updates"
-          hint="Optional. Off unless you tick it, and you can change it at any time."
-        />
+          <CheckboxField
+            name="marketingOptIn"
+            label="Send me tips and product updates"
+            hint="Optional. Off unless you tick it, and you can change it at any time."
+          />
+        </div>
 
         <p className="text-xs text-pretty text-text-muted">
           Password reset by email is not available in this build — no mail provider is configured.

@@ -1,13 +1,23 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
+  ArrowDownLeft,
   ArrowLeftRight,
+  ArrowUpRight,
+  Banknote,
   CalendarClock,
+  ChartCandlestick,
+  CreditCard,
   FileUp,
+  HandCoins,
+  History,
+  Landmark,
   PieChart,
   Receipt,
   ScanLine,
+  TrendingUp,
   Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardAction, CardBody, CardHeader } from '@/components/ui/card';
@@ -40,6 +50,67 @@ import { shortDay } from '@/lib/dates';
 import { todayFor } from '@/modules/dashboard/service';
 
 export const metadata: Metadata = { title: 'Finance' };
+
+/**
+ * The quiet tools beside "Add transaction": tiles with the icon over the
+ * label on a phone, secondary pills from `sm` up. Lime stays on the one
+ * primary action.
+ */
+const TOOL_LINK = [
+  'flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border-subtle bg-surface-raised py-3.5 text-xs font-medium text-text-primary shadow-(--shadow-edge)',
+  'transition-[background-color,border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+  'hover:border-border-strong hover:bg-surface-overlay',
+  'sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:bg-surface-overlay/70 sm:px-4 sm:py-0 sm:text-sm',
+].join(' ');
+
+/**
+ * The hero. ExpandableStats is shared and lays its figures out in one row;
+ * here the row becomes a ledger head: the total balance across the top as a
+ * serif display figure, and income and spending side by side beneath a
+ * hairline. Written out in full so Tailwind finds every class.
+ */
+const HERO_STATS = [
+  // Two columns: the balance spans both, income and spent share the second row.
+  '[&>div:first-child]:gap-y-0',
+  'sm:[&>div:first-child]:grid-cols-2',
+  // Every label reads as an eyebrow.
+  '[&>div:first-child>div>p:first-child]:font-semibold',
+  '[&>div:first-child>div>p:first-child]:tracking-eyebrow',
+  // The balance: the one number the page is about.
+  '[&>div:first-child>div:first-child]:col-span-2',
+  '[&>div:first-child>div:first-child]:border-b',
+  '[&>div:first-child>div:first-child]:border-border-subtle',
+  '[&>div:first-child>div:first-child]:pb-6',
+  'sm:[&>div:first-child>div:first-child]:border-e-0',
+  'sm:[&>div:first-child>div:first-child]:pr-0',
+  'sm:[&>div:first-child>div:first-child>button]:right-0',
+  '[&>div:first-child>div:first-child>p:nth-child(2)]:mt-4',
+  '[&>div:first-child>div:first-child>p:nth-child(2)]:font-serif',
+  '[&>div:first-child>div:first-child>p:nth-child(2)]:font-normal',
+  '[&>div:first-child>div:first-child>p:nth-child(2)]:text-5xl',
+  'sm:[&>div:first-child>div:first-child>p:nth-child(2)]:text-6xl',
+  '[&>div:first-child>div:first-child>p:nth-child(2)]:leading-[1.05]',
+  '[&>div:first-child>div:first-child>p:nth-child(2)]:tracking-display',
+  // Income and spent: secondary figures under the hairline.
+  '[&>div:first-child>div:not(:first-child)]:pt-5',
+  '[&>div:first-child>div:not(:first-child)>button]:top-4',
+  'sm:[&>div:first-child>div:nth-child(2)]:pl-0',
+  'sm:[&>div:first-child>div:not(:first-child)>p:nth-child(2)]:text-2xl',
+].join(' ');
+
+/** A small neutral chip per account kind; the kind is also written beside it. */
+const KIND_ICON: Record<string, LucideIcon> = {
+  cash: Banknote,
+  bank: Landmark,
+  card: CreditCard,
+  investment: TrendingUp,
+  broker: ChartCandlestick,
+  loan: HandCoins,
+};
+
+/** Rows inside cards: hairline between, a soft well on hover. */
+const ROW =
+  'px-5 py-3.5 transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/40 sm:px-6';
 
 function monthBounds(now = new Date()) {
   const y = now.getUTCFullYear();
@@ -96,7 +167,7 @@ export default async function FinancePage({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Money"
         accent="finance"
@@ -104,374 +175,427 @@ export default async function FinancePage({
         title="Finance"
         description="Accounts, spending and bills. Entered by you, never linked to a bank."
         action={
-          <div className="grid grid-cols-4 gap-2 sm:flex sm:items-center">
+          <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:items-center">
             {accounts.length > 0 && (
               <Sheet
                 label="Add transaction"
                 description="Money in or out of one of your accounts."
                 defaultOpen={opening === 'transaction'}
-                className="col-span-4 h-12 text-base sm:order-last sm:h-10 sm:text-sm"
+                className="col-span-4 h-12 text-base sm:order-last sm:h-10 sm:px-4.5 sm:text-sm"
               >
                 <AddTransactionForm accounts={accounts} categories={categories} />
               </Sheet>
             )}
-            <Link
-              href="/finance/scan"
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border-subtle bg-surface-overlay py-3 text-xs font-medium text-text-primary shadow-(--shadow-edge) hover:border-border-strong sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:py-0 sm:text-sm"
-            >
-              <ScanLine aria-hidden className="size-4" />
+            <Link href="/finance/scan" className={TOOL_LINK}>
+              <ScanLine aria-hidden className="size-4 text-text-secondary" />
               Scan a bill
             </Link>
-            <Link
-              href="/finance/import"
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border-subtle bg-surface-overlay py-3 text-xs font-medium text-text-primary shadow-(--shadow-edge) hover:border-border-strong sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:py-0 sm:text-sm"
-            >
-              <FileUp aria-hidden className="size-4" />
+            <Link href="/finance/import" className={TOOL_LINK}>
+              <FileUp aria-hidden className="size-4 text-text-secondary" />
               <span className="sm:hidden">Import</span>
               <span className="hidden sm:inline">Import statement</span>
             </Link>
-            <Link
-              href="/finance/bills"
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border-subtle bg-surface-overlay py-3 text-xs font-medium text-text-primary shadow-(--shadow-edge) hover:border-border-strong sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:py-0 sm:text-sm"
-            >
-              <Receipt aria-hidden className="size-4" />
+            <Link href="/finance/bills" className={TOOL_LINK}>
+              <Receipt aria-hidden className="size-4 text-text-secondary" />
               Bills
             </Link>
-            <Link
-              href="/finance/insights"
-              className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border-subtle bg-surface-overlay py-3 text-xs font-medium text-text-primary shadow-(--shadow-edge) hover:border-border-strong sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:px-4 sm:py-0 sm:text-sm"
-            >
-              <PieChart aria-hidden className="size-4" />
+            <Link href="/finance/insights" className={TOOL_LINK}>
+              <PieChart aria-hidden className="size-4 text-text-secondary" />
               Insights
             </Link>
           </div>
         }
       />
 
-      <Card accent="finance">
-        <CardBody>
-          <ExpandableStats
-            stats={[
-              {
-                key: 'balance',
-                label: 'Total balance',
-                action: 'Show the accounts behind your balance',
-                value: <Money minor={totalBalance} currency={currency} />,
-                detail: (
-                  <BalanceDetail
-                    rows={accounts.map((a) => ({
-                      id: a.id,
-                      name: a.name,
-                      kind: a.kind,
-                      minor: balances.get(a.id) ?? 0n,
-                      currency: a.currency as Currency,
-                    }))}
-                    total={totalBalance}
-                  />
-                ),
-              },
-              {
-                key: 'income',
-                label: 'Income this month',
-                tone: 'positive',
-                action: 'Show your income this month',
-                value: <Money minor={totals.incomeMinor} currency={currency} />,
-                detail: (
-                  <TransactionHistory
-                    rows={monthTx.filter((tx) => tx.kind === 'income')}
-                    accountName={accountName}
-                    categoryName={categoryName}
-                    billFor={billFor}
-                    today={today}
-                    empty="No income recorded this month yet."
-                  />
-                ),
-              },
-              {
-                key: 'spent',
-                label: 'Spent this month',
-                tone: 'negative',
-                action: 'Show what you spent this month',
-                value: <Money minor={totals.expenseMinor} currency={currency} />,
-                detail: (
-                  <SpendDetail
-                    byCategory={byCategory.map((row) => ({
-                      name: row.categoryId
-                        ? (categoryName.get(row.categoryId) ?? 'Category')
-                        : 'Uncategorised',
-                      minor: row.spentMinor,
-                    }))}
-                    total={totals.expenseMinor}
-                    currency={currency}
-                    history={
+      {/* A bento: the balance and the accounts behind it, then the month's
+          limits and bills, then the ledger itself. */}
+      <div className="grid gap-4 xl:grid-cols-12">
+        <Card accent="finance" className="xl:col-span-7">
+          <CardBody className="pt-6 pb-6 sm:pt-7">
+            <div className={HERO_STATS}>
+              <ExpandableStats
+                stats={[
+                  {
+                    key: 'balance',
+                    label: 'Total balance',
+                    action: 'Show the accounts behind your balance',
+                    value: <Money minor={totalBalance} currency={currency} />,
+                    detail: (
+                      <BalanceDetail
+                        rows={accounts.map((a) => ({
+                          id: a.id,
+                          name: a.name,
+                          kind: a.kind,
+                          minor: balances.get(a.id) ?? 0n,
+                          currency: a.currency as Currency,
+                        }))}
+                        total={totalBalance}
+                      />
+                    ),
+                  },
+                  {
+                    key: 'income',
+                    label: 'Income this month',
+                    tone: 'positive',
+                    action: 'Show your income this month',
+                    value: <Money minor={totals.incomeMinor} currency={currency} />,
+                    detail: (
                       <TransactionHistory
-                        rows={monthTx.filter((tx) => tx.kind === 'expense')}
+                        rows={monthTx.filter((tx) => tx.kind === 'income')}
                         accountName={accountName}
                         categoryName={categoryName}
                         billFor={billFor}
                         today={today}
-                        empty="Nothing spent this month yet."
+                        empty="No income recorded this month yet."
                       />
-                    }
-                  />
-                ),
-              },
-            ]}
-          />
-        </CardBody>
-      </Card>
+                    ),
+                  },
+                  {
+                    key: 'spent',
+                    label: 'Spent this month',
+                    tone: 'negative',
+                    action: 'Show what you spent this month',
+                    value: <Money minor={totals.expenseMinor} currency={currency} />,
+                    detail: (
+                      <SpendDetail
+                        byCategory={byCategory.map((row) => ({
+                          name: row.categoryId
+                            ? (categoryName.get(row.categoryId) ?? 'Category')
+                            : 'Uncategorised',
+                          minor: row.spentMinor,
+                        }))}
+                        total={totals.expenseMinor}
+                        currency={currency}
+                        history={
+                          <TransactionHistory
+                            rows={monthTx.filter((tx) => tx.kind === 'expense')}
+                            accountName={accountName}
+                            categoryName={categoryName}
+                            billFor={billFor}
+                            today={today}
+                            empty="Nothing spent this month yet."
+                          />
+                        }
+                      />
+                    ),
+                  },
+                ]}
+              />
+            </div>
+          </CardBody>
+        </Card>
 
-      <Card accent="finance">
-        <CardHeader
-          title="Accounts"
-          description={accounts.length === 0 ? 'Where your money lives' : undefined}
-          action={
-            // One stable spot for "New account", empty or not: the sheet has
-            // to survive the first account appearing, or its confirmation
-            // would vanish with the empty state.
-            <div className="flex gap-1">
-              {accounts.length >= 2 && (
+        <Card className="xl:col-span-5">
+          <CardHeader
+            title="Accounts"
+            icon={<Wallet />}
+            accent="finance"
+            description={accounts.length === 0 ? 'Where your money lives' : undefined}
+            action={
+              // One stable spot for "New account", empty or not: the sheet has
+              // to survive the first account appearing, or its confirmation
+              // would vanish with the empty state.
+              <div className="flex gap-1">
+                {accounts.length >= 2 && (
+                  <Sheet
+                    label="Move money"
+                    variant="ghost"
+                    icon={<ArrowLeftRight />}
+                    description="Between your own accounts. Not counted as income or spending."
+                    className="h-8 px-3 text-xs"
+                  >
+                    <AddTransferForm accounts={accounts} />
+                  </Sheet>
+                )}
                 <Sheet
-                  label="Move money"
-                  variant="ghost"
-                  icon={<ArrowLeftRight />}
-                  description="Between your own accounts. Not counted as income or spending."
+                  label="New account"
+                  variant={accounts.length === 0 ? 'primary' : 'secondary'}
+                  description="Cash, a bank account or a card."
+                  defaultOpen={opening === 'account'}
                   className="h-8 px-3 text-xs"
                 >
-                  <AddTransferForm accounts={accounts} />
+                  <AddAccountForm defaultCurrency={currency} />
                 </Sheet>
-              )}
+              </div>
+            }
+          />
+          <CardBody className="px-0 pt-1 pb-2 sm:px-0">
+            {accounts.length === 0 ? (
+              <EmptyState
+                icon={<Wallet aria-hidden className="size-5" />}
+                title="No accounts yet"
+                description="Tap New account to add your bank account, cash or a card. Then record what you spend."
+              />
+            ) : (
+              <ul className="divide-y divide-border-subtle/70">
+                {accounts.map((account) => {
+                  const KindIcon = KIND_ICON[account.kind] ?? Wallet;
+                  return (
+                    <li
+                      key={account.id}
+                      className={`flex items-center justify-between gap-4 ${ROW}`}
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span
+                          aria-hidden
+                          className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay/60 text-text-secondary ring-1 ring-border-subtle ring-inset"
+                        >
+                          <KindIcon className="size-4" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-text-primary">
+                            {account.name}
+                          </span>
+                          <span className="text-xs text-text-muted capitalize">{account.kind}</span>
+                        </span>
+                      </span>
+                      <Money
+                        minor={balances.get(account.id) ?? 0n}
+                        currency={account.currency as Currency}
+                        className="text-sm font-semibold text-text-primary"
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
+
+        {/* --------------------------------------------------------- budgets */}
+        <Card labelledBy="finance-budgets" className="xl:col-span-5">
+          <CardHeader
+            id="finance-budgets"
+            title="Budgets"
+            icon={<PieChart className="size-4" />}
+            accent="finance"
+            description={
+              budgets.length === 0
+                ? 'A monthly limit per category'
+                : `This month · ${budgets.filter((b) => b.overBudget).length} over`
+            }
+            action={
               <Sheet
-                label="New account"
-                variant={accounts.length === 0 ? 'primary' : 'secondary'}
-                description="Cash, a bank account or a card."
-                defaultOpen={opening === 'account'}
+                label="New budget"
+                variant="secondary"
+                description="A limit for one category, every month."
+                defaultOpen={opening === 'budget'}
                 className="h-8 px-3 text-xs"
               >
-                <AddAccountForm defaultCurrency={currency} />
+                <AddBudgetForm suggestions={budgetSuggestions} currency={currency} />
               </Sheet>
-            </div>
-          }
-        />
-        <CardBody className="p-0">
-          {accounts.length === 0 ? (
-            <EmptyState
-              icon={<Wallet aria-hidden className="size-5" />}
-              title="No accounts yet"
-              description="Tap New account to add your bank account, cash or a card. Then record what you spend."
-            />
-          ) : (
-            <ul className="divide-y divide-border-subtle">
-              {accounts.map((account) => (
-                <li key={account.id} className="flex items-center justify-between gap-4 px-5 py-3">
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm text-text-primary">{account.name}</span>
-                    <span className="text-xs text-text-muted capitalize">{account.kind}</span>
-                  </span>
-                  <Money
-                    minor={balances.get(account.id) ?? 0n}
-                    currency={account.currency as Currency}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
-
-      {/* --------------------------------------------------------- budgets */}
-      <Card accent="finance" labelledBy="finance-budgets">
-        <CardHeader
-          id="finance-budgets"
-          title="Budgets"
-          icon={<PieChart className="size-4" />}
-          accent="finance"
-          description={
-            budgets.length === 0
-              ? 'A monthly limit per category'
-              : `This month · ${budgets.filter((b) => b.overBudget).length} over`
-          }
-          action={
-            <Sheet
-              label="New budget"
-              variant={budgets.length === 0 ? 'primary' : 'secondary'}
-              description="A limit for one category, every month."
-              defaultOpen={opening === 'budget'}
-              className="h-8 px-3 text-xs"
-            >
-              <AddBudgetForm suggestions={budgetSuggestions} currency={currency} />
-            </Sheet>
-          }
-        />
-        <CardBody className={budgets.length === 0 ? 'p-0' : 'flex flex-col gap-5'}>
-          {budgets.length === 0 ? (
-            <EmptyState
-              icon={<PieChart aria-hidden className="size-5" />}
-              title="No budgets yet"
-              description="Set a monthly limit for food, fuel or shopping and watch how close you are. You hear about it before you go over."
-            />
-          ) : (
-            budgets.map((budget) => {
-              const name = categoryName.get(budget.categoryId) ?? 'Category';
-              const pct = ratioToPercent(budget.spentMinor, budget.limitMinor);
-              const tone = budget.overBudget ? 'negative' : pct >= 80 ? 'warning' : 'positive';
-              return (
-                <div key={budget.budgetId} className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-2 text-sm font-medium text-text-primary">
-                        {name}
-                        {budget.overBudget ? (
-                          <Badge tone="negative">Over</Badge>
-                        ) : pct >= 80 ? (
-                          <Badge tone="warning">{pct}% used</Badge>
-                        ) : null}
-                      </p>
-                      <p className="numeric text-xs text-text-muted">
-                        <Money minor={budget.spentMinor} currency={currency} /> of{' '}
-                        <Money minor={budget.limitMinor} currency={currency} />
-                        {' · '}
-                        {budget.overBudget ? (
-                          <span className="text-negative">
-                            <Money minor={-budget.remainingMinor} currency={currency} /> over
-                          </span>
-                        ) : (
-                          <>
-                            <Money minor={budget.remainingMinor} currency={currency} /> left
-                          </>
-                        )}
-                      </p>
-                    </div>
-                    <DeleteBudgetButton id={budget.budgetId} name={name} />
-                  </div>
-                  <Progress value={pct} label={`${name} budget used`} tone={tone} />
-                </div>
-              );
-            })
-          )}
-        </CardBody>
-      </Card>
-
-      {/* ------------------------------------------------- recurring bills */}
-      <Card accent="finance" labelledBy="finance-recurring">
-        <CardHeader
-          id="finance-recurring"
-          title="Recurring bills"
-          icon={<CalendarClock className="size-4" />}
-          accent="finance"
-          description={
-            recurring.length === 0
-              ? 'Subscriptions, rent, EMIs'
-              : [...perMonth]
-                  .map(([cur, minor]) => `About ${formatMinor(minor, cur)} a month`)
-                  .join(' · ')
-          }
-          action={
-            <Sheet
-              label="New bill"
-              variant={recurring.length === 0 ? 'primary' : 'secondary'}
-              description="Anything that repeats: Netflix, rent, EMI, phone, gym."
-              defaultOpen={opening === 'bill'}
-              className="h-8 px-3 text-xs"
-            >
-              <AddRecurringForm
-                accounts={accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))}
-                categories={categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind }))}
-                today={today}
+            }
+          />
+          <CardBody className={budgets.length === 0 ? 'p-0 sm:p-0' : 'pt-3'}>
+            {budgets.length === 0 ? (
+              <EmptyState
+                icon={<PieChart aria-hidden className="size-5" />}
+                title="No budgets yet"
+                description="Set a monthly limit for food, fuel or shopping and watch how close you are. You hear about it before you go over."
               />
-            </Sheet>
-          }
-        />
-        <CardBody className="p-0">
-          {recurring.length === 0 ? (
-            <EmptyState
-              icon={<CalendarClock aria-hidden className="size-5" />}
-              title="Nothing recurring yet"
-              description="Add the bills that repeat. You get a reminder three days before each, and Paid records it in one tap."
-            />
-          ) : (
-            <ul className="divide-y divide-border-subtle">
-              {recurring.map((bill) => {
-                const days = daysUntil(bill.nextDueOn, today);
-                return (
-                  <li
-                    key={bill.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-sm text-text-primary">{bill.name}</p>
-                      <p className="text-xs text-text-muted">
-                        <span
-                          className={
-                            days < 0
-                              ? 'font-medium text-negative'
-                              : days <= 3
-                                ? 'font-medium text-warning'
-                                : undefined
-                          }
-                        >
-                          {dueLabel(bill.nextDueOn, today)}
-                        </span>
-                        {' · '}
-                        {CADENCE_LABEL[bill.cadence as Cadence]}
-                        {bill.accountId ? ` · ${accountName.get(bill.accountId) ?? 'Account'}` : ''}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <Money minor={bill.amountMinor} currency={bill.currency as Currency} />
-                      <RecurringActions id={bill.id} name={bill.name} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border-subtle/70">
+                {budgets.map((budget) => {
+                  const name = categoryName.get(budget.categoryId) ?? 'Category';
+                  const pct = ratioToPercent(budget.spentMinor, budget.limitMinor);
+                  const tone = budget.overBudget ? 'negative' : pct >= 80 ? 'warning' : 'positive';
+                  return (
+                    <li
+                      key={budget.budgetId}
+                      className="flex flex-col gap-2.5 py-4 first:pt-0 last:pb-0"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-2 text-sm font-medium text-text-primary">
+                            {name}
+                            {budget.overBudget ? (
+                              <Badge tone="negative">Over</Badge>
+                            ) : pct >= 80 ? (
+                              <Badge tone="warning">{pct}% used</Badge>
+                            ) : null}
+                          </p>
+                          <p className="numeric mt-0.5 text-xs text-text-muted">
+                            <Money minor={budget.spentMinor} currency={currency} /> of{' '}
+                            <Money minor={budget.limitMinor} currency={currency} />
+                            {' · '}
+                            {budget.overBudget ? (
+                              <span className="text-negative">
+                                <Money minor={-budget.remainingMinor} currency={currency} /> over
+                              </span>
+                            ) : (
+                              <>
+                                <Money minor={budget.remainingMinor} currency={currency} /> left
+                              </>
+                            )}
+                          </p>
+                        </div>
+                        <DeleteBudgetButton id={budget.budgetId} name={name} />
+                      </div>
+                      <Progress value={pct} label={`${name} budget used`} tone={tone} />
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
 
-      <Card accent="finance" labelledBy="finance-recent">
-        <CardHeader
-          id="finance-recent"
-          title="Recent transactions"
-          action={
-            transactions.length > 0 ? (
-              <CardAction href="/finance/transactions">See all</CardAction>
-            ) : undefined
-          }
-        />
-        <CardBody className="p-0">
-          {transactions.length === 0 ? (
-            <EmptyState
-              title="Nothing recorded yet"
-              description={
-                accounts.length === 0
-                  ? 'Add an account first, then your spending shows up here.'
-                  : 'Tap Add transaction, or scan a bill.'
-              }
-            />
-          ) : (
-            <ul className="divide-y divide-border-subtle">
-              {transactions.map((tx) => (
-                <li key={tx.id} className="flex items-center justify-between gap-4 px-5 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm text-text-primary">{tx.description}</p>
-                    <p className="numeric mt-0.5 text-xs text-text-muted">
-                      {shortDay(tx.occurredOn, today)} ·{' '}
-                      {accountName.get(tx.accountId) ?? 'Account'}
-                      {tx.categoryId ? ` · ${categoryName.get(tx.categoryId) ?? ''}` : ''}
-                      {tx.kind === 'transfer' ? ' · Transfer' : ''}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    <Money minor={tx.amountMinor} currency={tx.currency as Currency} signed />
-                    <DeleteTransactionButton id={tx.id} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardBody>
-      </Card>
+        {/* ------------------------------------------------- recurring bills */}
+        <Card labelledBy="finance-recurring" className="xl:col-span-7">
+          <CardHeader
+            id="finance-recurring"
+            title="Recurring bills"
+            icon={<CalendarClock className="size-4" />}
+            accent="finance"
+            description={
+              recurring.length === 0
+                ? 'Subscriptions, rent, EMIs'
+                : [...perMonth]
+                    .map(([cur, minor]) => `About ${formatMinor(minor, cur)} a month`)
+                    .join(' · ')
+            }
+            action={
+              <Sheet
+                label="New bill"
+                variant="secondary"
+                description="Anything that repeats: Netflix, rent, EMI, phone, gym."
+                defaultOpen={opening === 'bill'}
+                className="h-8 px-3 text-xs"
+              >
+                <AddRecurringForm
+                  accounts={accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))}
+                  categories={categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind }))}
+                  today={today}
+                />
+              </Sheet>
+            }
+          />
+          <CardBody className={recurring.length === 0 ? 'p-0 sm:p-0' : 'px-0 pt-1 pb-2 sm:px-0'}>
+            {recurring.length === 0 ? (
+              <EmptyState
+                icon={<CalendarClock aria-hidden className="size-5" />}
+                title="Nothing recurring yet"
+                description="Add the bills that repeat. You get a reminder three days before each, and Paid records it in one tap."
+              />
+            ) : (
+              <ul className="divide-y divide-border-subtle/70">
+                {recurring.map((bill) => {
+                  const days = daysUntil(bill.nextDueOn, today);
+                  return (
+                    <li
+                      key={bill.id}
+                      className={`flex flex-wrap items-center justify-between gap-3 ${ROW}`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-text-primary">
+                          {bill.name}
+                        </p>
+                        <p className="mt-0.5 text-xs text-text-muted">
+                          <span
+                            className={
+                              days < 0
+                                ? 'font-medium text-negative'
+                                : days <= 3
+                                  ? 'font-medium text-warning'
+                                  : undefined
+                            }
+                          >
+                            {dueLabel(bill.nextDueOn, today)}
+                          </span>
+                          {' · '}
+                          {CADENCE_LABEL[bill.cadence as Cadence]}
+                          {bill.accountId
+                            ? ` · ${accountName.get(bill.accountId) ?? 'Account'}`
+                            : ''}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-3">
+                        <Money
+                          minor={bill.amountMinor}
+                          currency={bill.currency as Currency}
+                          className="text-sm font-semibold text-text-primary"
+                        />
+                        <RecurringActions id={bill.id} name={bill.name} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
+
+        <Card labelledBy="finance-recent" className="xl:col-span-12">
+          <CardHeader
+            id="finance-recent"
+            title="Recent transactions"
+            icon={<History />}
+            accent="finance"
+            action={
+              transactions.length > 0 ? (
+                <CardAction href="/finance/transactions">See all</CardAction>
+              ) : undefined
+            }
+          />
+          <CardBody className="px-0 pt-1 pb-2 sm:px-0">
+            {transactions.length === 0 ? (
+              <EmptyState
+                title="Nothing recorded yet"
+                description={
+                  accounts.length === 0
+                    ? 'Add an account first, then your spending shows up here.'
+                    : 'Tap Add transaction, or scan a bill.'
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-border-subtle/70">
+                {transactions.map((tx) => {
+                  const Direction =
+                    tx.kind === 'income'
+                      ? ArrowDownLeft
+                      : tx.kind === 'transfer'
+                        ? ArrowLeftRight
+                        : ArrowUpRight;
+                  return (
+                    <li key={tx.id} className={`flex items-center justify-between gap-4 ${ROW}`}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span
+                          aria-hidden
+                          className={`hidden size-9 shrink-0 items-center justify-center rounded-full bg-surface-overlay/60 ring-1 ring-border-subtle ring-inset sm:inline-flex ${
+                            tx.kind === 'income' ? 'text-positive' : 'text-text-muted'
+                          }`}
+                        >
+                          <Direction className="size-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-text-primary">
+                            {tx.description}
+                          </p>
+                          <p className="numeric mt-0.5 text-xs text-text-muted">
+                            {shortDay(tx.occurredOn, today)} ·{' '}
+                            {accountName.get(tx.accountId) ?? 'Account'}
+                            {tx.categoryId ? ` · ${categoryName.get(tx.categoryId) ?? ''}` : ''}
+                            {tx.kind === 'transfer' ? ' · Transfer' : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Money
+                          minor={tx.amountMinor}
+                          currency={tx.currency as Currency}
+                          signed
+                          className="text-sm font-semibold"
+                        />
+                        <DeleteTransactionButton id={tx.id} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -529,7 +653,7 @@ function SpendDetail({
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div>
-        <p className="mb-3 text-2xs font-medium tracking-wide text-text-muted uppercase">
+        <p className="mb-3 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
           Where it went
         </p>
         {sorted.length === 0 ? (
@@ -558,7 +682,7 @@ function SpendDetail({
         )}
       </div>
       <div>
-        <p className="mb-3 text-2xs font-medium tracking-wide text-text-muted uppercase">
+        <p className="mb-3 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
           Every purchase
         </p>
         {history}
@@ -585,7 +709,7 @@ function TransactionHistory({
 }) {
   if (rows.length === 0) return <p className="text-sm text-text-muted">{empty}</p>;
   return (
-    <ul className="-my-2 max-h-80 divide-y divide-border-subtle overflow-y-auto">
+    <ul className="-my-2 max-h-80 divide-y divide-border-subtle/70 overflow-y-auto">
       {rows.map((tx) => (
         <li key={tx.id} className="flex items-center justify-between gap-4 py-2.5">
           <div className="min-w-0">
@@ -601,7 +725,7 @@ function TransactionHistory({
                 href={`/finance/bills/${billFor.get(tx.id)}`}
                 aria-label={`Bill photo for ${tx.description}`}
                 title="Bill photo"
-                className="inline-flex size-7 items-center justify-center rounded-full text-text-muted hover:bg-surface-raised hover:text-text-primary"
+                className="inline-flex size-7 items-center justify-center rounded-full text-text-muted hover:bg-surface-overlay hover:text-text-primary"
               >
                 <Receipt aria-hidden className="size-3.5" />
               </Link>

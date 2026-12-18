@@ -10,7 +10,7 @@ import {
   tradeResults,
   tradeStats,
 } from './data';
-import { Counter, FadeUp, GlowCard } from './motion';
+import { Counter, FadeUp, Surface } from './motion';
 import { Container, SectionHeader, TONE_DOT } from './primitives';
 
 const MONTHS = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
@@ -28,9 +28,9 @@ function Stat({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col gap-3 p-5', className)}>
+    <div className={cn('flex flex-col gap-3 px-6 py-5', className)}>
       <p className="text-xs text-brand-ink-muted">{label}</p>
-      <div className="text-2xl font-medium tracking-tight text-brand-ink">{children}</div>
+      <div className="flex items-baseline text-4xl leading-none text-brand-ink">{children}</div>
       {visual}
     </div>
   );
@@ -40,10 +40,11 @@ export function Analytics() {
   const latestSavings = monthlySavings[monthlySavings.length - 1]!;
 
   return (
-    <section id="analytics" className="scroll-mt-20 py-24 sm:py-32">
-      <Container className="flex flex-col gap-14">
+    <section id="analytics" className="scroll-mt-20 py-20 sm:py-28">
+      <Container className="flex flex-col gap-12 sm:gap-16">
         <FadeUp>
           <SectionHeader
+            align="left"
             eyebrow="Analytics"
             title={
               <>
@@ -56,13 +57,17 @@ export function Analytics() {
 
         <div className="grid gap-4 lg:grid-cols-12">
           <FadeUp className="lg:col-span-8">
-            <GlowCard tone="finance" className="h-full">
-              <div className="flex h-full flex-col gap-6 p-6 sm:p-8">
+            <Surface edge="finance" className="h-full">
+              <div className="flex h-full flex-col gap-8 p-6 sm:p-8">
                 <div className="flex flex-wrap items-end justify-between gap-4">
                   <div>
                     <p className="text-xs text-brand-ink-muted">Net worth growth · 12 months</p>
-                    <p className="mt-2 text-4xl font-medium tracking-tighter text-brand-ink sm:text-5xl">
-                      <Counter value={netWorthStats.yearGrowthPct} format="signedPercent" />
+                    <p className="mt-3 text-6xl leading-none text-brand-ink sm:text-7xl">
+                      <Counter
+                        value={netWorthStats.yearGrowthPct}
+                        format="signedPercent"
+                        className="font-serif font-normal tracking-display"
+                      />
                     </p>
                   </div>
                   <p className="text-right text-xs text-brand-ink-muted">
@@ -70,7 +75,7 @@ export function Analytics() {
                     <Counter
                       value={netWorthStats.current}
                       format="inr"
-                      className="text-brand-ink"
+                      className="font-semibold text-brand-ink"
                     />
                   </p>
                 </div>
@@ -92,11 +97,11 @@ export function Analytics() {
                   </div>
                 </div>
               </div>
-            </GlowCard>
+            </Surface>
           </FadeUp>
 
           <FadeUp delay={0.08} className="lg:col-span-4">
-            <GlowCard tone="neutral" className="h-full">
+            <Surface className="h-full">
               <div className="flex h-full flex-col divide-y divide-brand-line/70">
                 <Stat
                   label="Saved this month"
@@ -108,7 +113,11 @@ export function Analytics() {
                     />
                   }
                 >
-                  <Counter value={latestSavings} format="inr" />
+                  <Counter
+                    value={latestSavings}
+                    format="inr"
+                    className="font-serif font-normal tracking-display"
+                  />
                 </Stat>
                 <Stat
                   label="Tasks completed on time"
@@ -120,7 +129,11 @@ export function Analytics() {
                     />
                   }
                 >
-                  <Counter value={TASK_COMPLETION} format="percent" />
+                  <Counter
+                    value={TASK_COMPLETION}
+                    format="percent"
+                    className="font-serif font-normal tracking-display"
+                  />
                 </Stat>
                 <Stat
                   label="Trading win rate"
@@ -131,7 +144,11 @@ export function Analytics() {
                     />
                   }
                 >
-                  <Counter value={tradeStats.winRate} format="percent" />
+                  <Counter
+                    value={tradeStats.winRate}
+                    format="percent"
+                    className="font-serif font-normal tracking-display"
+                  />
                   <span className="ml-2 text-xs text-brand-ink-subtle">
                     PF{' '}
                     <span className="font-figures tabular-nums">
@@ -140,15 +157,21 @@ export function Analytics() {
                   </span>
                 </Stat>
               </div>
-            </GlowCard>
+            </Surface>
           </FadeUp>
 
           <FadeUp delay={0.12} className="lg:col-span-12">
-            <GlowCard tone="tasks">
+            <Surface>
               <div className="flex flex-col gap-5 p-6 sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="inline-flex items-center gap-2 text-base font-semibold text-brand-ink">
-                    <Lightbulb aria-hidden className="size-4 text-brand-tasks" /> Recommendations
+                  <h3 className="inline-flex items-center gap-2.5 text-base font-semibold tracking-tight text-brand-ink">
+                    <span
+                      aria-hidden
+                      className="inline-flex size-7 items-center justify-center rounded-lg bg-brand-tasks/10 text-brand-tasks ring-1 ring-brand-tasks/20 ring-inset"
+                    >
+                      <Lightbulb className="size-3.5" strokeWidth={1.75} />
+                    </span>
+                    Recommendations
                   </h3>
                   <p className="text-xs text-brand-ink-subtle">
                     Drawn from your own records, never invented
@@ -158,7 +181,7 @@ export function Analytics() {
                   {insights.map((insight) => (
                     <li
                       key={insight.title}
-                      className="relative rounded-xl border border-brand-line/80 bg-brand-canvas/50 py-4 pr-4 pl-5"
+                      className="relative rounded-2xl border border-brand-line/70 bg-brand-canvas/60 py-4 pr-4 pl-5"
                     >
                       <span
                         aria-hidden
@@ -175,7 +198,7 @@ export function Analytics() {
                   ))}
                 </ul>
               </div>
-            </GlowCard>
+            </Surface>
           </FadeUp>
         </div>
 

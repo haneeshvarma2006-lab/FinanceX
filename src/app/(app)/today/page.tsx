@@ -104,8 +104,13 @@ export default async function TodayPage() {
     !snapshot.finance.hasData &&
     !snapshot.trading.hasData;
 
+  // Lime marks the one action that matters most on the screen: the next setup
+  // step while the guide is up, then the lock-screen nudge, then the first
+  // goal. Every other way in is a quiet secondary pill.
+  const blankIsPrimary = !showGuide && !showPushNudge;
+
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
         eyebrow={longDate(snapshot.today)}
         title={
@@ -115,190 +120,206 @@ export default async function TodayPage() {
         }
       />
 
-      {showGuide ? <SetupGuide done={setup} fresh={nothingYet} /> : nothingYet && <FirstRun />}
-      {!nothingYet && <WealthPanel wealth={wealth} locale={user.locale || 'en-IN'} />}
-
-      {showPushNudge && (
-        <Card accent="finance" labelledBy="push-nudge">
-          <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
-            <span
-              aria-hidden
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-finance/15 text-finance ring-1 ring-finance/30 ring-inset"
-            >
-              <BellRing className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 id="push-nudge" className="text-sm font-semibold text-text-primary">
-                Get reminders on your lock screen
-              </h2>
-              <p className="mt-0.5 text-xs text-pretty text-text-secondary">
-                Bill reminders and price alerts, on your phone even when NestedFlow is closed.
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Link
-                href="/settings/notifications"
-                className="inline-flex h-9 items-center rounded-full bg-text-primary px-4 text-sm font-medium text-surface-sunken"
-              >
-                Set up
-              </Link>
-              <form action={hidePushNudge}>
-                <button
-                  type="submit"
-                  className="h-9 rounded-full px-3 text-sm text-text-secondary hover:text-text-primary"
-                >
-                  Not now
-                </button>
-              </form>
-            </div>
+      {/* The bento: full-width bands for what needs doing first, then the
+          areas in a two-to-one rhythm on wide screens. One column on a phone. */}
+      <div className="cascade-grid grid grid-cols-1 gap-4 lg:gap-5 xl:grid-cols-3">
+        {showGuide ? <SetupGuide done={setup} fresh={nothingYet} /> : nothingYet && <FirstRun />}
+        {!nothingYet && (
+          <div className="col-span-full">
+            <WealthPanel wealth={wealth} locale={user.locale || 'en-IN'} />
           </div>
-        </Card>
-      )}
+        )}
 
-      {(snapshot.tasks.overdue > 0 ||
-        snapshot.goals.offTrack.length > 0 ||
-        snapshot.finance.overBudget.length > 0 ||
-        snapshot.trading.consecutiveLosses >= 3 ||
-        dueDecisions.length > 0 ||
-        dueBills.length > 0) && (
-        <Card tone="warning">
-          <CardHeader
-            title="Worth your attention"
-            description="Things that changed state and are waiting on a decision."
-          />
-          <CardBody className="p-0">
-            <ul className="divide-y divide-border-subtle">
-              {snapshot.tasks.overdue > 0 && (
-                <Attention
-                  href="/tasks"
-                  accent="tasks"
-                  icon={<AlertTriangle aria-hidden className="size-4" />}
-                  title={`${snapshot.tasks.overdue} overdue task${snapshot.tasks.overdue === 1 ? '' : 's'}`}
-                  detail="Past the due time and still open."
-                />
-              )}
+        {showPushNudge && (
+          <Card accent="finance" labelledBy="push-nudge" className="col-span-full">
+            <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+              <span
+                aria-hidden
+                className={cn(
+                  'inline-flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+                  ACCENT_CHIP.finance,
+                )}
+              >
+                <BellRing className="size-4.5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="push-nudge"
+                  className="text-base font-semibold tracking-tight text-text-primary"
+                >
+                  Get reminders on your lock screen
+                </h2>
+                <p className="mt-0.5 text-sm text-pretty text-text-secondary">
+                  Bill reminders and price alerts, on your phone even when NestedFlow is closed.
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Link
+                  href="/settings/notifications"
+                  className={cn(PILL, showGuide ? SECONDARY : PRIMARY)}
+                >
+                  Set up
+                </Link>
+                <form action={hidePushNudge}>
+                  <button type="submit" className={cn(PILL, GHOST)}>
+                    Not now
+                  </button>
+                </form>
+              </div>
+            </div>
+          </Card>
+        )}
 
-              {snapshot.goals.offTrack.map((goal) => (
-                <Attention
-                  key={goal.id}
-                  href="/tasks/goals"
-                  icon={<Target aria-hidden className="size-4" />}
+        {(snapshot.tasks.overdue > 0 ||
+          snapshot.goals.offTrack.length > 0 ||
+          snapshot.finance.overBudget.length > 0 ||
+          snapshot.trading.consecutiveLosses >= 3 ||
+          dueDecisions.length > 0 ||
+          dueBills.length > 0) && (
+          <Card tone="warning" className="col-span-full">
+            <CardHeader
+              title="Worth your attention"
+              description="Things that changed state and are waiting on a decision."
+            />
+            <CardBody className="p-0">
+              <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
+                {snapshot.tasks.overdue > 0 && (
+                  <Attention
+                    href="/tasks"
+                    accent="tasks"
+                    icon={<AlertTriangle aria-hidden className="size-4" />}
+                    title={`${snapshot.tasks.overdue} overdue task${snapshot.tasks.overdue === 1 ? '' : 's'}`}
+                    detail="Past the due time and still open."
+                  />
+                )}
+
+                {snapshot.goals.offTrack.map((goal) => (
+                  <Attention
+                    key={goal.id}
+                    href="/tasks/goals"
+                    icon={<Target aria-hidden className="size-4" />}
+                    accent="goals"
+                    title={`${goal.title} is behind pace`}
+                    detail={`At ${goal.percent}%, with less time left than that.`}
+                  />
+                ))}
+
+                {snapshot.finance.overBudget.length > 0 && (
+                  <Attention
+                    href="/finance"
+                    accent="finance"
+                    icon={<Wallet aria-hidden className="size-4" />}
+                    title={`${snapshot.finance.overBudget.length} budget${snapshot.finance.overBudget.length === 1 ? '' : 's'} exceeded`}
+                    detail="Spending has passed the limit you set this month."
+                  />
+                )}
+
+                {snapshot.trading.consecutiveLosses >= 3 && (
+                  <Attention
+                    href="/trading"
+                    accent="trading"
+                    icon={<LineChart aria-hidden className="size-4" />}
+                    title={`${snapshot.trading.consecutiveLosses} losing trades in a row`}
+                    detail="Worth reviewing what they had in common before the next one."
+                  />
+                )}
+
+                {dueDecisions.length > 0 && (
+                  <Attention
+                    href="/notes/decisions"
+                    accent="accent"
+                    icon={<Scale aria-hidden className="size-4" />}
+                    title={
+                      dueDecisions.length === 1
+                        ? `Review your decision: ${dueDecisions[0]!.title}`
+                        : `${dueDecisions.length} decisions ready to review`
+                    }
+                    detail="Their review day has come. Was each the right call?"
+                  />
+                )}
+
+                {dueBills.map((bill) => (
+                  <Attention
+                    key={bill.id}
+                    href="/finance"
+                    accent="finance"
+                    icon={<CalendarClock aria-hidden className="size-4" />}
+                    title={`${bill.name}: ${dueLabel(bill.nextDueOn, snapshot.today).toLowerCase()}`}
+                    detail={`${formatMoney(bill.amountMinor, bill.currency as Currency)}. Tap Paid on Finance once it is done.`}
+                  />
+                ))}
+              </ul>
+            </CardBody>
+          </Card>
+        )}
+
+        {/* ---------------------------------------------------------- goals */}
+        {/* Goals sit above everything else: the rest of the page is how they
+            get done, so they come first. */}
+        {!nothingYet && (
+          <Card accent="goals" className="flex flex-col xl:col-span-2">
+            <CardHeader
+              title="Your goals"
+              accent="goals"
+              icon={<Target aria-hidden className="size-4" />}
+              description={
+                snapshot.goals.hasData
+                  ? `${snapshot.goals.active} active${snapshot.goals.offTrack.length ? ` · ${snapshot.goals.offTrack.length} behind pace` : ''}`
+                  : 'What everything else here is for.'
+              }
+              action={<CardAction href="/tasks/goals">All goals</CardAction>}
+            />
+            <CardBody
+              className={
+                snapshot.goals.hasData
+                  ? 'flex flex-col gap-5 pt-3'
+                  : 'flex flex-1 flex-col justify-center p-0'
+              }
+            >
+              {!snapshot.goals.hasData ? (
+                <Blank
+                  icon={<Target aria-hidden className="size-5" />}
+                  title="Start with a goal"
+                  body="An emergency fund, a prop challenge, a business. Tasks, money and trades can all point at it."
+                  href="/tasks/goals?new=goal"
                   accent="goals"
-                  title={`${goal.title} is behind pace`}
-                  detail={`At ${goal.percent}%, with less time left than that.`}
+                  cta="Set your first goal"
+                  primary={blankIsPrimary}
                 />
-              ))}
-
-              {snapshot.finance.overBudget.length > 0 && (
-                <Attention
-                  href="/finance"
-                  accent="finance"
-                  icon={<Wallet aria-hidden className="size-4" />}
-                  title={`${snapshot.finance.overBudget.length} budget${snapshot.finance.overBudget.length === 1 ? '' : 's'} exceeded`}
-                  detail="Spending has passed the limit you set this month."
-                />
-              )}
-
-              {snapshot.trading.consecutiveLosses >= 3 && (
-                <Attention
-                  href="/trading"
-                  accent="trading"
-                  icon={<LineChart aria-hidden className="size-4" />}
-                  title={`${snapshot.trading.consecutiveLosses} losing trades in a row`}
-                  detail="Worth reviewing what they had in common before the next one."
-                />
-              )}
-
-              {dueDecisions.length > 0 && (
-                <Attention
-                  href="/notes/decisions"
-                  accent="accent"
-                  icon={<Scale aria-hidden className="size-4" />}
-                  title={
-                    dueDecisions.length === 1
-                      ? `Review your decision: ${dueDecisions[0]!.title}`
-                      : `${dueDecisions.length} decisions ready to review`
-                  }
-                  detail="Their review day has come. Was each the right call?"
-                />
-              )}
-
-              {dueBills.map((bill) => (
-                <Attention
-                  key={bill.id}
-                  href="/finance"
-                  accent="finance"
-                  icon={<CalendarClock aria-hidden className="size-4" />}
-                  title={`${bill.name}: ${dueLabel(bill.nextDueOn, snapshot.today).toLowerCase()}`}
-                  detail={`${formatMoney(bill.amountMinor, bill.currency as Currency)}. Tap Paid on Finance once it is done.`}
-                />
-              ))}
-            </ul>
-          </CardBody>
-        </Card>
-      )}
-
-      {/* ---------------------------------------------------------- goals */}
-      {/* Goals sit above everything else: the rest of the page is how they
-          get done, so they come first. */}
-      {!nothingYet && (
-        <Card accent="goals">
-          <CardHeader
-            title="Your goals"
-            accent="goals"
-            icon={<Target aria-hidden className="size-4" />}
-            description={
-              snapshot.goals.hasData
-                ? `${snapshot.goals.active} active${snapshot.goals.offTrack.length ? ` · ${snapshot.goals.offTrack.length} behind pace` : ''}`
-                : 'What everything else here is for.'
-            }
-            action={<CardAction href="/tasks/goals">All goals</CardAction>}
-          />
-          <CardBody className={snapshot.goals.hasData ? 'flex flex-col gap-4' : 'p-0'}>
-            {!snapshot.goals.hasData ? (
-              <Blank
-                icon={<Target aria-hidden className="size-5" />}
-                title="Start with a goal"
-                body="An emergency fund, a prop challenge, a business. Tasks, money and trades can all point at it."
-                href="/tasks/goals?new=goal"
-                accent="goals"
-                cta="Set your first goal"
-              />
-            ) : (
-              snapshot.goals.items.map((goal) => (
-                <div key={goal.id} className="flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-text-primary">
-                      <span className="truncate">{goal.title}</span>
-                      {goal.offTrack && <Badge tone="warning">Behind pace</Badge>}
-                    </span>
-                    <span className="numeric text-xs text-text-muted">
-                      {goal.currentLabel} of {goal.targetLabel}
-                      {goal.daysRemaining !== null && goal.daysRemaining >= 0
-                        ? ` · ${goal.daysRemaining}d left`
-                        : ''}
-                    </span>
+              ) : (
+                snapshot.goals.items.map((goal) => (
+                  <div key={goal.id} className="flex flex-col gap-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-text-primary">
+                        <span className="truncate">{goal.title}</span>
+                        {goal.offTrack && <Badge tone="warning">Behind pace</Badge>}
+                      </span>
+                      <span className="numeric text-xs text-text-muted">
+                        {goal.currentLabel} of {goal.targetLabel}
+                        {goal.daysRemaining !== null && goal.daysRemaining >= 0
+                          ? ` · ${goal.daysRemaining}d left`
+                          : ''}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Progress
+                        value={goal.percent}
+                        label={`${goal.title} progress`}
+                        tone={goal.offTrack ? 'warning' : 'positive'}
+                      />
+                      <span className="numeric w-10 shrink-0 text-right text-sm font-semibold text-text-primary">
+                        {goal.percent}%
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <Progress
-                      value={goal.percent}
-                      label={`${goal.title} progress`}
-                      tone={goal.offTrack ? 'warning' : 'positive'}
-                    />
-                    <span className="numeric w-10 shrink-0 text-right text-sm font-semibold text-text-primary">
-                      {goal.percent}%
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </CardBody>
-        </Card>
-      )}
+                ))
+              )}
+            </CardBody>
+          </Card>
+        )}
 
-      <div className="cascade-grid grid gap-5 lg:grid-cols-2">
         {/* ---------------------------------------------------------- tasks */}
-        <Card accent="tasks">
+        <Card accent="tasks" className="flex flex-col">
           <CardHeader
             title="Today's work"
             accent="tasks"
@@ -310,7 +331,13 @@ export default async function TodayPage() {
             }
             action={<CardAction href="/tasks">All tasks</CardAction>}
           />
-          <CardBody className="p-0">
+          <CardBody
+            className={
+              snapshot.tasks.hasData && snapshot.tasks.next.length > 0
+                ? 'p-0'
+                : 'flex flex-1 flex-col justify-center p-0'
+            }
+          >
             {!snapshot.tasks.hasData ? (
               <Blank
                 icon={<CheckSquare aria-hidden className="size-5" />}
@@ -330,14 +357,26 @@ export default async function TodayPage() {
                 cta="Add a task"
               />
             ) : (
-              <ul className="divide-y divide-border-subtle">
+              <ul className="mt-1 divide-y divide-border-subtle/70 border-t border-border-subtle/70">
                 {snapshot.tasks.next.map((task) => {
                   const overdue =
                     task.dueAt !== null && new Date(task.dueAt).getTime() < renderedAt;
                   return (
-                    <li key={task.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                      <span className="min-w-0 truncate text-sm text-text-primary">
-                        {task.title}
+                    <li
+                      key={task.id}
+                      className="flex min-h-12 items-center justify-between gap-3 px-5 py-3 sm:px-6"
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            'size-1.5 shrink-0 rounded-full',
+                            overdue ? 'bg-negative' : 'bg-tasks/70',
+                          )}
+                        />
+                        <span className="min-w-0 truncate text-sm text-text-primary">
+                          {task.title}
+                        </span>
                       </span>
                       {overdue ? (
                         <Badge tone="negative">Overdue</Badge>
@@ -355,14 +394,20 @@ export default async function TodayPage() {
         </Card>
 
         {/* ---------------------------------------------------------- money */}
-        <Card accent="finance">
+        <Card accent="finance" className={cn('flex flex-col', !nothingYet && 'xl:col-span-2')}>
           <CardHeader
             title="Money this month"
             accent="finance"
             icon={<Wallet aria-hidden className="size-4" />}
             action={<CardAction href="/finance">Finance</CardAction>}
           />
-          <CardBody className={snapshot.finance.hasData ? undefined : 'p-0'}>
+          <CardBody
+            className={
+              snapshot.finance.hasData
+                ? 'flex flex-1 flex-col justify-center pt-4'
+                : 'flex flex-1 flex-col justify-center p-0'
+            }
+          >
             {!snapshot.finance.hasData ? (
               <Blank
                 icon={<Wallet aria-hidden className="size-5" />}
@@ -409,7 +454,7 @@ export default async function TodayPage() {
         </Card>
 
         {/* -------------------------------------------------------- trading */}
-        <Card accent="trading">
+        <Card accent="trading" className="flex flex-col">
           <CardHeader
             title="Trading"
             accent="trading"
@@ -417,7 +462,13 @@ export default async function TodayPage() {
             description={snapshot.trading.hasData ? 'Your recorded trades only.' : undefined}
             action={<CardAction href="/trading">Journal</CardAction>}
           />
-          <CardBody className={snapshot.trading.hasData ? undefined : 'p-0'}>
+          <CardBody
+            className={
+              snapshot.trading.hasData
+                ? 'flex flex-1 flex-col justify-center pt-4'
+                : 'flex flex-1 flex-col justify-center p-0'
+            }
+          >
             {!snapshot.trading.hasData ? (
               <Blank
                 icon={<LineChart aria-hidden className="size-5" />}
@@ -434,7 +485,18 @@ export default async function TodayPage() {
                   : 'No trades recorded yet. Log one to start building a history.'}
               </p>
             ) : (
-              <StatGrid>
+              // A narrow tile on wide screens: the two counts side by side and
+              // the realised figure across the full width beneath them.
+              <dl
+                className={cn(
+                  'grid grid-cols-2 gap-x-4 gap-y-5',
+                  'sm:grid-cols-3 xl:grid-cols-2',
+                  'max-sm:[&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-2',
+                  'max-sm:[&>*:last-child]:border-t xl:[&>*:last-child]:border-t',
+                  '[&>*:last-child]:border-border-subtle/70',
+                  'max-sm:[&>*:last-child]:pt-4 xl:[&>*:last-child]:pt-4',
+                )}
+              >
                 <Stat label="Closed" value={snapshot.trading.closedTrades} />
                 <Stat label="Win rate" value={`${snapshot.trading.winRatePercent}%`} />
                 <Stat
@@ -447,7 +509,7 @@ export default async function TodayPage() {
                     />
                   }
                 />
-              </StatGrid>
+              </dl>
             )}
           </CardBody>
         </Card>
@@ -475,9 +537,9 @@ function Attention({
       <Link
         href={href}
         className={cn(
-          'group relative flex items-center gap-3 py-3 pr-4 pl-5',
+          'group relative flex items-center gap-3.5 py-3.5 pr-4 pl-5 sm:pl-6',
           'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-          'hover:bg-surface-overlay',
+          'hover:bg-surface-overlay/40',
           // A rail that arrives on hover rather than a background that jumps:
           // it points at the row being pointed at.
           'before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent',
@@ -488,22 +550,22 @@ function Attention({
         <span
           aria-hidden
           className={cn(
-            'inline-flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
+            'inline-flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
             ACCENT_CHIP[accent],
           )}
         >
           {icon}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm text-text-primary">{title}</span>
-          <span className="block text-xs text-pretty text-text-muted">{detail}</span>
+          <span className="block text-sm font-medium text-text-primary">{title}</span>
+          <span className="mt-0.5 block text-xs text-pretty text-text-muted">{detail}</span>
         </span>
         <ChevronRight
           aria-hidden
           className={cn(
             'size-4 shrink-0 text-text-muted opacity-0',
-            'transition-opacity duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-            'group-hover:opacity-100',
+            'transition-[opacity,transform] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+            'group-hover:translate-x-0.5 group-hover:opacity-100',
           )}
         />
       </Link>
@@ -511,26 +573,30 @@ function Attention({
   );
 }
 
-/** Each blank's button wears its area's colour, so the four read as four. */
-const CTA: Record<Accent, string> = {
-  tasks: 'bg-tasks hover:bg-tasks/90',
-  goals: 'bg-warning hover:bg-warning/90',
-  habits: 'bg-habits hover:bg-habits/90',
-  finance: 'bg-finance hover:bg-finance/90',
-  trading: 'bg-trading hover:bg-trading/90',
-  accent: 'bg-text-primary hover:bg-text-primary/90',
-};
+/**
+ * Action pills, matching the shared Button styles (see docs/DESIGN.md) for
+ * the links and small forms that cannot use <Button> itself.
+ */
+const PILL = cn(
+  'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap',
+  'transition-[background-color,border-color,color,box-shadow] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+);
+/** Signal lime: only ever the single most important action on the screen. */
+const PRIMARY = cn(
+  'bg-accent font-semibold text-accent-contrast shadow-(--shadow-raised)',
+  'hover:bg-accent/90 hover:shadow-(--shadow-overlay)',
+);
+const SECONDARY = cn(
+  'border border-border-subtle bg-surface-overlay/70 font-medium text-text-primary shadow-(--shadow-edge)',
+  'hover:border-border-strong hover:bg-surface-overlay',
+);
+const GHOST = 'text-text-secondary hover:bg-surface-overlay/70 hover:text-text-primary';
 
-const GLOW: Record<Accent, string> = {
-  tasks: 'bg-tasks/25',
-  goals: 'bg-warning/25',
-  habits: 'bg-habits/25',
-  finance: 'bg-finance/25',
-  trading: 'bg-trading/25',
-  accent: 'bg-accent/25',
-};
-
-/** An honest blank: says what is missing and links to the action that fixes it. */
+/**
+ * An honest blank: says what is missing and links to the action that fixes
+ * it. The area's colour lives in the icon chip; the button stays quiet unless
+ * it is the one thing on the screen worth doing first.
+ */
 function Blank({
   icon,
   title,
@@ -538,6 +604,7 @@ function Blank({
   href,
   cta,
   accent,
+  primary = false,
 }: {
   icon: React.ReactNode;
   title: string;
@@ -545,37 +612,26 @@ function Blank({
   href: '/tasks' | '/tasks/goals?new=goal' | '/finance?new=account' | '/trading?new=account';
   cta: string;
   accent: Accent;
+  /** Wear the lime of the screen's primary action. */
+  primary?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center px-6 py-10 text-center">
-      <span className="float-soft relative mb-4">
-        <span aria-hidden className={cn('absolute inset-0 rounded-2xl blur-xl', GLOW[accent])} />
-        <span
-          className={cn(
-            'relative inline-flex size-12 items-center justify-center rounded-2xl ring-1 ring-inset',
-            'bg-surface-overlay shadow-(--shadow-edge)',
-            ACCENT_CHIP[accent],
-          )}
-        >
-          {icon}
-        </span>
+    <div className="flex flex-col items-center px-6 pt-6 pb-9 text-center">
+      <span
+        className={cn(
+          'mb-4 inline-flex size-11 items-center justify-center rounded-2xl ring-1 ring-inset',
+          ACCENT_CHIP[accent],
+        )}
+      >
+        {icon}
       </span>
       <p className="text-base font-semibold tracking-tight text-text-primary">{title}</p>
       <p className="mt-1 max-w-xs text-sm text-pretty text-text-secondary">{body}</p>
-      <Link
-        href={href}
-        className={cn(
-          'group mt-5 inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-medium',
-          'text-surface-sunken shadow-(--shadow-raised)',
-          'transition-[background-color,box-shadow] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-          'hover:shadow-(--shadow-overlay)',
-          CTA[accent],
-        )}
-      >
+      <Link href={href} className={cn('group mt-5', PILL, primary ? PRIMARY : SECONDARY)}>
         {cta}
         <ChevronRight
           aria-hidden
-          className="size-3.5 transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5"
+          className="size-3.5 transition-transform duration-[var(--duration-fast)] ease-(--ease-out-soft) group-hover:translate-x-0.5"
         />
       </Link>
     </div>
@@ -624,15 +680,13 @@ function SetupGuide({
   const count = SETUP_STEPS.filter((s) => done[s.key]).length;
   const next = SETUP_STEPS.find((s) => !done[s.key])?.key;
   return (
-    <Card className="overflow-hidden" labelledBy="setup-guide">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-finance/15 blur-3xl"
-      />
-      <div className="relative flex flex-col gap-5 p-5 sm:p-7">
-        <div className="flex flex-col gap-3">
+    <Card className="col-span-full" labelledBy="setup-guide">
+      {/* Wide screens: the promise and the progress on the left, the steps
+          on the right. A phone reads it top to bottom. */}
+      <div className="grid grid-cols-1 gap-6 px-5 py-6 sm:px-7 sm:py-7 xl:grid-cols-12 xl:grid-rows-[auto_1fr] xl:gap-x-12">
+        <div className="flex flex-col gap-5 xl:col-span-5">
           {fresh && (
-            <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border-subtle bg-surface-overlay/60 px-3 py-1 text-xs text-text-secondary">
+            <p className={WELCOME}>
               <span aria-hidden className="flex gap-1">
                 <span className="size-1.5 rounded-full bg-tasks" />
                 <span className="size-1.5 rounded-full bg-finance" />
@@ -644,25 +698,20 @@ function SetupGuide({
           <div>
             <h2
               id="setup-guide"
-              className="text-xl font-semibold tracking-tight text-text-primary sm:text-2xl"
+              className="font-serif text-4xl leading-[1.05] font-normal tracking-display text-balance text-text-primary sm:text-5xl"
             >
               Set up your money in 3 steps
             </h2>
-            <p className="mt-1 text-sm text-pretty text-text-secondary">
+            <p className="mt-3 max-w-md text-sm text-pretty text-text-secondary">
               Each takes under a minute. {count} of 3 done.
               {fresh &&
                 ` ${brand.name} never invents a balance, streak or win rate: every number here comes from you.`}
             </p>
           </div>
-          <Progress
-            value={count}
-            max={3}
-            label={`Setup: ${count} of 3 steps done`}
-            tone="positive"
-          />
+          <Progress value={count} max={3} label={`Setup: ${count} of 3 steps done`} tone="accent" />
         </div>
 
-        <ol className="flex flex-col gap-2.5">
+        <ol className="-my-1 flex flex-col divide-y divide-border-subtle/70 xl:col-span-7 xl:row-span-2 xl:my-0 xl:self-center">
           {SETUP_STEPS.map((step, i) => {
             const finished = done[step.key];
             const current = step.key === next;
@@ -670,32 +719,29 @@ function SetupGuide({
             return (
               <li
                 key={step.key}
-                className={cn(
-                  'flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center',
-                  current
-                    ? 'border-finance/40 bg-surface-overlay shadow-(--shadow-edge)'
-                    : 'border-border-subtle bg-surface-overlay/40',
-                )}
+                className="flex flex-col gap-3 py-4 first:pt-1 last:pb-1 sm:flex-row sm:items-center sm:gap-5"
               >
-                <div className="flex min-w-0 flex-1 items-start gap-3">
+                <div className="flex min-w-0 flex-1 items-start gap-3.5">
                   <span
                     aria-hidden
                     className={cn(
-                      'inline-flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+                      'inline-flex size-9 shrink-0 items-center justify-center rounded-full ring-1 ring-inset',
                       finished
-                        ? 'bg-positive text-surface-sunken'
+                        ? 'bg-accent-soft text-accent ring-accent/30'
                         : current
-                          ? 'bg-finance/15 text-finance ring-1 ring-finance/30 ring-inset'
-                          : 'bg-surface-sunken text-text-muted',
+                          ? 'bg-surface-overlay text-text-primary ring-border-strong'
+                          : 'bg-surface-inset text-text-muted ring-border-subtle',
                     )}
                   >
                     {finished ? <Check className="size-4" /> : <Icon className="size-4" />}
                   </span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 pt-1.5">
                     <p
                       className={cn(
-                        'text-sm font-semibold',
-                        finished ? 'text-text-muted line-through' : 'text-text-primary',
+                        'text-sm leading-6 font-semibold',
+                        finished
+                          ? 'text-text-muted line-through decoration-text-muted/60'
+                          : 'text-text-primary',
                       )}
                     >
                       <span className="sr-only">Step {i + 1}: </span>
@@ -708,7 +754,7 @@ function SetupGuide({
                     {step.key === 'account' && !finished && (
                       <Link
                         href="/finance/import"
-                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-finance hover:underline"
+                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary underline-offset-4 hover:text-text-primary hover:underline"
                       >
                         <FileUp aria-hidden className="size-3.5" />
                         Have a bank statement PDF? Import it instead
@@ -719,12 +765,7 @@ function SetupGuide({
                 {!finished && (
                   <Link
                     href={step.href}
-                    className={cn(
-                      'inline-flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-sm font-medium',
-                      current
-                        ? 'bg-text-primary text-surface-sunken'
-                        : 'border border-border-subtle bg-surface-overlay text-text-primary hover:border-border-strong',
-                    )}
+                    className={cn(PILL, 'h-10 px-4.5', current ? PRIMARY : SECONDARY)}
                   >
                     {step.cta}
                   </Link>
@@ -734,19 +775,19 @@ function SetupGuide({
           })}
         </ol>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-subtle/70 pt-4 text-xs text-text-muted xl:col-span-5 xl:col-start-1 xl:row-start-2 xl:flex-col xl:items-start xl:self-end xl:border-t-0 xl:pt-0">
           {fresh ? (
-            <p>
+            <p className="text-pretty">
               Or start somewhere else:{' '}
-              <Link href="/tasks/goals?new=goal" className="text-text-secondary underline">
+              <Link href="/tasks/goals?new=goal" className={INLINE_LINK}>
                 a goal
               </Link>
               ,{' '}
-              <Link href="/tasks" className="text-text-secondary underline">
+              <Link href="/tasks" className={INLINE_LINK}>
                 today&apos;s tasks
               </Link>{' '}
               or{' '}
-              <Link href="/trading?new=account" className="text-text-secondary underline">
+              <Link href="/trading?new=account" className={INLINE_LINK}>
                 a trading journal
               </Link>
               .
@@ -755,10 +796,7 @@ function SetupGuide({
             <span />
           )}
           <form action={hideSetupGuide}>
-            <button
-              type="submit"
-              className="rounded-full px-3 py-1.5 text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
-            >
+            <button type="submit" className={cn(PILL, GHOST, 'h-8 px-3 text-xs xl:-ml-3')}>
               Hide this guide
             </button>
           </form>
@@ -767,6 +805,13 @@ function SetupGuide({
     </Card>
   );
 }
+
+/** The small "Welcome" chip, one dot per area. */
+const WELCOME =
+  'inline-flex w-fit items-center gap-2 rounded-full border border-border-subtle bg-surface-overlay/60 py-1 pr-3 pl-2.5 text-xs text-text-secondary shadow-(--shadow-edge)';
+
+const INLINE_LINK =
+  'text-text-secondary underline decoration-border-strong underline-offset-4 hover:text-text-primary hover:decoration-current';
 
 const QUICK_STARTS = [
   {
@@ -805,20 +850,10 @@ const QUICK_STARTS = [
  */
 function FirstRun() {
   return (
-    <Card className="overflow-hidden">
-      <div aria-hidden className="lp-grid pointer-events-none absolute inset-0 opacity-50" />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-trading/15 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-32 -left-16 size-72 rounded-full bg-tasks/15 blur-3xl"
-      />
-
-      <div className="relative flex flex-col gap-6 p-6 sm:p-8">
+    <Card className="col-span-full">
+      <div className="flex flex-col gap-7 px-5 py-6 sm:px-7 sm:py-8">
         <div className="max-w-xl">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-overlay/60 px-3 py-1 text-xs text-text-secondary">
+          <p className={WELCOME}>
             <span aria-hidden className="flex gap-1">
               <span className="size-1.5 rounded-full bg-tasks" />
               <span className="size-1.5 rounded-full bg-finance" />
@@ -826,31 +861,31 @@ function FirstRun() {
             </span>
             Welcome to {brand.name}
           </p>
-          <h2 className="mt-4 text-xl font-semibold tracking-tight text-text-primary sm:text-2xl">
+          <h2 className="mt-5 font-serif text-4xl leading-[1.05] font-normal tracking-display text-balance text-text-primary sm:text-5xl">
             Let&apos;s set up your system
           </h2>
-          <p className="mt-2 text-sm text-pretty text-text-secondary">
+          <p className="mt-3 text-sm text-pretty text-text-secondary">
             Pick the one you&apos;d use tomorrow. {brand.name} never invents a balance, streak or
             win rate. Every number here comes from you.
           </p>
         </div>
 
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {QUICK_STARTS.map(({ href, accent, icon: Icon, title, body }) => (
             <li key={href}>
               <Link
                 href={href}
                 className={cn(
-                  'group flex h-full items-start gap-3 rounded-xl border border-border-subtle',
-                  'bg-surface-overlay/50 p-4 shadow-(--shadow-edge)',
-                  'transition-[border-color,background-color,transform] duration-[var(--duration-base)] ease-(--ease-out-soft)',
-                  'hover:-translate-y-0.5 hover:border-border-strong hover:bg-surface-overlay',
+                  'group flex h-full items-start gap-3 rounded-2xl border border-border-subtle',
+                  'bg-surface-overlay/40 p-4',
+                  'transition-[border-color,background-color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                  'hover:border-border-strong hover:bg-surface-overlay/70',
                 )}
               >
                 <span
                   aria-hidden
                   className={cn(
-                    'inline-flex size-9 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
+                    'inline-flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
                     ACCENT_CHIP[accent],
                   )}
                 >
@@ -861,7 +896,7 @@ function FirstRun() {
                     {title}
                     <ChevronRight
                       aria-hidden
-                      className="size-4 text-text-muted transition-transform duration-[var(--duration-fast)] group-hover:translate-x-0.5 group-hover:text-text-primary"
+                      className="size-4 text-text-muted transition-transform duration-[var(--duration-fast)] ease-(--ease-out-soft) group-hover:translate-x-0.5 group-hover:text-text-primary"
                     />
                   </span>
                   <span className="mt-0.5 block text-xs text-pretty text-text-muted">{body}</span>

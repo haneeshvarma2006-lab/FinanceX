@@ -13,16 +13,16 @@ import { cn } from '@/lib/cn';
 /**
  * One control style, shared by every input, select and textarea.
  *
- * Heights match the Button scale (h-9.5 at md) so a field and the button
+ * Heights match the Button scale (h-10 at md) so a field and the button
  * beside it align without per-page correction.
  */
 const CONTROL = [
-  'w-full rounded-lg border bg-surface-inset/80 shadow-(--shadow-edge)',
-  'px-3 py-2 text-sm text-text-primary placeholder:text-text-muted',
+  'w-full rounded-[var(--radius-control)] border bg-surface-inset shadow-(--shadow-edge)',
+  'px-3.5 py-2 text-sm text-text-primary placeholder:text-text-muted',
   'transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)]',
   // A soft ring in the accent when a field takes focus, on top of the
   // global outline, so the active field is unmistakable at a glance.
-  'focus:border-accent/60 focus:bg-surface-inset focus:ring-4 focus:ring-accent/15',
+  'focus:border-accent/70 focus:bg-surface-inset focus:ring-4 focus:ring-accent/15',
   'ease-(--ease-out-soft)',
   'disabled:cursor-not-allowed disabled:opacity-45',
 ].join(' ');
@@ -37,7 +37,7 @@ export function controlClass(className?: string) {
   // input and two selects side by side, and their intrinsic heights differ by
   // a couple of pixels, which is exactly the kind of ragged baseline that
   // reads as unfinished.
-  return cn(CONTROL, borderFor(), 'h-9.5 py-0', className);
+  return cn(CONTROL, borderFor(), 'h-10 py-0', className);
 }
 
 function borderFor(error?: string) {
@@ -118,7 +118,7 @@ export function Field({
       id={controlId}
       aria-describedby={describedBy}
       aria-invalid={error ? true : undefined}
-      className={cn(CONTROL, borderFor(error), 'h-9.5', className)}
+      className={cn(CONTROL, borderFor(error), 'h-10', className)}
       {...props}
     />
   );
@@ -161,7 +161,7 @@ export function SelectField({
         id={controlId}
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
-        className={cn(CONTROL, borderFor(error), 'h-9.5 pr-8', className)}
+        className={cn(CONTROL, borderFor(error), 'h-10 pr-8', className)}
         {...props}
       >
         {children}

@@ -30,8 +30,10 @@ export default async function SignInPage({
 
   return (
     <>
-      <h1 className="text-lg font-semibold text-text-primary">Welcome back</h1>
-      <p className="mt-1 mb-6 text-sm text-text-secondary">
+      <h1 className="font-serif text-4xl leading-[1.05] font-normal tracking-display text-text-primary">
+        Welcome back
+      </h1>
+      <p className="mt-3 mb-8 text-sm text-pretty text-text-secondary">
         Sign in to pick up where you left off.
       </p>
 
@@ -40,16 +42,22 @@ export default async function SignInPage({
       {/* Only offered where it can work: a reset email that cannot be sent
           would leave someone waiting on a message that never comes. */}
       {canDeliverToUsers() && (
-        <p className="mt-4 text-center text-sm">
-          <Link href="/forgot-password" className="text-text-secondary hover:text-text-primary">
+        <p className="mt-5 text-center text-sm">
+          <Link
+            href="/forgot-password"
+            className="text-text-secondary underline-offset-4 transition-colors hover:text-text-primary hover:underline"
+          >
             Forgot your password?
           </Link>
         </p>
       )}
 
-      <p className="mt-6 text-center text-sm text-text-secondary">
+      <p className="mt-8 border-t border-border-subtle pt-6 text-center text-sm text-text-secondary">
         New here?{' '}
-        <Link href="/sign-up" className="text-accent hover:underline">
+        <Link
+          href="/sign-up"
+          className="font-medium text-accent underline-offset-4 hover:underline"
+        >
           Create an account
         </Link>
       </p>

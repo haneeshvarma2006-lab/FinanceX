@@ -24,16 +24,21 @@ export default async function CompleteSignUpPage() {
 
   return (
     <>
-      <h1 className="text-lg font-semibold text-text-primary">Almost there</h1>
-      <p className="mt-1 mb-6 text-sm text-pretty text-text-secondary">
-        Signed in as <span className="text-text-primary">{pending.email}</span>. Two things left
-        before your account is created.
+      <h1 className="font-serif text-4xl leading-[1.05] font-normal tracking-display text-text-primary">
+        Almost there
+      </h1>
+      <p className="mt-3 mb-8 text-sm text-pretty text-text-secondary">
+        Signed in as <span className="font-medium text-text-primary">{pending.email}</span>. Two
+        things left before your account is created.
       </p>
 
       <CompleteSignUpForm defaultName={pending.displayName ?? ''} />
 
-      <p className="mt-6 text-center text-sm text-text-secondary">
-        <Link href="/sign-in" className="text-accent hover:underline">
+      <p className="mt-8 border-t border-border-subtle pt-6 text-center text-sm text-text-secondary">
+        <Link
+          href="/sign-in"
+          className="font-medium text-accent underline-offset-4 hover:underline"
+        >
           Use a different account
         </Link>
       </p>

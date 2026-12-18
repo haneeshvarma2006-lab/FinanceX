@@ -40,7 +40,7 @@ export function SiteFooter({ signedIn = false }: { signedIn?: boolean }) {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-5">
           <div className="flex flex-col gap-3 lg:col-span-2">
             <Wordmark className="text-base text-brand-ink" />
-            <p className="max-w-sm text-2xl leading-tight font-semibold tracking-tight text-balance">
+            <p className="max-w-sm font-serif text-4xl leading-[1.05] font-normal tracking-display text-balance">
               <span className="lp-ink">{brand.motto.lead} </span>
               <span className="lp-ink-soft">{brand.motto.soft}</span>
             </p>
@@ -48,7 +48,9 @@ export function SiteFooter({ signedIn = false }: { signedIn?: boolean }) {
           </div>
           {COLUMNS.map((column) => (
             <nav key={column.title} aria-label={column.title} className="flex flex-col gap-3">
-              <p className="text-xs font-medium text-brand-ink">{column.title}</p>
+              <p className="text-2xs font-semibold tracking-eyebrow text-brand-ink-subtle uppercase">
+                {column.title}
+              </p>
               {(column.title === 'Account' && signedIn ? ACCOUNT_LINKS.signedIn : column.links).map(
                 (link) => (
                   <Link
@@ -64,11 +66,11 @@ export function SiteFooter({ signedIn = false }: { signedIn?: boolean }) {
           ))}
         </div>
 
-        {/* The name, set enormous and fading into the page: the last thing
-            on the page is the brand, quietly. */}
+        {/* The name, set enormous in the serif and barely there: the last
+            thing on the page is the brand, quietly. */}
         <p
           aria-hidden
-          className="lp-footer-mark -mb-6 overflow-hidden text-center text-[12.5vw] leading-[0.9] font-semibold tracking-tighter whitespace-nowrap select-none sm:-mb-10"
+          className="lp-footer-mark -mb-4 overflow-hidden text-center font-serif text-[15vw] leading-[0.9] font-normal tracking-display whitespace-nowrap select-none sm:-mb-8"
         >
           {brand.name}
         </p>

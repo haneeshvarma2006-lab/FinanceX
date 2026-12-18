@@ -67,10 +67,10 @@ export default function manifest(): MetadataRoute.Manifest {
  * somewhere else, and a test asserts the pair stays in step.
  */
 export const MANIFEST_SRGB: Record<string, string> = {
-  [dark.surfaceSunken]: '#000000',
-  [dark.surfaceBase]: '#0a0a0a',
-  [light.surfaceSunken]: '#fafafa',
-  [light.surfaceBase]: '#ffffff',
+  [dark.surfaceSunken]: '#06070a',
+  [dark.surfaceBase]: '#0a0c10',
+  [light.surfaceSunken]: '#f7f6f2',
+  [light.surfaceBase]: '#fbfaf8',
 };
 
 export function toHexish(oklch: string): string {

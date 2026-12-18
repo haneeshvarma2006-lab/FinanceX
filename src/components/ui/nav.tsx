@@ -28,12 +28,22 @@ const ACTIVE_TEXT = {
 } as const;
 
 const ACTIVE_PILL = {
-  tasks: 'bg-tasks/12 sm:ring-tasks/25',
-  goals: 'bg-warning/12 sm:ring-warning/25',
-  habits: 'bg-habits/12 sm:ring-habits/25',
-  finance: 'bg-finance/12 sm:ring-finance/25',
-  trading: 'bg-trading/12 sm:ring-trading/25',
-  accent: 'bg-accent-soft sm:ring-accent/20',
+  tasks: 'bg-tasks/14 lg:ring-tasks/25',
+  goals: 'bg-warning/14 lg:ring-warning/25',
+  habits: 'bg-habits/14 lg:ring-habits/25',
+  finance: 'bg-finance/14 lg:ring-finance/25',
+  trading: 'bg-trading/14 lg:ring-trading/25',
+  accent: 'bg-accent-soft lg:ring-accent/25',
+} as const;
+
+/** The sidebar's active marker: a short bar in the section's colour. */
+const ACTIVE_BAR = {
+  tasks: 'lg:before:bg-tasks',
+  goals: 'lg:before:bg-warning',
+  habits: 'lg:before:bg-habits',
+  finance: 'lg:before:bg-finance',
+  trading: 'lg:before:bg-trading',
+  accent: 'lg:before:bg-accent',
 } as const;
 
 const TILE = {
@@ -48,9 +58,9 @@ const TILE = {
 /**
  * Primary navigation.
  *
- * One set of links, positioned by CSS rather than rendered twice: a row in the
- * header on a wide screen, a dock at the bottom of the phone where a thumb can
- * reach it. The dock keeps only the primary sections — eight labels in one
+ * One set of links, positioned by CSS rather than rendered twice: a sidebar
+ * on a desktop, a floating dock at the bottom of a phone or tablet where a
+ * thumb can reach it. The dock keeps only the primary sections — eight labels in one
  * row are too small to read or to hit — and a "More" button opens a sheet
  * with the rest, each in its own colour.
  *
@@ -87,27 +97,24 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
         aria-label="Main"
         data-vt-anchor="dock"
         className={cn(
-          // Phone: a floating glass dock, inset from the edges and lifted
-          // clear of the home indicator.
-          'fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-3xl p-1.5',
-          'shadow-(--shadow-sheet) backdrop-blur-2xl backdrop-saturate-150 max-sm:ui-card',
-          // Desktop: an ordinary row inside the header.
-          'sm:static sm:rounded-none sm:p-0 sm:shadow-none sm:backdrop-blur-none',
-          'sm:-mx-1 sm:min-w-0 sm:overflow-x-auto',
-          'sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden',
-          // Fades the trailing edge so a scrolled-off item reads as "more this
-          // way" rather than as a word clipped by a broken layout.
-          'sm:[mask-image:linear-gradient(to_right,black_calc(100%-1.5rem),transparent)]',
+          // Phone and tablet: a floating glass dock, inset from the edges and
+          // lifted clear of the home indicator; centred and capped on a tablet.
+          'fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-[var(--radius-dock)] p-1.5',
+          'shadow-(--shadow-sheet) max-lg:ui-glass',
+          'sm:inset-x-auto sm:left-1/2 sm:w-120 sm:-translate-x-1/2',
+          // Desktop: a column in the sidebar, under the wordmark.
+          'lg:top-24 lg:bottom-auto lg:left-0 lg:w-64 lg:translate-x-0',
+          'lg:rounded-none lg:bg-transparent lg:px-4 lg:py-0 lg:shadow-none',
         )}
       >
-        <ul className="flex items-stretch justify-between sm:items-center sm:justify-start sm:gap-0.5 sm:px-1">
+        <ul className="flex items-stretch justify-between lg:flex-col lg:gap-1">
           {items.map((item, index) => {
             const active = index === activeIndex;
 
             return (
               <li
                 key={item.href}
-                className={cn('min-w-0 flex-1 sm:flex-none', !item.primary && 'max-sm:hidden')}
+                className={cn('min-w-0 flex-1 lg:flex-none', !item.primary && 'max-lg:hidden')}
               >
                 <Link
                   href={item.href as '/today'}
@@ -116,13 +123,15 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
                   // right arrives from the right, one to the left from the left.
                   transitionTypes={[index < activeIndex ? 'nav-back' : 'nav-forward']}
                   className={cn(
-                    'relative isolate flex flex-col items-center gap-1 rounded-2xl px-1 py-2 sm:rounded-full',
-                    'text-xs whitespace-nowrap sm:text-sm',
+                    'relative isolate flex flex-col items-center gap-1 rounded-[var(--radius-dock-item)] px-1 py-2',
+                    'text-2xs whitespace-nowrap sm:text-xs',
                     'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-                    'sm:h-8 sm:flex-row sm:gap-0 sm:px-3 sm:py-0',
+                    'lg:h-10 lg:flex-row lg:gap-3 lg:rounded-xl lg:px-3 lg:py-0 lg:text-sm',
+                    // The sidebar's active bar, drawn on the link itself.
+                    'lg:before:absolute lg:before:top-2.5 lg:before:bottom-2.5 lg:before:-left-4 lg:before:w-0.75 lg:before:rounded-r-full',
                     active
-                      ? cn('font-medium', ACTIVE_TEXT[item.accent])
-                      : 'text-text-secondary hover:bg-surface-raised hover:text-text-primary',
+                      ? cn('font-semibold', ACTIVE_TEXT[item.accent], ACTIVE_BAR[item.accent])
+                      : 'text-text-muted hover:text-text-primary lg:hover:bg-surface-overlay/60',
                   )}
                 >
                   {active && (
@@ -130,7 +139,7 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
                       layoutId="main-nav-pill"
                       aria-hidden
                       className={cn(
-                        'absolute inset-0 -z-10 rounded-2xl sm:rounded-full sm:ring-1 sm:ring-inset',
+                        'absolute inset-0 -z-10 rounded-[var(--radius-dock-item)] lg:rounded-xl lg:ring-1 lg:ring-inset',
                         ACTIVE_PILL[item.accent],
                       )}
                       transition={{ type: 'spring', stiffness: 520, damping: 40 }}
@@ -138,7 +147,7 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
                   )}
                   {/* The icon is a phone-sized affordance; the label carries the
                     meaning on both, so nothing depends on recognising a glyph. */}
-                  <span aria-hidden className="sm:hidden [&>svg]:size-5">
+                  <span aria-hidden className="[&>svg]:size-5 lg:[&>svg]:size-4.5">
                     {item.icon}
                   </span>
                   {item.label}
@@ -146,16 +155,16 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
               </li>
             );
           })}
-          <li className="min-w-0 flex-1 sm:hidden">
+          <li className="min-w-0 flex-1 lg:hidden">
             <button
               type="button"
               aria-expanded={sheet}
               onClick={() => setSheet(true)}
               className={cn(
-                'relative isolate flex w-full flex-col items-center gap-1 rounded-2xl px-1 py-2 text-xs',
+                'relative isolate flex w-full flex-col items-center gap-1 rounded-[var(--radius-dock-item)] px-1 py-2 text-2xs sm:text-xs',
                 activeIsSecondary || sheet
-                  ? cn('font-medium', ACTIVE_TEXT[items[activeIndex]?.accent ?? 'accent'])
-                  : 'text-text-secondary',
+                  ? cn('font-semibold', ACTIVE_TEXT[items[activeIndex]?.accent ?? 'accent'])
+                  : 'text-text-muted',
               )}
             >
               {activeIsSecondary && (
@@ -163,7 +172,7 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
                   layoutId="main-nav-pill"
                   aria-hidden
                   className={cn(
-                    'absolute inset-0 -z-10 rounded-2xl',
+                    'absolute inset-0 -z-10 rounded-[var(--radius-dock-item)]',
                     ACTIVE_PILL[items[activeIndex]!.accent],
                   )}
                   transition={{ type: 'spring', stiffness: 520, damping: 40 }}
@@ -178,7 +187,7 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
 
       <AnimatePresence>
         {sheet && (
-          <div className="fixed inset-0 z-50 sm:hidden">
+          <div className="fixed inset-0 z-50 lg:hidden">
             <motion.button
               type="button"
               aria-label="Close menu"
@@ -192,14 +201,14 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
               role="dialog"
               aria-modal="true"
               aria-label="All sections"
-              className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] rounded-3xl p-4 shadow-(--shadow-sheet) ui-card backdrop-blur-2xl"
+              className="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] rounded-[var(--radius-dock)] p-4 shadow-(--shadow-sheet) ui-glass sm:inset-x-auto sm:left-1/2 sm:w-120 sm:-translate-x-1/2"
               initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 420, damping: 36 }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <p className="text-sm font-semibold text-text-primary">All sections</p>
+                <p className="font-serif text-xl text-text-primary">All sections</p>
                 <button
                   type="button"
                   aria-label="Close"

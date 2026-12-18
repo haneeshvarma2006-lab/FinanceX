@@ -22,12 +22,17 @@ export function NotificationToggle({
   );
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form
+      action={action}
+      className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
+    >
       <input type="hidden" name="kind" value={kind} />
 
-      <CheckboxField name="enabled" label={label} hint={description} defaultChecked={enabled} />
+      <div className="min-w-0 flex-1">
+        <CheckboxField name="enabled" label={label} hint={description} defaultChecked={enabled} />
+      </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3 pl-7 sm:flex-row-reverse sm:pl-0">
         <Button type="submit" variant="secondary" size="sm" loading={pending}>
           Save
         </Button>

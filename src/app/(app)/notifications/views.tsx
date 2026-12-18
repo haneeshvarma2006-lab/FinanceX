@@ -10,7 +10,13 @@ export function MarkReadButton({ id }: { id: string }) {
   return (
     <form action={action}>
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="ghost" size="sm" loading={pending}>
+      <Button
+        type="submit"
+        variant="ghost"
+        size="sm"
+        loading={pending}
+        className="text-text-muted hover:text-text-primary"
+      >
         Mark read
       </Button>
     </form>

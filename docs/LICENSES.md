@@ -16,14 +16,16 @@ dependencies**, and nothing here restricts commercial use.
 
 ## Fonts
 
-| Asset                                             | Version | Licence         | How it is served                           |
-| ------------------------------------------------- | ------- | --------------- | ------------------------------------------ |
-| Inter (variable) via `@fontsource-variable/inter` | 5.3.0   | **SIL OFL-1.1** | Self-hosted `.woff2`, bundled by the build |
-| Geist Sans and Geist Mono via `geist`             | 1.7.2   | **SIL OFL-1.1** | Self-hosted by `next/font/local`           |
+| Asset                                               | Version | Licence         | How it is served                           |
+| --------------------------------------------------- | ------- | --------------- | ------------------------------------------ |
+| Inter (variable) via `@fontsource-variable/inter`   | 5.3.0   | **SIL OFL-1.1** | Self-hosted `.woff2`, bundled by the build |
+| Geist Sans and Geist Mono via `geist`               | 1.7.2   | **SIL OFL-1.1** | Self-hosted by `next/font/local`           |
+| Instrument Serif via `@fontsource/instrument-serif` | 5.3.0   | **SIL OFL-1.1** | Self-hosted `.woff2`, bundled by the build |
 
 The OFL permits bundling and commercial use. Its conditions — the font must not
 be sold on its own, and a derivative must not use the reserved name — are both
-satisfied: Inter and Geist are shipped unmodified as part of an application.
+satisfied: Inter, Geist and Instrument Serif are shipped unmodified as part of
+an application.
 
 **No remote font loading.** Nothing is fetched from Google Fonts or any other
 third-party font host at runtime. This is both a privacy property (no request
@@ -42,32 +44,33 @@ inline SVG from the library, so no icon request leaves the origin either.
 
 ## Runtime dependencies
 
-| Package                      | Version | Licence      |
-| ---------------------------- | ------- | ------------ |
-| `@fontsource-variable/inter` | 5.3.0   | OFL-1.1      |
-| `@node-rs/argon2`            | 2.2.1   | MIT          |
-| `@tesseract.js-data/eng`     | 1.0.0   | MIT          |
-| `@vercel/blob`               | 2.8.1   | Apache-2.0   |
-| `arctic`                     | 3.7.0   | MIT          |
-| `clsx`                       | 2.1.1   | MIT          |
-| `date-fns`                   | 4.4.0   | MIT          |
-| `drizzle-orm`                | 0.45.2  | Apache-2.0   |
-| `framer-motion`              | 13.4.4  | MIT          |
-| `geist`                      | 1.7.2   | OFL-1.1      |
-| `jose`                       | 6.2.12  | MIT          |
-| `lucide-react`               | 1.47.0  | ISC          |
-| `next`                       | 16.4.6  | MIT          |
-| `pdfjs-dist`                 | 6.4.299 | Apache-2.0   |
-| `perfect-freehand`           | 1.2.3   | MIT          |
-| `pg`                         | 8.23.0  | MIT          |
-| `react`                      | 19.3.0  | MIT          |
-| `react-dom`                  | 19.3.0  | MIT          |
-| `rrule`                      | 2.8.1   | BSD-3-Clause |
-| `tailwind-merge`             | 3.7.0   | MIT          |
-| `tesseract.js`               | 7.0.0   | Apache-2.0   |
-| `uuidv7`                     | 1.2.1   | Apache-2.0   |
-| `web-push`                   | 3.6.7   | MPL-2.0      |
-| `zod`                        | 4.6.7   | MIT          |
+| Package                        | Version | Licence      |
+| ------------------------------ | ------- | ------------ |
+| `@fontsource-variable/inter`   | 5.3.0   | OFL-1.1      |
+| `@fontsource/instrument-serif` | 5.3.0   | OFL-1.1      |
+| `@node-rs/argon2`              | 2.2.1   | MIT          |
+| `@tesseract.js-data/eng`       | 1.0.0   | MIT          |
+| `@vercel/blob`                 | 2.8.1   | Apache-2.0   |
+| `arctic`                       | 3.7.0   | MIT          |
+| `clsx`                         | 2.1.1   | MIT          |
+| `date-fns`                     | 4.4.0   | MIT          |
+| `drizzle-orm`                  | 0.45.2  | Apache-2.0   |
+| `framer-motion`                | 13.4.4  | MIT          |
+| `geist`                        | 1.7.2   | OFL-1.1      |
+| `jose`                         | 6.2.12  | MIT          |
+| `lucide-react`                 | 1.47.0  | ISC          |
+| `next`                         | 16.4.6  | MIT          |
+| `pdfjs-dist`                   | 6.4.299 | Apache-2.0   |
+| `perfect-freehand`             | 1.2.3   | MIT          |
+| `pg`                           | 8.23.0  | MIT          |
+| `react`                        | 19.3.0  | MIT          |
+| `react-dom`                    | 19.3.0  | MIT          |
+| `rrule`                        | 2.8.1   | BSD-3-Clause |
+| `tailwind-merge`               | 3.7.0   | MIT          |
+| `tesseract.js`                 | 7.0.0   | Apache-2.0   |
+| `uuidv7`                       | 1.2.1   | Apache-2.0   |
+| `web-push`                     | 3.6.7   | MPL-2.0      |
+| `zod`                          | 4.6.7   | MIT          |
 
 ### The bill reader
 

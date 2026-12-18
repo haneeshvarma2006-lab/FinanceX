@@ -22,10 +22,10 @@ import type { Tone } from './charts';
 import { TONE_TEXT } from './primitives';
 
 /**
- * A slow band of what the product does, sliding past under the hero. Every
- * item is a shipped capability, not a roadmap promise. Two identical copies
- * sit side by side and the band moves one copy's width, so the loop is
- * seamless; hovering pauses it, and reduced motion stops it entirely.
+ * An index of what the product does, set still under the hero between two
+ * hairlines. Every item is a shipped capability, not a roadmap promise. It
+ * used to slide past as a loop; held still it reads as a spec sheet, which
+ * is what it is.
  */
 const ITEMS: readonly { icon: LucideIcon; label: string; tone: Tone | 'neutral' }[] = [
   { icon: ListChecks, label: 'Recurring tasks', tone: 'tasks' },
@@ -46,33 +46,28 @@ const ITEMS: readonly { icon: LucideIcon; label: string; tone: Tone | 'neutral' 
   { icon: Moon, label: 'Black & White themes', tone: 'neutral' },
 ];
 
-function Row({ hidden = false }: { hidden?: boolean }) {
-  return (
-    <ul aria-hidden={hidden || undefined} className="flex shrink-0 items-center">
-      {ITEMS.map(({ icon: Icon, label, tone }) => (
-        <li
-          key={label}
-          className="inline-flex items-center gap-2.5 px-6 text-sm whitespace-nowrap text-brand-ink-subtle transition-colors hover:text-brand-ink"
-        >
-          <Icon
-            aria-hidden
-            className={cn('size-3.5', tone === 'neutral' ? 'text-brand-ink' : TONE_TEXT[tone])}
-          />
-          {label}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export function Ticker() {
   return (
-    <section aria-label="What it does" className="py-10">
-      <div className="lp-ticker-wrap overflow-hidden">
-        <div className="lp-ticker flex w-max">
-          <Row />
-          <Row hidden />
-        </div>
+    <section aria-label="What it does" className="py-12 sm:py-16">
+      <div className="mx-auto w-full max-w-6xl px-5 sm:px-8">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-3.5 border-y border-brand-line/70 py-7 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-8 sm:gap-y-4 sm:py-8">
+          {ITEMS.map(({ icon: Icon, label, tone }) => (
+            <li
+              key={label}
+              className="inline-flex min-w-0 items-center gap-2.5 text-xs text-brand-ink-muted sm:text-sm"
+            >
+              <Icon
+                aria-hidden
+                strokeWidth={1.75}
+                className={cn(
+                  'size-3.5 shrink-0',
+                  tone === 'neutral' ? 'text-brand-ink-subtle' : TONE_TEXT[tone],
+                )}
+              />
+              {label}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

@@ -3,7 +3,7 @@
 import { useActionState, useState } from 'react';
 import { useClearingField } from '@/components/ui/use-clearing-field';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Check, RotateCcw, Target, Trash2 } from 'lucide-react';
+import { Check, RotateCcw, Search, Target, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { controlClass, Field, FormAlert, SelectField, TextareaField } from '@/components/ui/form';
 import { Badge } from '@/components/ui/money';
@@ -90,17 +90,35 @@ export function AddTaskForm({
     <form
       action={action}
       onSubmit={titleField.markSubmitted}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
       noValidate
     >
       {state.message && (
         <FormAlert tone={state.tone === 'success' ? 'success' : 'error'}>{state.message}</FormAlert>
       )}
 
+      <Field
+        label="What needs doing?"
+        name="title"
+        required
+        maxLength={240}
+        value={titleField.value}
+        onChange={titleField.onChange}
+        error={state.fieldErrors?.title}
+        className="h-12 px-4 text-base"
+        trailing={
+          <Button type="submit" size="lg" loading={pending}>
+            Add task
+          </Button>
+        }
+      />
+
       <fieldset>
-        <legend className="mb-2 text-xs font-medium text-text-secondary">Quick add</legend>
+        <legend className="mb-2.5 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+          Quick add
+        </legend>
         <input type="hidden" name="category" value={category} />
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {TASK_CATEGORIES.map((key) => {
             const Icon = TASK_CATEGORY_ICONS[key];
             const selected = category === key;
@@ -111,44 +129,28 @@ export function AddTaskForm({
                 aria-pressed={selected}
                 onClick={() => pick(selected ? '' : key)}
                 className={cn(
-                  'inline-flex h-8 items-center gap-2 rounded-full border pr-3.5 pl-2 text-xs',
+                  'inline-flex h-8 items-center gap-1.5 rounded-full border pr-3.5 pl-2 text-xs',
                   'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   selected
-                    ? 'border-tasks/50 bg-tasks/12 font-medium text-tasks'
-                    : 'border-border-subtle text-text-secondary hover:border-border-strong hover:text-text-primary',
+                    ? 'border-tasks/40 bg-tasks/14 font-medium text-tasks'
+                    : 'border-border-subtle bg-surface-overlay/40 text-text-secondary hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary',
                 )}
               >
-                <span
-                  aria-hidden
-                  className={cn(
-                    'flex size-4 items-center justify-center rounded-full border',
-                    selected ? 'border-tasks bg-tasks text-surface-base' : 'border-border-strong',
+                <span aria-hidden className="flex size-4 items-center justify-center">
+                  {selected ? (
+                    <span className="flex size-4 items-center justify-center rounded-full bg-tasks text-surface-base">
+                      <Check className="size-2.5" strokeWidth={3} />
+                    </span>
+                  ) : (
+                    <Icon className="size-3.5 opacity-75" />
                   )}
-                >
-                  {selected && <Check className="size-2.5" strokeWidth={3} />}
                 </span>
-                <Icon aria-hidden className="size-3.5" />
                 {TASK_CATEGORY_LABELS[key]}
               </button>
             );
           })}
         </div>
       </fieldset>
-
-      <Field
-        label="What needs doing?"
-        name="title"
-        required
-        maxLength={240}
-        value={titleField.value}
-        onChange={titleField.onChange}
-        error={state.fieldErrors?.title}
-        trailing={
-          <Button type="submit" loading={pending}>
-            Add task
-          </Button>
-        }
-      />
 
       <MoreOptions>
         <SelectField
@@ -248,11 +250,15 @@ export function TaskFilters({ projects }: { projects: Project[] }) {
   const status = searchParams.get('status') ?? 'open';
 
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="min-w-48 flex-1">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-0 basis-full sm:basis-auto sm:flex-1">
         <label htmlFor="task-search" className="sr-only">
           Search
         </label>
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-text-muted"
+        />
         <input
           id="task-search"
           type="search"
@@ -268,11 +274,11 @@ export function TaskFilters({ projects }: { projects: Project[] }) {
             (window as unknown as { __nestedFlowSearch?: number }).__nestedFlowSearch =
               window.setTimeout(() => update('q', value), 300);
           }}
-          className={controlClass()}
+          className={controlClass('pl-10')}
         />
       </div>
 
-      <div>
+      <div className="min-w-0 flex-1 sm:flex-none">
         <label htmlFor="task-status" className="sr-only">
           Show
         </label>
@@ -288,7 +294,7 @@ export function TaskFilters({ projects }: { projects: Project[] }) {
       </div>
 
       {projects.length > 0 && (
-        <div>
+        <div className="min-w-0 flex-1 sm:flex-none">
           <label htmlFor="task-project" className="sr-only">
             Project
           </label>
@@ -308,7 +314,7 @@ export function TaskFilters({ projects }: { projects: Project[] }) {
         </div>
       )}
 
-      <div>
+      <div className="min-w-0 flex-1 sm:flex-none">
         <label htmlFor="task-sort" className="sr-only">
           Sort by
         </label>
@@ -333,16 +339,28 @@ function CompleteButton({ id }: { id: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(completeTaskAction, {});
 
   return (
-    <form action={action} className="flex items-center gap-2">
+    <form action={action} className="flex flex-wrap items-center justify-end gap-x-2">
       <input type="hidden" name="id" value={id} />
       <Button
         type="submit"
-        variant="secondary"
+        variant="ghost"
         size="sm"
         loading={pending}
         aria-label="Mark complete"
+        icon={
+          <span
+            aria-hidden
+            className={cn(
+              'flex size-4 items-center justify-center rounded-full border border-text-muted/70 text-transparent',
+              'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+              'group-hover/done:border-tasks group-hover/done:bg-tasks group-hover/done:text-surface-base',
+            )}
+          >
+            <Check className="size-2.5" strokeWidth={3} />
+          </span>
+        }
+        className="group/done pr-3 pl-2 text-text-secondary hover:text-text-primary"
       >
-        <Check aria-hidden className="size-3.5" />
         Done
       </Button>
       {state.message && state.tone === 'success' && (
@@ -365,7 +383,14 @@ function ReopenButton({ id }: { id: string }) {
   return (
     <form action={action}>
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="ghost" size="sm" loading={pending} aria-label="Reopen task">
+      <Button
+        type="submit"
+        variant="ghost"
+        size="sm"
+        loading={pending}
+        aria-label="Reopen task"
+        className="text-text-muted hover:text-text-primary"
+      >
         <RotateCcw aria-hidden className="size-3.5" />
         Reopen
       </Button>
@@ -385,7 +410,7 @@ function DeleteButton({ id }: { id: string }) {
         size="sm"
         loading={pending}
         aria-label="Delete task"
-        className="hover:bg-negative-soft hover:text-negative"
+        className="w-8 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
       >
         <Trash2 aria-hidden className="size-3.5" />
       </Button>
@@ -415,7 +440,7 @@ export function TaskList({
   renderedAt: number;
 }) {
   return (
-    <ul className="divide-y divide-border-subtle">
+    <ul className="divide-y divide-border-subtle/70">
       {tasks.map((task) => {
         const overdue =
           !showDone && task.dueAt !== null && new Date(task.dueAt).getTime() < renderedAt;
@@ -424,24 +449,28 @@ export function TaskList({
           <li
             key={task.id}
             className={cn(
-              'group relative flex flex-wrap items-start justify-between gap-3 py-3 pr-4 pl-5',
+              'group relative flex items-start justify-between gap-3 py-3.5 pr-3 pl-5 sm:pr-4 sm:pl-6',
               'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-              'hover:bg-surface-overlay/60',
+              'hover:bg-surface-overlay/40',
               // Priority as a rail as well as a badge: scanning a long list
               // for what is urgent should not mean reading every label.
-              'before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full',
+              'before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:rounded-full',
               PRIORITY_RAIL[task.priority as 1 | 2 | 3 | 4] ?? 'before:bg-transparent',
               showDone && 'before:bg-transparent',
             )}
           >
             <div className="min-w-0 flex-1">
-              <p
-                className={cn(
-                  'flex flex-wrap items-center gap-2 text-sm',
-                  showDone ? 'text-text-muted line-through' : 'text-text-primary',
-                )}
-              >
-                {task.title}
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
+                <span
+                  className={cn(
+                    'min-w-0 font-medium break-words',
+                    showDone
+                      ? 'text-text-muted line-through decoration-border-strong'
+                      : 'text-text-primary',
+                  )}
+                >
+                  {task.title}
+                </span>
                 <TaskCategoryTag category={task.category ?? null} />
                 {task.priority <= 2 && (
                   <Badge tone={PRIORITY_TONE[task.priority as 1 | 2]}>
@@ -453,14 +482,14 @@ export function TaskList({
               </p>
 
               {task.goalId && goalName.get(task.goalId) && (
-                <p className="mt-1.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-habits/25 bg-habits/10 px-2 py-0.5 text-2xs text-habits">
-                  <Target aria-hidden className="size-3 shrink-0" />
+                <p className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-subtle bg-surface-overlay/50 py-0.5 pr-2.5 pl-2 text-2xs text-text-secondary">
+                  <Target aria-hidden className="size-3 shrink-0 text-warning" />
                   <span className="truncate">{goalName.get(task.goalId)}</span>
                 </p>
               )}
 
               {(task.scheduledFor || task.dueAt || task.projectId) && (
-                <p className="numeric mt-1 text-xs text-text-muted">
+                <p className="numeric mt-1.5 text-xs text-text-muted">
                   {task.scheduledFor ? `for ${task.scheduledFor}` : ''}
                   {task.dueAt
                     ? `${task.scheduledFor ? ' · ' : ''}due ${new Date(task.dueAt)
@@ -475,11 +504,13 @@ export function TaskList({
               )}
 
               {task.notes && (
-                <p className="mt-1 text-xs text-pretty text-text-secondary">{task.notes}</p>
+                <p className="mt-1.5 max-w-prose text-xs leading-5 text-pretty text-text-secondary">
+                  {task.notes}
+                </p>
               )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="-my-0.5 flex shrink-0 items-center gap-0.5">
               {showDone ? <ReopenButton id={task.id} /> : <CompleteButton id={task.id} />}
               <DeleteButton id={task.id} />
             </div>

@@ -77,7 +77,7 @@ export function ToneChip({
     <span
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
+        'inline-flex shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
         size === 'md' ? 'size-9' : 'size-7',
         TONE_SOFT[tone],
       )}
@@ -87,12 +87,13 @@ export function ToneChip({
   );
 }
 
+/** A quiet chip above a headline, set as an eyebrow. */
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <p
       className={cn(
-        'lp-pill inline-flex items-center gap-2 rounded-full px-3.5 py-1.5',
-        'text-xs text-brand-ink-muted',
+        'inline-flex items-center gap-2 rounded-full border border-brand-line bg-brand-card/70 px-3 py-1',
+        'text-2xs font-semibold tracking-eyebrow text-brand-ink-muted uppercase',
         className,
       )}
     >
@@ -101,6 +102,11 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
   );
 }
 
+/**
+ * A section's opening: an eyebrow, a serif display title and a line of body.
+ * Centred, or — for an editorial split — the title on the left and the body
+ * set against its baseline on the right.
+ */
 export function SectionHeader({
   eyebrow,
   title,
@@ -113,34 +119,45 @@ export function SectionHeader({
   align?: 'center' | 'left';
 }) {
   return (
-    <div className={cn('flex flex-col gap-5', align === 'center' && 'items-center text-center')}>
-      <p className="inline-flex items-center gap-3 text-xs font-medium tracking-brand text-brand-ink-subtle uppercase">
-        <span
-          aria-hidden
-          className="h-px w-8 bg-linear-to-r from-transparent to-brand-ink-subtle"
-        />
-        {eyebrow}
-        <span
-          aria-hidden
-          className="h-px w-8 bg-linear-to-l from-transparent to-brand-ink-subtle"
-        />
-      </p>
-      {/* An <em> in the title is set in softer ink: a two-tone headline,
-          the second half quieter than the first. */}
-      <h2 className="lp-ink max-w-4xl pb-1 text-4xl leading-[1.02] font-semibold tracking-tighter text-balance sm:text-6xl">
-        {title}
-      </h2>
+    <div
+      className={cn(
+        'flex flex-col gap-6',
+        align === 'center'
+          ? 'items-center text-center'
+          : 'lg:grid lg:grid-cols-12 lg:items-end lg:gap-x-10',
+      )}
+    >
+      <div
+        className={cn(
+          'flex flex-col gap-6',
+          align === 'center' ? 'items-center' : 'items-start lg:col-span-7',
+        )}
+      >
+        <Eyebrow>{eyebrow}</Eyebrow>
+        {/* An <em> in the title turns italic and quieter: a two-tone
+            headline, the second half softer than the first. */}
+        <h2 className="lp-ink max-w-4xl font-serif text-5xl leading-[1.04] font-normal tracking-display text-balance sm:text-6xl lg:text-7xl">
+          {title}
+        </h2>
+      </div>
       {body && (
-        <p className="max-w-2xl text-base text-pretty text-brand-ink-muted sm:text-lg">{body}</p>
+        <p
+          className={cn(
+            'max-w-2xl text-base text-pretty text-brand-ink-muted sm:text-lg',
+            align === 'left' && 'lg:col-span-5 lg:pb-2',
+          )}
+        >
+          {body}
+        </p>
       )}
     </div>
   );
 }
 
 /**
- * Link-buttons for the marketing page. Primary is ink on canvas — the
- * inverted, high-contrast treatment the brief's references share — rather
- * than a saturated brand fill competing with the three domain colours.
+ * Link-buttons for the marketing page, pills like the app's. Primary is
+ * Signal lime — the one thing on a screen to act on — and secondary is a
+ * quiet surface with a hairline border.
  */
 export function ButtonLink({
   href,
@@ -157,13 +174,12 @@ export function ButtonLink({
     <Link
       href={href as '/'}
       className={cn(
-        'inline-flex h-11 items-center justify-center gap-2 rounded-full px-5.5 text-sm font-medium',
-        'transition-[background-color,border-color,color,box-shadow] duration-[var(--duration-fast)]',
+        'inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold',
+        'transition-[background-color,border-color,color] duration-[var(--duration-fast)]',
         'ease-(--ease-out-soft) focus-visible:outline-offset-4',
         variant === 'primary'
-          ? // A soft halo of the ink itself: the button glows rather than floats.
-            'lp-btn-glow bg-brand-ink text-brand-canvas hover:bg-brand-ink/90'
-          : 'lp-card text-brand-ink backdrop-blur hover:text-brand-ink',
+          ? 'bg-brand-signal text-accent-contrast shadow-[var(--shadow-raised)] hover:bg-brand-signal/90'
+          : 'border border-brand-line bg-brand-card text-brand-ink hover:border-brand-ink-subtle/60 hover:bg-brand-canvas',
         className,
       )}
     >

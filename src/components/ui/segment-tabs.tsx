@@ -31,7 +31,7 @@ export function SegmentTabs({
         aria-label={label}
         className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <ul className="ui-card inline-flex gap-1 rounded-full p-1">
+        <ul className="inline-flex gap-1 rounded-full border border-border-subtle bg-surface-raised/80 p-1 shadow-(--shadow-edge)">
           {tabs.map((tab) => {
             const active = pathname === tab.href;
             return (

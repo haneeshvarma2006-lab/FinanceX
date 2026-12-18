@@ -34,11 +34,11 @@ export function MonthlyBills({ items }: { items: MonthlyView[] }) {
   return (
     <>
       {items.length === 0 && (
-        <p className="px-5 py-4 text-sm text-text-secondary">
+        <p className="border-t border-border-subtle/70 px-5 py-4 text-sm text-text-secondary sm:px-6">
           Everything that repeats monthly is tracked as a bill.
         </p>
       )}
-      <ul className="divide-y divide-border-subtle/70">
+      <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70 empty:hidden">
         {items.map((item) => (
           <MonthlyRow key={item.key} item={item} onDone={setToast} />
         ))}
@@ -56,9 +56,9 @@ function MonthlyRow({ item, onDone }: { item: MonthlyView; onDone: (message: str
   }, {});
 
   return (
-    <li className="flex items-center gap-3 px-5 py-3">
+    <li className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40 sm:gap-4 sm:px-6">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm text-text-primary">{item.name}</p>
+        <p className="truncate text-sm font-medium text-text-primary">{item.name}</p>
         <p className="numeric text-xs text-text-muted">
           {item.amount} · paid {item.count} months · {item.next}
         </p>

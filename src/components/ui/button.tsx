@@ -21,30 +21,30 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANTS: Record<Variant, string> = {
-  // Ink on canvas, as on the landing page: the one inverted, high-contrast
-  // surface on screen, so the primary action is found without a colour that
-  // would compete with the three domain accents.
+  // Signal lime: the one saturated surface on screen, so the primary action
+  // is found first without competing with the three domain accents.
   primary: cn(
-    'bg-text-primary text-surface-sunken font-medium',
-    'shadow-[var(--shadow-raised)]',
-    'hover:bg-text-primary/90 hover:shadow-(--shadow-overlay) active:brightness-95',
+    'bg-accent text-accent-contrast font-semibold',
+    'shadow-[var(--shadow-raised),inset_0_1px_0_oklch(1_0_0/0.25)]',
+    'hover:bg-accent/90 hover:shadow-(--shadow-overlay) active:brightness-95',
   ),
   secondary: cn(
-    'bg-surface-overlay text-text-primary border border-border-subtle shadow-(--shadow-edge)',
-    'hover:border-border-strong hover:bg-surface-raised active:brightness-95',
+    'bg-surface-overlay/70 text-text-primary border border-border-subtle shadow-(--shadow-edge)',
+    'hover:border-border-strong hover:bg-surface-overlay active:brightness-95',
   ),
-  ghost: 'text-text-secondary hover:bg-surface-raised hover:text-text-primary active:brightness-95',
+  ghost:
+    'text-text-secondary hover:bg-surface-overlay/70 hover:text-text-primary active:brightness-95',
   danger: cn(
-    'bg-negative text-white font-medium',
+    'bg-negative text-white font-semibold',
     'shadow-[var(--shadow-raised),var(--shadow-edge)]',
     'hover:brightness-110 active:brightness-95',
   ),
 };
 
 const SIZES: Record<Size, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5',
-  md: 'h-9.5 px-4 text-sm gap-2',
-  lg: 'h-11 px-5 text-sm gap-2',
+  sm: 'h-8 px-3.5 text-xs gap-1.5',
+  md: 'h-10 px-4.5 text-sm gap-2',
+  lg: 'h-12 px-6 text-sm gap-2',
 };
 
 export function Button({
@@ -65,7 +65,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-lg',
+        'inline-flex shrink-0 items-center justify-center rounded-full',
         'whitespace-nowrap select-none',
         'transition-[background-color,border-color,box-shadow,filter,opacity,scale]',
         'duration-[var(--duration-fast)] ease-(--ease-out-soft)',

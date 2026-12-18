@@ -34,16 +34,18 @@ export default async function NotificationSettingsPage() {
         />
         <DevicePush publicKey={push.publicKey()} knownEndpoints={devices.map((d) => d.endpoint)} />
         {devices.length > 0 && (
-          <div className="border-t border-border-subtle px-5 py-4">
-            <h3 className="text-xs font-medium tracking-wide text-text-muted uppercase">
+          <div className="border-t border-border-subtle/70 px-5 py-4 sm:px-6">
+            <h3 className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
               Devices with notifications on
             </h3>
             <ul className="mt-2 divide-y divide-border-subtle/70">
               {devices.map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-3 py-2.5">
+                <li key={d.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm text-text-primary">{d.label ?? 'A browser'}</p>
-                    <p className="text-xs text-text-muted">
+                    <p className="truncate text-sm font-medium text-text-primary">
+                      {d.label ?? 'A browser'}
+                    </p>
+                    <p className="numeric mt-0.5 text-xs text-text-muted">
                       Since {day.format(d.createdAt)}
                       {d.lastSentAt ? ` · last notified ${day.format(d.lastSentAt)}` : ''}
                     </p>
@@ -61,10 +63,10 @@ export default async function NotificationSettingsPage() {
           title="What you are notified about"
           description="Raised from your own records, in the app and on your devices. Turning one off stops it being created at all, not just hidden."
         />
-        <CardBody className="p-0">
-          <ul className="divide-y divide-border-subtle">
+        <CardBody className="p-0 sm:px-0">
+          <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
             {NOTIFICATION_KIND_KEYS.map((kind) => (
-              <li key={kind} className="px-5 py-4">
+              <li key={kind} className="px-5 py-4 sm:px-6">
                 <NotificationToggle
                   kind={kind}
                   label={NOTIFICATION_KINDS[kind].label}

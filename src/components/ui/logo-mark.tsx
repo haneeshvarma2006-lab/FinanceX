@@ -23,7 +23,7 @@ export function LogoMark({ className }: { className?: string }) {
         height="38"
         rx="11"
         strokeWidth="3"
-        className="stroke-tasks"
+        className="stroke-text-primary"
         strokeOpacity={0.45}
       />
       <rect
@@ -33,10 +33,10 @@ export function LogoMark({ className }: { className?: string }) {
         height="20"
         rx="6"
         strokeWidth="3"
-        className="stroke-tasks"
+        className="stroke-text-primary"
         strokeOpacity={0.75}
       />
-      <path d="M14 44c8 0 10-24 18-24s10 24 18 24" strokeWidth="4.5" className="stroke-tasks" />
+      <path d="M14 44c8 0 10-24 18-24s10 24 18 24" strokeWidth="4.5" className="stroke-accent" />
     </svg>
   );
 }

@@ -61,8 +61,8 @@ export function AccountMenu({
         onClick={() => setOpen((v) => !v)}
         className={cn(
           'inline-flex h-9 items-center gap-2 rounded-full p-0.5 text-sm text-text-secondary sm:pr-2.5',
-          'transition-colors duration-[var(--duration-fast)] hover:bg-surface-raised hover:text-text-primary',
-          open && 'bg-surface-raised text-text-primary',
+          'transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay hover:text-text-primary',
+          open && 'bg-surface-overlay text-text-primary',
         )}
       >
         <Avatar name={name} />
@@ -81,7 +81,7 @@ export function AccountMenu({
           role="menu"
           className={cn(
             'absolute top-full right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl p-1.5',
-            'shadow-(--shadow-sheet) backdrop-blur-2xl ui-card',
+            'shadow-(--shadow-sheet) ui-glass',
             'origin-top-right animate-[nestedflow-enter_160ms_var(--ease-out-soft)]',
           )}
         >
@@ -138,8 +138,8 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'md' | 'lg'
     <span
       aria-hidden
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-surface-sunken',
-        'bg-linear-to-br from-tasks via-trading to-finance',
+        'inline-flex shrink-0 items-center justify-center rounded-full font-semibold',
+        'bg-accent text-accent-contrast shadow-[inset_0_1px_0_oklch(1_0_0/0.3)]',
         size === 'lg' ? 'size-10 text-sm' : 'size-8 text-xs',
       )}
     >

@@ -36,20 +36,22 @@ export function CompleteSignUpForm({ defaultName }: { defaultName: string }) {
         error={state.fieldErrors?.dateOfBirth}
       />
 
-      <CheckboxField
-        name="acceptedTerms"
-        label="I accept the terms and privacy notice"
-        hint="Both are drafts and have not been reviewed by a lawyer."
-      />
-      {state.fieldErrors?.acceptedTerms && (
-        <p className="-mt-2 text-xs text-negative">{state.fieldErrors.acceptedTerms}</p>
-      )}
+      <div className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-inset/60 px-4 py-4">
+        <CheckboxField
+          name="acceptedTerms"
+          label="I accept the terms and privacy notice"
+          hint="Both are drafts and have not been reviewed by a lawyer."
+        />
+        {state.fieldErrors?.acceptedTerms && (
+          <p className="-mt-2 pl-7 text-xs text-negative">{state.fieldErrors.acceptedTerms}</p>
+        )}
 
-      <CheckboxField
-        name="marketingOptIn"
-        label="Send me tips and product updates"
-        hint="Optional. Off unless you tick it."
-      />
+        <CheckboxField
+          name="marketingOptIn"
+          label="Send me tips and product updates"
+          hint="Optional. Off unless you tick it."
+        />
+      </div>
 
       <p className="text-xs text-pretty text-text-muted">
         Read the{' '}

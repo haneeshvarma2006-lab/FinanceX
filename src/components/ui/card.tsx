@@ -22,7 +22,7 @@ export const ACCENT_CHIP: Record<Accent, string> = {
   habits: 'bg-habits/12 text-habits ring-habits/25',
   finance: 'bg-finance/12 text-finance ring-finance/25',
   trading: 'bg-trading/12 text-trading ring-trading/25',
-  accent: 'bg-accent-soft text-accent ring-accent/25',
+  accent: 'bg-surface-overlay text-text-secondary ring-border-subtle',
 };
 
 /**
@@ -66,15 +66,16 @@ export function Card({
   /** Lights the top edge in a domain colour. */
   accent?: Accent;
 }) {
-  // A toned card keeps a plain tinted border, so the warning reads at once;
-  // every other card gets the gradient hairline.
+  // Flat, honest surfaces: one step above the canvas, a hairline border and
+  // a lit top edge. A toned card tints only its border, so a warning reads
+  // at once without the surface changing colour.
   const surface = tone
     ? cn(
-        'border bg-surface-raised/75',
+        'border bg-surface-raised',
         {
-          warning: 'border-warning/35',
-          negative: 'border-negative/35',
-          accent: 'border-accent/35',
+          warning: 'border-warning/40',
+          negative: 'border-negative/40',
+          accent: 'border-accent/40',
         }[tone],
       )
     : 'ui-card';
@@ -83,13 +84,14 @@ export function Card({
     <Tag
       aria-labelledby={labelledBy}
       className={cn(
-        'group/card relative isolate rounded-2xl',
+        'group/card relative isolate overflow-clip rounded-[var(--radius-card)]',
         'shadow-[var(--shadow-raised),var(--shadow-edge)]',
         'transition-[border-color,box-shadow] duration-[var(--duration-base)] ease-(--ease-out-soft)',
-        'hover:shadow-[var(--shadow-overlay),var(--shadow-edge)]',
+        'hover:border-border-strong',
         accent &&
+          accent !== 'accent' &&
           cn(
-            'before:pointer-events-none before:absolute before:inset-x-6 before:top-0 before:h-px',
+            'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-0.5',
             'before:bg-linear-to-r before:from-transparent before:to-transparent',
             ACCENT_EDGE[accent],
           ),
@@ -98,18 +100,6 @@ export function Card({
       )}
     >
       <CardGlow color={AREA_COLOR[accent ?? 'accent']} />
-      {/* A wash of the area's colour across the top of the card, so a Finance
-          card and a Trading card differ at a glance, not only in their icon. */}
-      {accent && accent !== 'accent' && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 rounded-2xl"
-          style={{
-            background: `radial-gradient(120% 70% at 0% 0%, color-mix(in oklch, ${AREA_COLOR[accent]} 17%, transparent), transparent 70%)`,
-            boxShadow: `inset 0 0 0 1px color-mix(in oklch, ${AREA_COLOR[accent]} 22%, transparent)`,
-          }}
-        />
-      )}
       {children}
     </Tag>
   );
@@ -136,13 +126,13 @@ export function CardHeader({
   id?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-border-subtle/70 px-5 py-4">
+    <div className="flex items-center justify-between gap-4 px-5 pt-5 pb-3">
       <div className="flex min-w-0 items-center gap-3">
         {icon && (
           <span
             aria-hidden
             className={cn(
-              'inline-flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
+              'inline-flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-4',
               ACCENT_CHIP[accent],
             )}
           >
@@ -150,10 +140,13 @@ export function CardHeader({
           </span>
         )}
         <div className="min-w-0">
-          <h2 id={id} className="text-sm leading-5 font-semibold tracking-tight text-text-primary">
+          <h2
+            id={id}
+            className="text-base leading-6 font-semibold tracking-tight text-text-primary"
+          >
             {title}
           </h2>
-          {description && <p className="mt-0.5 text-xs text-text-secondary">{description}</p>}
+          {description && <p className="mt-0.5 text-xs text-text-muted">{description}</p>}
         </div>
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -173,10 +166,10 @@ export function CardAction({ href, children }: { href: string; children: ReactNo
     <Link
       href={href as '/tasks'}
       className={cn(
-        'group inline-flex items-center gap-0.5 rounded-full border border-border-subtle/70',
-        'py-1 pr-1.5 pl-2.5 text-xs text-text-secondary',
+        'group inline-flex items-center gap-0.5 rounded-full bg-surface-overlay/60',
+        'py-1 pr-1.5 pl-3 text-xs font-medium text-text-secondary',
         'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-        'hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary',
+        'hover:bg-surface-overlay hover:text-accent',
       )}
     >
       {children}
@@ -193,7 +186,7 @@ export function CardAction({ href, children }: { href: string; children: ReactNo
 }
 
 export function CardBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('px-5 py-4', className)}>{children}</div>;
+  return <div className={cn('px-5 pt-2 pb-5', className)}>{children}</div>;
 }
 
 /**
@@ -258,7 +251,7 @@ export function Stat({
         className={cn(
           // Never truncated: an elided figure is worse than a wrapped one,
           // and money is the whole reason the tile exists.
-          'numeric mt-2 overflow-hidden text-lg leading-tight font-semibold tracking-tight break-words sm:text-xl',
+          'numeric mt-2 overflow-hidden text-xl leading-tight font-semibold tracking-tight break-words sm:text-2xl',
           tone ? valueTone : 'text-text-primary',
         )}
       >

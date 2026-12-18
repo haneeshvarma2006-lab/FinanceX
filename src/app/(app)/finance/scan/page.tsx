@@ -22,7 +22,7 @@ export default async function ScanBillPage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <PageHeader
         eyebrow="Money"
         accent="finance"
@@ -33,7 +33,7 @@ export default async function ScanBillPage() {
       {accounts.length === 0 ? (
         // A bill becomes an expense from one of your accounts, so the first
         // one is made right here rather than by sending you elsewhere.
-        <Card accent="finance">
+        <Card>
           <EmptyState
             icon={<ScanLine aria-hidden className="size-5" />}
             title="First, where did the money come from?"
@@ -46,14 +46,14 @@ export default async function ScanBillPage() {
           />
         </Card>
       ) : (
-        <Card accent="finance">
+        <Card accent="finance" className="w-full max-w-4xl">
           <CardHeader
             title="Bill"
             accent="finance"
             icon={<ScanLine className="size-4" />}
             description="Printed bills read best: flat, well lit, the whole bill in frame."
           />
-          <CardBody>
+          <CardBody className="pt-3 pb-6">
             <BillScanner
               accounts={accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))}
               categories={categories

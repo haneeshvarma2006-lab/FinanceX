@@ -26,7 +26,7 @@ export function CategoryPicker({
   const [state, action, pending] = useActionState<FormState, FormData>(recategoriseAction, {});
 
   return (
-    <form ref={form} action={action} className="inline-flex items-center gap-1.5">
+    <form ref={form} action={action} className="inline-flex items-center gap-2 sm:flex-row-reverse">
       <input type="hidden" name="id" value={id} />
       <select
         name="category"
@@ -35,10 +35,12 @@ export function CategoryPicker({
         disabled={pending}
         onChange={() => form.current?.requestSubmit()}
         className={cn(
-          'h-7 max-w-36 rounded-full border px-2.5 text-xs',
+          'h-8 w-40 max-w-full truncate rounded-full border pr-2 pl-3 text-xs font-medium',
+          'transition-[background-color,border-color,color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+          'disabled:cursor-progress disabled:opacity-60',
           value
-            ? 'border-border-subtle bg-surface-overlay text-text-secondary'
-            : 'border-warning/50 bg-warning-soft/30 text-text-primary',
+            ? 'border-transparent bg-surface-overlay/60 text-text-secondary hover:border-border-subtle hover:bg-surface-overlay hover:text-text-primary'
+            : 'border-dashed border-warning/60 bg-transparent text-text-primary hover:border-warning',
         )}
       >
         <option value="">Not sorted</option>

@@ -21,12 +21,12 @@ export default async function EmailSettingsPage() {
           title="Email preferences"
           description={`Choose what ${brand.name} may send you. Changes take effect immediately.`}
         />
-        <CardBody className="p-0">
-          <ul className="divide-y divide-border-subtle">
+        <CardBody className="p-0 sm:px-0">
+          <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
             {EMAIL_CATEGORY_KEYS.map((key) => {
               const category = EMAIL_CATEGORIES[key];
               return (
-                <li key={key} className="px-5 py-4">
+                <li key={key} className="px-5 py-4 sm:px-6">
                   <PreferenceToggle
                     category={key}
                     label={category.label}
@@ -44,11 +44,13 @@ export default async function EmailSettingsPage() {
       <Card>
         <CardHeader title="How unsubscribing works" />
         <CardBody>
-          <ul className="flex list-disc flex-col gap-2 pl-5 text-sm text-pretty text-text-secondary">
+          <ul className="flex list-disc flex-col gap-2.5 pl-5 text-sm text-pretty text-text-secondary marker:text-text-muted">
             <li>
               Every optional email carries an unsubscribe link and a{' '}
-              <code className="text-text-primary">List-Unsubscribe</code> header, so mail clients
-              that support one-click unsubscribe can offer it.
+              <code className="rounded-md bg-surface-overlay px-1.5 py-0.5 text-xs text-text-primary">
+                List-Unsubscribe
+              </code>{' '}
+              header, so mail clients that support one-click unsubscribe can offer it.
             </li>
             <li>
               Whether your mail client shows its own unsubscribe button is decided by that client,

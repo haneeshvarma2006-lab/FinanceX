@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import { FadeUp, Magnetic, WordReveal } from './motion';
+import { FadeUp, WordReveal } from './motion';
 import { ButtonLink, Container } from './primitives';
 
 /**
@@ -12,21 +12,17 @@ import { ButtonLink, Container } from './primitives';
  */
 export function FinalCta({ signedIn = false }: { signedIn?: boolean }) {
   return (
-    <section className="py-24 sm:py-32">
+    <section className="py-20 sm:py-28">
       <Container>
-        <div className="lp-card relative isolate flex flex-col items-center gap-8 overflow-hidden rounded-4xl px-6 py-20 text-center sm:py-28">
-          {/* A turning halo of the three colours, centred behind the headline,
-          under a horizon glow — the hero's light, returning at the end. */}
-          <div aria-hidden className="lp-horizon pointer-events-none absolute inset-0 -z-10" />
+        <div className="relative isolate flex flex-col items-center gap-9 overflow-hidden rounded-[var(--radius-sheet)] border border-brand-line bg-brand-card px-6 py-20 text-center shadow-[var(--shadow-raised),var(--shadow-edge)] sm:py-28">
+          {/* The hero's dot grid, returning at the end — texture, not light. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center"
-          >
-            <div className="lp-halo size-80 rounded-full opacity-20 blur-3xl sm:size-120" />
-          </div>
+            className="lp-dots lp-dots-panel pointer-events-none absolute inset-0 -z-10"
+          />
 
-          <FadeUp className="flex flex-col items-center gap-5">
-            <h2 className="max-w-4xl text-5xl leading-[1] font-semibold tracking-tighter text-brand-ink sm:text-7xl">
+          <FadeUp className="flex flex-col items-center gap-6">
+            <h2 className="max-w-4xl font-serif text-6xl leading-[1] font-normal tracking-display text-brand-ink sm:text-7xl lg:text-8xl">
               <WordReveal
                 onMount={false}
                 lines={[
@@ -54,15 +50,17 @@ export function FinalCta({ signedIn = false }: { signedIn?: boolean }) {
 
           {signedIn ? (
             <FadeUp delay={0.08}>
-              <Magnetic>
-                <ButtonLink href="/today" className="h-12 px-6">
-                  Open your dashboard <ArrowRight aria-hidden className="size-4" />
-                </ButtonLink>
-              </Magnetic>
+              <ButtonLink href="/today" className="h-12 px-6">
+                Open your dashboard <ArrowRight aria-hidden className="size-4" />
+              </ButtonLink>
             </FadeUp>
           ) : (
             <FadeUp delay={0.08} className="w-full max-w-md">
-              <form action="/sign-up" method="get" className="flex flex-col gap-2 sm:flex-row">
+              <form
+                action="/sign-up"
+                method="get"
+                className="flex flex-col gap-2 sm:flex-row sm:rounded-full sm:border sm:border-brand-line sm:bg-brand-canvas sm:p-1.5 sm:shadow-[var(--shadow-edge)]"
+              >
                 <label htmlFor="cta-email" className="sr-only">
                   Email address
                 </label>
@@ -73,16 +71,16 @@ export function FinalCta({ signedIn = false }: { signedIn?: boolean }) {
                   required
                   autoComplete="email"
                   placeholder="you@example.com"
-                  className="h-12 min-w-0 flex-1 rounded-full border border-brand-line bg-brand-card/70 px-5 text-sm text-brand-ink placeholder:text-brand-ink-subtle backdrop-blur transition-colors focus:border-brand-ink-subtle"
+                  className="h-12 w-full min-w-0 rounded-full border border-brand-line bg-brand-canvas sm:w-auto sm:flex-1 px-5 text-sm text-brand-ink transition-colors placeholder:text-brand-ink-subtle focus:border-brand-ink-subtle sm:h-11 sm:border-0 sm:bg-transparent sm:pl-4"
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-ink px-6 text-sm font-medium text-brand-canvas transition-[background-color,box-shadow] duration-[var(--duration-fast)] hover:bg-brand-ink/90 hover:shadow-[var(--shadow-overlay)]"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-signal px-6 text-sm font-semibold text-accent-contrast transition-[background-color] duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-brand-signal/90 sm:h-11 sm:px-5"
                 >
                   Get early access <ArrowRight aria-hidden className="size-4" />
                 </button>
               </form>
-              <p className="mt-3 text-xs text-brand-ink-subtle">
+              <p className="mt-4 text-xs text-brand-ink-subtle">
                 No card required. No ads, no tracking, and your data is not shared with anyone.
               </p>
             </FadeUp>

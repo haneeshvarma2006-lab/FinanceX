@@ -79,7 +79,7 @@ export function MobileMenu({ signedIn }: { signedIn: boolean }) {
               >
                 <div
                   aria-hidden
-                  className="lp-horizon pointer-events-none absolute inset-x-0 top-0 h-96"
+                  className="lp-dots pointer-events-none absolute inset-x-0 top-0 h-96"
                 />
 
                 <div className="relative flex h-14 items-center justify-between">
@@ -105,10 +105,10 @@ export function MobileMenu({ signedIn }: { signedIn: boolean }) {
                       key={link.href}
                       href={link.href}
                       onClick={close}
-                      className="group flex items-center justify-between border-b border-brand-line/70 py-5 text-3xl font-semibold tracking-tighter text-brand-ink"
-                      initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
-                      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                      transition={{ duration: 0.55, ease: EASE, delay: 0.08 + i * 0.07 }}
+                      className="group flex items-center justify-between border-b border-brand-line/70 py-5 font-serif text-4xl font-normal tracking-display text-brand-ink"
+                      initial={{ opacity: 0, y: 16 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, ease: EASE, delay: 0.06 + i * 0.06 }}
                     >
                       {link.label}
                       <ArrowRight
@@ -165,8 +165,10 @@ function MenuButton({
       href={href}
       onClick={onClick}
       className={cn(
-        'inline-flex h-13 items-center justify-center gap-2 rounded-full text-base font-medium',
-        primary ? 'lp-btn-glow bg-brand-ink text-brand-canvas' : 'lp-card text-brand-ink',
+        'inline-flex h-13 items-center justify-center gap-2 rounded-full text-base font-semibold',
+        primary
+          ? 'bg-brand-signal text-accent-contrast'
+          : 'border border-brand-line bg-brand-card text-brand-ink',
       )}
     >
       {children}

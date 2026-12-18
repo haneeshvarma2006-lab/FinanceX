@@ -6,10 +6,15 @@ export const metadata: Metadata = { title: 'Terms of use' };
 export default function TermsPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold tracking-tight text-text-primary">Terms of use</h1>
-      <p className="numeric text-xs text-text-muted">Version 2026-09-20 · Draft</p>
+      <h1 className="font-serif text-5xl leading-[1.05] font-normal tracking-display text-balance text-text-primary sm:text-6xl">
+        Terms of use
+      </h1>
+      <p className="numeric order-first inline-flex w-fit items-center gap-2 rounded-full border border-border-subtle bg-surface-raised/70 py-1 pr-3 pl-2.5 text-xs text-text-muted shadow-(--shadow-edge)">
+        <span aria-hidden className="size-1.5 rounded-full bg-warning" />
+        Version 2026-09-20 · Draft
+      </p>
 
-      <p>
+      <p className="mt-2 rounded-2xl border border-l-2 border-border-subtle border-l-warning bg-surface-raised px-5 py-4 text-sm leading-relaxed sm:px-6">
         <strong>This is a draft, not reviewed by a lawyer.</strong> It describes how {brand.name} is
         intended to work and is published so the product does not ship with nothing in its place. It
         must be reviewed by a qualified legal adviser for the jurisdictions {brand.name} will

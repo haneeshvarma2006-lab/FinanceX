@@ -46,6 +46,7 @@ export function primitivesCss(): string {
     declare('font-display', typography.fontDisplay),
     declare('font-figures', typography.fontFigures),
     declare('font-code', typography.fontCode),
+    declare('font-serif', typography.fontSerif),
     '',
     ...Object.entries(typography.size).flatMap(([key, { size, line }]) => [
       declare(`text-${key}`, size),
@@ -75,10 +76,9 @@ export function primitivesCss(): string {
 function schemeCss(selector: string, colorScheme: 'dark' | 'light', colors: ColorScheme): string[] {
   const declarations = Object.entries(colors).flatMap(([key, value]) => {
     const line = declare(kebab(key), value);
-    // Sits with the domain accents it aliases, not appended at the end.
-    // The generic accent is ink: a monochrome product keeps colour for the
-    // domains, and "the accent" is simply the strongest thing on the page.
-    return key === 'accentTrading' ? [line, '', declare('accent', 'var(--text-primary)')] : [line];
+    // Sits with the signal colour it aliases, not appended at the end. A
+    // component asking for "the accent" gets the product's own colour.
+    return key === 'accentBrand' ? [line, declare('accent', 'var(--accent-brand)')] : [line];
   });
 
   return [`${selector} {`, `  color-scheme: ${colorScheme};`, '', ...declarations, '}'];

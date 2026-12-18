@@ -22,28 +22,35 @@ export function PreferenceToggle({
 
   if (!optional) {
     return (
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-4">
+      <div className="flex items-start justify-between gap-6">
+        <div className="min-w-0">
           <span className="text-sm text-text-primary">{label}</span>
-          <span className="text-xs text-text-muted">Always on</span>
+          <p className="mt-0.5 text-xs text-pretty text-text-muted">{description}</p>
         </div>
-        <p className="text-xs text-pretty text-text-muted">{description}</p>
+        <span className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-surface-inset px-2.5 py-0.5 text-2xs font-medium text-text-secondary">
+          Always on
+        </span>
       </div>
     );
   }
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form
+      action={action}
+      className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-6"
+    >
       <input type="hidden" name="category" value={category} />
 
-      <CheckboxField
-        name="subscribed"
-        label={label}
-        hint={description}
-        defaultChecked={subscribed}
-      />
+      <div className="min-w-0 flex-1">
+        <CheckboxField
+          name="subscribed"
+          label={label}
+          hint={description}
+          defaultChecked={subscribed}
+        />
+      </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-3 pl-7 sm:flex-row-reverse sm:pl-0">
         <Button type="submit" variant="secondary" size="sm" loading={pending}>
           Save
         </Button>
@@ -57,7 +64,11 @@ export function PreferenceToggle({
         )}
       </div>
 
-      {state.tone === 'error' && state.message && <FormAlert>{state.message}</FormAlert>}
+      {state.tone === 'error' && state.message && (
+        <div className="sm:basis-full">
+          <FormAlert>{state.message}</FormAlert>
+        </div>
+      )}
     </form>
   );
 }

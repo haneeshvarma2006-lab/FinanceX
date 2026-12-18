@@ -64,7 +64,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       className={cn(
         'relative inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full',
         'text-text-secondary transition-colors duration-[var(--duration-fast)]',
-        'hover:bg-surface-raised hover:text-text-primary',
+        'hover:bg-surface-overlay hover:text-text-primary',
         className,
       )}
     >

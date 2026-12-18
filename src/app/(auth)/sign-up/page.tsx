@@ -19,16 +19,21 @@ export default async function SignUpPage({
 
   return (
     <>
-      <h1 className="text-lg font-semibold text-text-primary">Create your account</h1>
-      <p className="mt-1 mb-6 text-sm text-text-secondary">
+      <h1 className="font-serif text-4xl leading-[1.05] font-normal tracking-display text-text-primary">
+        Create your account
+      </h1>
+      <p className="mt-3 mb-8 text-sm text-pretty text-text-secondary">
         One place for your tasks, your money and your trades.
       </p>
 
       <SignUpForm googleEnabled={isGoogleConfigured()} initialEmail={initialEmail} />
 
-      <p className="mt-6 text-center text-sm text-text-secondary">
+      <p className="mt-8 border-t border-border-subtle pt-6 text-center text-sm text-text-secondary">
         Already have one?{' '}
-        <Link href="/sign-in" className="text-accent hover:underline">
+        <Link
+          href="/sign-in"
+          className="font-medium text-accent underline-offset-4 hover:underline"
+        >
           Sign in
         </Link>
       </p>

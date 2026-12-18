@@ -8,9 +8,11 @@ import { brand } from '@/lib/brand';
 const ONCE_PER_SESSION = `try{var s=sessionStorage;if(s.getItem('nf-splash'))document.documentElement.dataset.splash='seen';else s.setItem('nf-splash','1')}catch(e){}`;
 
 /**
- * The opening splash: the mark draws itself — the outer square, the inner
- * one, then the flow line through both — the name settles in beneath it,
- * and the whole layer fades away.
+ * The opening splash, on the Midnight / Paper canvas: the mark draws itself
+ * in ink — the outer square, then the inner one — and the flow line through
+ * both in Signal lime; the name and tagline rise in beneath it, a lime
+ * hairline fills, and the whole layer fades away. Calm, and about two
+ * seconds.
  *
  * It is CSS only, so it plays and leaves on its own even before the page's
  * JavaScript arrives, and it never takes a tap: pointer events pass straight
@@ -25,7 +27,7 @@ export function Splash({ nonce }: { nonce?: string }) {
       <div aria-hidden className="nf-splash" data-testid="splash">
         <div className="nf-splash-stack">
           <svg viewBox="0 0 64 64" className="nf-splash-mark" fill="none">
-            <rect className="nf-splash-tile" width="64" height="64" rx="14" />
+            <rect className="nf-splash-tile" width="64" height="64" rx="16" />
             <g strokeLinecap="round" strokeLinejoin="round">
               <rect
                 className="nf-splash-outer"
@@ -35,7 +37,7 @@ export function Splash({ nonce }: { nonce?: string }) {
                 width="38"
                 height="38"
                 rx="11"
-                strokeWidth="2.5"
+                strokeWidth="3"
               />
               <rect
                 className="nf-splash-inner"
@@ -45,13 +47,13 @@ export function Splash({ nonce }: { nonce?: string }) {
                 width="20"
                 height="20"
                 rx="6"
-                strokeWidth="2.5"
+                strokeWidth="3"
               />
               <path
                 className="nf-splash-flow"
                 pathLength={1}
                 d="M14 44c8 0 10-24 18-24s10 24 18 24"
-                strokeWidth="3.5"
+                strokeWidth="4.5"
               />
             </g>
           </svg>

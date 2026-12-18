@@ -30,10 +30,10 @@ export function useSheet() {
 
 const TRIGGER = {
   primary:
-    'bg-text-primary text-surface-sunken font-medium shadow-(--shadow-raised) hover:bg-text-primary/90',
+    'bg-accent text-accent-contrast font-semibold shadow-(--shadow-raised) hover:bg-accent/90',
   secondary:
-    'border border-border-subtle bg-surface-overlay text-text-primary shadow-(--shadow-edge) hover:border-border-strong',
-  ghost: 'text-text-secondary hover:bg-surface-raised hover:text-text-primary',
+    'border border-border-subtle bg-surface-overlay/70 text-text-primary shadow-(--shadow-edge) hover:border-border-strong hover:bg-surface-overlay',
+  ghost: 'text-text-secondary hover:bg-surface-overlay/70 hover:text-text-primary',
 } as const;
 
 export function Sheet({
@@ -124,7 +124,7 @@ export function Sheet({
             <div aria-hidden className="nf-sheet-handle" />
             <header className="flex items-start justify-between gap-4 px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
               <div className="min-w-0">
-                <h2 className="text-lg font-semibold tracking-tight text-text-primary">
+                <h2 className="font-serif text-2xl leading-tight font-normal tracking-normal text-text-primary">
                   {title ?? label}
                 </h2>
                 {description && (

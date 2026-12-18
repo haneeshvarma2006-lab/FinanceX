@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useRef, useState, useTransition } from 'react';
+import { useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Check, FileSpreadsheet, LockKeyhole } from 'lucide-react';
+import { Check, Columns3, FileUp, ListChecks, LockKeyhole } from 'lucide-react';
 import { formatMoney, isCurrency, type Currency } from '@nestedflow/domain/money';
 import { Button } from '@/components/ui/button';
 import { CheckboxField, Field, FormAlert, SelectField } from '@/components/ui/form';
@@ -61,6 +61,51 @@ const STATUS: Record<ImportRowStatus, { label: string; tone: 'neutral' | 'warnin
     'possible-duplicate': { label: 'Already typed in?', tone: 'warning' },
     'already-imported': { label: 'Imported before', tone: 'neutral' },
   };
+
+/**
+ * One step of the import on a rail: a marker and a hairline down to the next
+ * step. The marker shows the step's icon, a tick once it is behind you, and a
+ * lime tint on the step in hand. Decorative: each step's own heading and
+ * fields say what it is. On a phone the rail gives way to hairlines, so the
+ * rows keep their width.
+ */
+function Step({
+  icon,
+  state,
+  first = false,
+  last = false,
+  children,
+}: {
+  icon: ReactNode;
+  state: 'current' | 'done';
+  first?: boolean;
+  last?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        'sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-x-5',
+        !first && 'border-t border-border-subtle pt-6 sm:border-t-0 sm:pt-0',
+      )}
+    >
+      <div aria-hidden className="hidden flex-col items-center sm:flex">
+        <span
+          className={cn(
+            'inline-flex size-8 shrink-0 items-center justify-center rounded-full ring-1 ring-inset [&>svg]:size-4',
+            state === 'current'
+              ? 'bg-accent-soft text-accent ring-accent/30'
+              : 'bg-surface-overlay/60 text-text-secondary ring-border-subtle',
+          )}
+        >
+          {state === 'done' ? <Check /> : icon}
+        </span>
+        {!last && <span className="mt-2 w-px flex-1 bg-border-subtle" />}
+      </div>
+      <div className={cn('min-w-0 sm:pt-1', !last && 'pb-8')}>{children}</div>
+    </div>
+  );
+}
 
 /**
  * The import, in the order a person checks things: which account, which
@@ -371,12 +416,17 @@ export function ImportWizard({
 
   if (done) {
     return (
-      <div className="flex flex-col items-start gap-4">
+      <div className="flex flex-col items-start gap-4 rounded-2xl border border-border-subtle px-5 py-6 sm:px-6">
         <p
           role="status"
-          className="inline-flex items-center gap-2 text-base font-medium text-positive"
+          className="inline-flex items-center gap-3 text-base font-semibold text-text-primary"
         >
-          <Check aria-hidden className="size-5" />
+          <span
+            aria-hidden
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-positive-soft text-positive ring-1 ring-positive/30 ring-inset"
+          >
+            <Check className="size-4" />
+          </span>
           Imported {done.inserted} transaction{done.inserted === 1 ? '' : 's'} into {account?.name}
           {done.skipped > 0 ? ` · ${done.skipped} were already there` : ''}
         </p>
@@ -386,13 +436,13 @@ export function ImportWizard({
         <div className="flex flex-wrap gap-2">
           <Link
             href={done.month ? `/finance/insights?month=${done.month}` : '/finance/insights'}
-            className="inline-flex h-9.5 items-center rounded-[var(--radius-control)] bg-text-primary px-4 text-sm font-medium text-surface-sunken"
+            className="inline-flex h-10 items-center rounded-full bg-accent px-4.5 text-sm font-semibold text-accent-contrast shadow-(--shadow-raised) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-accent/90"
           >
             See where it went
           </Link>
           <Link
             href="/finance"
-            className="inline-flex h-9.5 items-center rounded-[var(--radius-control)] px-4 text-sm text-text-secondary hover:text-text-primary"
+            className="inline-flex h-10 items-center rounded-full px-4.5 text-sm text-text-secondary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/70 hover:text-text-primary"
           >
             Back to Finance
           </Link>
@@ -413,151 +463,108 @@ export function ImportWizard({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col">
       {/* 1 · account and file */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField
-          label="Into account"
-          value={accountId}
-          onChange={(e) => {
-            resetCheck();
-            setAccountId(e.target.value);
-          }}
-        >
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name} ({a.currency})
-            </option>
-          ))}
-        </SelectField>
+      <Step icon={<FileUp />} state={sheet ? 'done' : 'current'} first last={!(sheet && mapping)}>
+        <div className="flex flex-col gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label="Into account"
+              value={accountId}
+              onChange={(e) => {
+                resetCheck();
+                setAccountId(e.target.value);
+              }}
+            >
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.currency})
+                </option>
+              ))}
+            </SelectField>
 
-        <div ref={filePicker} className="flex flex-col gap-1.5">
-          <label htmlFor="statement-file" className="text-xs font-medium text-text-secondary">
-            Statement file (PDF or CSV)
-          </label>
-          <input
-            id="statement-file"
-            type="file"
-            accept=".pdf,application/pdf,.csv,text/csv"
-            onChange={(e) => void onFile(e.target.files?.[0])}
-            className={cn(
-              'block w-full text-sm text-text-secondary',
-              'file:mr-3 file:h-9.5 file:rounded-[var(--radius-control)] file:border file:border-border-subtle',
-              'file:bg-surface-overlay file:px-4 file:text-sm file:text-text-primary hover:file:border-border-strong',
-            )}
-          />
+            <div ref={filePicker} className="flex flex-col gap-1.5">
+              <label htmlFor="statement-file" className="text-xs font-medium text-text-secondary">
+                Statement file (PDF or CSV)
+              </label>
+              <input
+                id="statement-file"
+                type="file"
+                accept=".pdf,application/pdf,.csv,text/csv"
+                onChange={(e) => void onFile(e.target.files?.[0])}
+                className={cn(
+                  'block w-full text-sm text-text-secondary',
+                  'file:mr-3 file:h-9.5 file:rounded-[var(--radius-control)] file:border file:border-border-subtle',
+                  'file:bg-surface-overlay file:px-4 file:text-sm file:text-text-primary hover:file:border-border-strong',
+                )}
+              />
+            </div>
+          </div>
+
+          {reading && (
+            <p role="status" className="text-sm text-text-secondary">
+              Reading the statement on this device…
+            </p>
+          )}
+
+          {locked && (
+            <form
+              className="flex flex-col gap-4 rounded-2xl border border-border-subtle p-4 sm:p-5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void openPdf(locked, password);
+              }}
+            >
+              <p className="flex items-center gap-3 text-sm font-semibold text-text-primary">
+                <span
+                  aria-hidden
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-overlay/60 text-text-secondary ring-1 ring-border-subtle ring-inset"
+                >
+                  <LockKeyhole className="size-4" />
+                </span>
+                This statement is locked with a password
+              </p>
+              <Field
+                label="Statement password"
+                name="statement-password"
+                type="password"
+                autoComplete="off"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                hint="Only used to open the file here. It is not saved or sent anywhere."
+              />
+              <Button
+                type="submit"
+                loading={reading}
+                disabled={password === ''}
+                className="self-start"
+              >
+                Open statement
+              </Button>
+            </form>
+          )}
+
+          {fileError && <FormAlert>{fileError}</FormAlert>}
         </div>
-      </div>
-
-      {reading && (
-        <p role="status" className="text-sm text-text-secondary">
-          Reading the statement on this device…
-        </p>
-      )}
-
-      {locked && (
-        <form
-          className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-overlay p-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void openPdf(locked, password);
-          }}
-        >
-          <p className="flex items-center gap-2 text-sm font-medium text-text-primary">
-            <LockKeyhole aria-hidden className="size-4 text-text-muted" />
-            This statement is locked with a password
-          </p>
-          <Field
-            label="Statement password"
-            name="statement-password"
-            type="password"
-            autoComplete="off"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            hint="Only used to open the file here. It is not saved or sent anywhere."
-          />
-          <Button type="submit" loading={reading} disabled={password === ''} className="self-start">
-            Open statement
-          </Button>
-        </form>
-      )}
-
-      {fileError && <FormAlert>{fileError}</FormAlert>}
+      </Step>
 
       {/* 2 · how the columns were read */}
       {sheet && mapping && (
-        <section aria-labelledby="import-columns" className="flex flex-col gap-4">
-          <h3
-            id="import-columns"
-            className="flex items-center gap-2 text-sm font-semibold text-text-primary"
-          >
-            <FileSpreadsheet aria-hidden className="size-4 text-text-muted" />
-            {sheet.fileName} · {sheet.body.length} rows —{' '}
-            {sheet.kind === 'pdf' ? 'check how it was read' : 'check the columns'}
-          </h3>
+        <Step icon={<Columns3 />} state={statuses ? 'done' : 'current'} last={!statuses}>
+          <section aria-labelledby="import-columns" className="flex flex-col gap-4">
+            <h3
+              id="import-columns"
+              className="text-base font-semibold tracking-tight break-words text-text-primary"
+            >
+              {sheet.fileName} · {sheet.body.length} rows —{' '}
+              {sheet.kind === 'pdf' ? 'check how it was read' : 'check the columns'}
+            </h3>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <SelectField
-              label="Date column"
-              value={mapping.date}
-              onChange={(e) => update({ date: Number(e.target.value) })}
-            >
-              {columns.map((c) => (
-                <option key={c.i} value={c.i}>
-                  {c.name}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              label="Date format"
-              value={mapping.dateFormat}
-              onChange={(e) => update({ dateFormat: e.target.value as DateFormat })}
-            >
-              {DATE_FORMATS.map((f) => (
-                <option key={f} value={f}>
-                  {DATE_FORMAT_LABELS[f]}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              label="Description column"
-              value={mapping.description}
-              onChange={(e) => update({ description: Number(e.target.value) })}
-            >
-              {columns.map((c) => (
-                <option key={c.i} value={c.i}>
-                  {c.name}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <SelectField
-              label="Amounts are in"
-              value={mapping.amount !== null ? 'one' : 'two'}
-              onChange={(e) =>
-                e.target.value === 'one'
-                  ? update({
-                      amount: mapping.debit ?? mapping.credit ?? 0,
-                      debit: null,
-                      credit: null,
-                    })
-                  : update({
-                      amount: null,
-                      debit: mapping.amount ?? 0,
-                      credit: mapping.amount ?? 0,
-                    })
-              }
-            >
-              <option value="one">One column, minus for money out</option>
-              <option value="two">Two columns: money out, money in</option>
-            </SelectField>
-            {mapping.amount !== null ? (
+            <div className="grid gap-4 sm:grid-cols-3">
               <SelectField
-                label="Amount column"
-                value={mapping.amount}
-                onChange={(e) => update({ amount: Number(e.target.value) })}
+                label="Date column"
+                value={mapping.date}
+                onChange={(e) => update({ date: Number(e.target.value) })}
               >
                 {columns.map((c) => (
                   <option key={c.i} value={c.i}>
@@ -565,253 +572,327 @@ export function ImportWizard({
                   </option>
                 ))}
               </SelectField>
-            ) : (
-              <>
-                <SelectField
-                  label="Money out column"
-                  value={mapping.debit ?? 0}
-                  onChange={(e) => update({ debit: Number(e.target.value) })}
-                >
-                  {columns.map((c) => (
-                    <option key={c.i} value={c.i}>
-                      {c.name}
-                    </option>
-                  ))}
-                </SelectField>
-                <SelectField
-                  label="Money in column"
-                  value={mapping.credit ?? 0}
-                  onChange={(e) => update({ credit: Number(e.target.value) })}
-                >
-                  {columns.map((c) => (
-                    <option key={c.i} value={c.i}>
-                      {c.name}
-                    </option>
-                  ))}
-                </SelectField>
-              </>
-            )}
-          </div>
-
-          <CheckboxField
-            label="Spending is shown as positive numbers"
-            hint="Some card statements do this. Tick it to flip every sign."
-            checked={mapping.invert}
-            onChange={(e) => update({ invert: e.target.checked })}
-          />
-
-          {invalid.length > 0 && (
-            <details className="rounded-xl border border-warning/30 bg-warning-soft/40 px-4 py-3 text-sm">
-              <summary className="cursor-pointer text-warning">
-                {invalid.length} row{invalid.length === 1 ? '' : 's'} will be left out
-              </summary>
-              <ul className="mt-2 flex flex-col gap-1 text-xs text-text-secondary">
-                {invalid.slice(0, 20).map((r) => (
-                  <li key={r.line}>
-                    Row {r.line}: {r.error} — “{sheet.body[r.line - 1]?.join(', ').slice(0, 80)}”
-                  </li>
+              <SelectField
+                label="Date format"
+                value={mapping.dateFormat}
+                onChange={(e) => update({ dateFormat: e.target.value as DateFormat })}
+              >
+                {DATE_FORMATS.map((f) => (
+                  <option key={f} value={f}>
+                    {DATE_FORMAT_LABELS[f]}
+                  </option>
                 ))}
-              </ul>
-            </details>
-          )}
+              </SelectField>
+              <SelectField
+                label="Description column"
+                value={mapping.description}
+                onChange={(e) => update({ description: Number(e.target.value) })}
+              >
+                {columns.map((c) => (
+                  <option key={c.i} value={c.i}>
+                    {c.name}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
 
-          {message && <FormAlert tone={message.tone}>{message.text}</FormAlert>}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <SelectField
+                label="Amounts are in"
+                value={mapping.amount !== null ? 'one' : 'two'}
+                onChange={(e) =>
+                  e.target.value === 'one'
+                    ? update({
+                        amount: mapping.debit ?? mapping.credit ?? 0,
+                        debit: null,
+                        credit: null,
+                      })
+                    : update({
+                        amount: null,
+                        debit: mapping.amount ?? 0,
+                        credit: mapping.amount ?? 0,
+                      })
+                }
+              >
+                <option value="one">One column, minus for money out</option>
+                <option value="two">Two columns: money out, money in</option>
+              </SelectField>
+              {mapping.amount !== null ? (
+                <SelectField
+                  label="Amount column"
+                  value={mapping.amount}
+                  onChange={(e) => update({ amount: Number(e.target.value) })}
+                >
+                  {columns.map((c) => (
+                    <option key={c.i} value={c.i}>
+                      {c.name}
+                    </option>
+                  ))}
+                </SelectField>
+              ) : (
+                <>
+                  <SelectField
+                    label="Money out column"
+                    value={mapping.debit ?? 0}
+                    onChange={(e) => update({ debit: Number(e.target.value) })}
+                  >
+                    {columns.map((c) => (
+                      <option key={c.i} value={c.i}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <SelectField
+                    label="Money in column"
+                    value={mapping.credit ?? 0}
+                    onChange={(e) => update({ credit: Number(e.target.value) })}
+                  >
+                    {columns.map((c) => (
+                      <option key={c.i} value={c.i}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </SelectField>
+                </>
+              )}
+            </div>
 
-          {!statuses && (
-            <Button
-              type="button"
-              onClick={check}
-              loading={pending}
-              disabled={valid.length === 0}
-              className="self-start"
-            >
-              Preview {valid.length} transaction{valid.length === 1 ? '' : 's'}
-            </Button>
-          )}
-        </section>
+            <CheckboxField
+              label="Spending is shown as positive numbers"
+              hint="Some card statements do this. Tick it to flip every sign."
+              checked={mapping.invert}
+              onChange={(e) => update({ invert: e.target.checked })}
+            />
+
+            {invalid.length > 0 && (
+              <details className="rounded-2xl border border-warning/40 px-4 py-3 text-sm sm:px-5">
+                <summary className="cursor-pointer text-warning">
+                  {invalid.length} row{invalid.length === 1 ? '' : 's'} will be left out
+                </summary>
+                <ul className="mt-2 flex flex-col gap-1 text-xs text-text-secondary">
+                  {invalid.slice(0, 20).map((r) => (
+                    <li key={r.line}>
+                      Row {r.line}: {r.error} — “{sheet.body[r.line - 1]?.join(', ').slice(0, 80)}”
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+
+            {message && <FormAlert tone={message.tone}>{message.text}</FormAlert>}
+
+            {!statuses && (
+              <Button
+                type="button"
+                onClick={check}
+                loading={pending}
+                disabled={valid.length === 0}
+                className="self-start"
+              >
+                Preview {valid.length} transaction{valid.length === 1 ? '' : 's'}
+              </Button>
+            )}
+          </section>
+        </Step>
       )}
 
       {/* 3 · every row and what will happen to it */}
       {statuses && (
-        <section aria-labelledby="import-preview" className="flex flex-col gap-4">
-          {byCategory.length > 0 && (
-            <div className="flex flex-col gap-2 rounded-xl border border-border-subtle bg-surface-overlay p-4">
-              <p className="text-sm font-semibold text-text-primary">
-                Where the money went ·{' '}
-                <span className="numeric font-normal text-text-secondary">{plain(spentTotal)}</span>
-              </p>
-              <ul className="flex flex-col gap-2">
-                {byCategory.slice(0, 6).map(([name, minor]) => {
-                  const pct = spentTotal > 0n ? Number((minor * 1000n) / spentTotal) / 10 : 0;
-                  return (
-                    <li key={name} className="flex flex-col gap-1">
-                      <div className="flex items-baseline justify-between gap-2 text-xs">
-                        <span className="text-text-primary">{name}</span>
-                        <span className="numeric text-text-secondary">
-                          {plain(minor)} · {pct.toFixed(0)}%
-                        </span>
-                      </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-surface-sunken">
-                        <div
-                          className="h-full rounded-full bg-finance"
-                          style={{ width: `${Math.max(2, pct)}%` }}
-                        />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
+        <Step icon={<ListChecks />} state="current" last>
+          <section aria-labelledby="import-preview" className="flex flex-col gap-4">
+            {(byCategory.length > 0 || places.length > 0) && (
+              <div className="grid items-start gap-4 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
+                {byCategory.length > 0 && (
+                  <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle p-4 sm:p-5">
+                    <p className="text-sm font-semibold text-text-primary">
+                      Where the money went ·{' '}
+                      <span className="numeric font-normal text-text-secondary">
+                        {plain(spentTotal)}
+                      </span>
+                    </p>
+                    <ul className="flex flex-col gap-2">
+                      {byCategory.slice(0, 6).map(([name, minor]) => {
+                        const pct = spentTotal > 0n ? Number((minor * 1000n) / spentTotal) / 10 : 0;
+                        return (
+                          <li key={name} className="flex flex-col gap-1">
+                            <div className="flex items-baseline justify-between gap-2 text-xs">
+                              <span className="text-text-primary">{name}</span>
+                              <span className="numeric text-text-secondary">
+                                {plain(minor)} · {pct.toFixed(0)}%
+                              </span>
+                            </div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-surface-inset">
+                              <div
+                                className="h-full rounded-full bg-finance"
+                                style={{ width: `${Math.max(2, pct)}%` }}
+                              />
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
 
-          {places.length > 0 && (
-            <section
-              aria-labelledby="import-places"
-              className="flex flex-col gap-3 rounded-xl border border-border-subtle bg-surface-overlay p-4"
-            >
-              <div>
-                <h3 id="import-places" className="text-sm font-semibold text-text-primary">
-                  Sort by place
-                </h3>
-                <p className="mt-0.5 text-xs text-pretty text-text-secondary">
-                  {sortedPayments} of {spending.length} payments have a category
-                  {unsortedPlaces > 0
-                    ? ` · ${unsortedPlaces} place${unsortedPlaces === 1 ? '' : 's'} to sort`
-                    : ''}
-                  . One choice files every payment to that place, and is remembered for your next
-                  statement.
-                </p>
-              </div>
-              <ul className="flex flex-col divide-y divide-border-subtle/70">
-                {(allPlaces ? listed : listed.slice(0, 8)).map((place) => (
-                  <li key={place.key} className="flex items-center gap-3 py-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm text-text-primary">{place.name}</p>
-                      <p className="numeric text-xs text-text-muted">
-                        {place.count} payment{place.count === 1 ? '' : 's'} ·{' '}
-                        {plain(place.spentMinor)}
-                        {place.source === 'remembered' && ' · remembered'}
+                {places.length > 0 && (
+                  <section
+                    aria-labelledby="import-places"
+                    className="flex flex-col gap-3 rounded-2xl border border-border-subtle p-4 sm:p-5"
+                  >
+                    <div>
+                      <h3 id="import-places" className="text-sm font-semibold text-text-primary">
+                        Sort by place
+                      </h3>
+                      <p className="mt-0.5 text-xs text-pretty text-text-secondary">
+                        {sortedPayments} of {spending.length} payments have a category
+                        {unsortedPlaces > 0
+                          ? ` · ${unsortedPlaces} place${unsortedPlaces === 1 ? '' : 's'} to sort`
+                          : ''}
+                        . One choice files every payment to that place, and is remembered for your
+                        next statement.
                       </p>
                     </div>
-                    <select
-                      aria-label={`Category for every payment to ${place.name}`}
-                      value={place.category ?? ''}
-                      onChange={(e) => choose(place.key, e.target.value || null)}
-                      className={cn(
-                        'h-8 max-w-40 shrink-0 rounded-full border px-3 text-xs',
-                        place.category === null
-                          ? 'border-warning/50 bg-warning-soft/30 text-text-primary'
-                          : 'border-border-subtle bg-surface-raised text-text-secondary',
-                      )}
-                    >
-                      <option value="">Not sorted</option>
-                      {categoryOptions.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
+                    <ul className="flex flex-col divide-y divide-border-subtle/70">
+                      {(allPlaces ? listed : listed.slice(0, 8)).map((place) => (
+                        <li key={place.key} className="flex items-center gap-3 py-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm text-text-primary">{place.name}</p>
+                            <p className="numeric text-xs text-text-muted">
+                              {place.count} payment{place.count === 1 ? '' : 's'} ·{' '}
+                              {plain(place.spentMinor)}
+                              {place.source === 'remembered' && ' · remembered'}
+                            </p>
+                          </div>
+                          <select
+                            aria-label={`Category for every payment to ${place.name}`}
+                            value={place.category ?? ''}
+                            onChange={(e) => choose(place.key, e.target.value || null)}
+                            className={cn(
+                              'h-8 max-w-40 shrink-0 rounded-full border px-3 text-xs',
+                              place.category === null
+                                ? 'border-warning/50 bg-warning-soft/30 text-text-primary'
+                                : 'border-border-subtle bg-surface-raised text-text-secondary',
+                            )}
+                          >
+                            <option value="">Not sorted</option>
+                            {categoryOptions.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </li>
                       ))}
-                    </select>
-                  </li>
-                ))}
-              </ul>
-              {places.length > 8 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="self-start"
-                  onClick={() => setAllPlaces((v) => !v)}
-                >
-                  {allPlaces ? 'Show fewer' : `Show all ${places.length} places`}
-                </Button>
-              )}
-            </section>
-          )}
-
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 id="import-preview" className="text-sm font-semibold text-text-primary">
-              {selected.size} of {valid.length} ticked ·{' '}
-              <span className="numeric">{money(selectedTotal)}</span> net
-            </h3>
-            <p className="text-xs text-text-muted">
-              Rows that look already recorded start unticked. Nothing is saved until you import.
-            </p>
-          </div>
-
-          <ul className="max-h-120 divide-y divide-border-subtle overflow-y-auto rounded-xl border border-border-subtle">
-            {valid.map((row, i) => {
-              const status = statuses[i] ?? 'new';
-              const imported = status === 'already-imported';
-              return (
-                <li key={row.line} className="flex items-center gap-3 px-3 py-2.5">
-                  <input
-                    type="checkbox"
-                    aria-label={`Import ${row.description} on ${row.occurredOn}`}
-                    checked={selected.has(i)}
-                    disabled={imported}
-                    onChange={(e) => {
-                      const next = new Set(selected);
-                      if (e.target.checked) next.add(i);
-                      else next.delete(i);
-                      setSelected(next);
-                    }}
-                    className="size-4 shrink-0 accent-[var(--accent)]"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p
-                      className={cn(
-                        'truncate text-sm',
-                        imported ? 'text-text-muted' : 'text-text-primary',
-                      )}
-                      title={row.description}
-                    >
-                      {row.name}
-                    </p>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
-                      <span className="numeric">{row.occurredOn}</span>
-                      <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>
-                      {row.amountMinor! < 0n && !imported && (
-                        <select
-                          aria-label={`Category for ${row.name}`}
-                          value={row.category ?? ''}
-                          onChange={(e) => choose(row.key, e.target.value || null)}
-                          className="h-6 max-w-36 rounded-full border border-border-subtle bg-surface-overlay px-2 text-xs text-text-secondary"
-                        >
-                          <option value="">Not sorted</option>
-                          {categoryOptions.map((c) => (
-                            <option key={c} value={c}>
-                              {c}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      {row.amountMinor! < 0n && !imported && (placeCount.get(row.key) ?? 0) > 1 && (
-                        <span>with {(placeCount.get(row.key) ?? 0) - 1} more</span>
-                      )}
-                    </p>
-                  </div>
-                  <span
-                    className={cn(
-                      'numeric shrink-0 text-right text-sm',
-                      row.amountMinor! < 0n ? 'text-negative' : 'text-positive',
+                    </ul>
+                    {places.length > 8 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="self-start"
+                        onClick={() => setAllPlaces((v) => !v)}
+                      >
+                        {allPlaces ? 'Show fewer' : `Show all ${places.length} places`}
+                      </Button>
                     )}
-                  >
-                    {money(row.amountMinor!)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+                  </section>
+                )}
+              </div>
+            )}
 
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" onClick={save} loading={pending} disabled={selected.size === 0}>
-              Import {selected.size} transaction{selected.size === 1 ? '' : 's'}
-            </Button>
-            <Button type="button" variant="ghost" onClick={resetCheck}>
-              Back to columns
-            </Button>
-          </div>
-        </section>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3
+                id="import-preview"
+                className="text-base font-semibold tracking-tight text-text-primary"
+              >
+                {selected.size} of {valid.length} ticked ·{' '}
+                <span className="numeric">{money(selectedTotal)}</span> net
+              </h3>
+              <p className="text-xs text-text-muted">
+                Rows that look already recorded start unticked. Nothing is saved until you import.
+              </p>
+            </div>
+
+            <ul className="max-h-120 divide-y divide-border-subtle/70 overflow-y-auto rounded-2xl border border-border-subtle">
+              {valid.map((row, i) => {
+                const status = statuses[i] ?? 'new';
+                const imported = status === 'already-imported';
+                return (
+                  <li
+                    key={row.line}
+                    className="flex items-center gap-3 px-3 py-3 transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/40 sm:px-4"
+                  >
+                    <input
+                      type="checkbox"
+                      aria-label={`Import ${row.description} on ${row.occurredOn}`}
+                      checked={selected.has(i)}
+                      disabled={imported}
+                      onChange={(e) => {
+                        const next = new Set(selected);
+                        if (e.target.checked) next.add(i);
+                        else next.delete(i);
+                        setSelected(next);
+                      }}
+                      className="size-4 shrink-0 accent-[var(--accent)]"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={cn(
+                          'truncate text-sm',
+                          imported ? 'text-text-muted' : 'text-text-primary',
+                        )}
+                        title={row.description}
+                      >
+                        {row.name}
+                      </p>
+                      <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
+                        <span className="numeric">{row.occurredOn}</span>
+                        <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>
+                        {row.amountMinor! < 0n && !imported && (
+                          <select
+                            aria-label={`Category for ${row.name}`}
+                            value={row.category ?? ''}
+                            onChange={(e) => choose(row.key, e.target.value || null)}
+                            className="h-6 max-w-36 rounded-full border border-border-subtle bg-surface-overlay px-2 text-xs text-text-secondary"
+                          >
+                            <option value="">Not sorted</option>
+                            {categoryOptions.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        {row.amountMinor! < 0n &&
+                          !imported &&
+                          (placeCount.get(row.key) ?? 0) > 1 && (
+                            <span>with {(placeCount.get(row.key) ?? 0) - 1} more</span>
+                          )}
+                      </p>
+                    </div>
+                    <span
+                      className={cn(
+                        'numeric shrink-0 text-right text-sm',
+                        row.amountMinor! < 0n ? 'text-negative' : 'text-positive',
+                      )}
+                    >
+                      {money(row.amountMinor!)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" onClick={save} loading={pending} disabled={selected.size === 0}>
+                Import {selected.size} transaction{selected.size === 1 ? '' : 's'}
+              </Button>
+              <Button type="button" variant="ghost" onClick={resetCheck}>
+                Back to columns
+              </Button>
+            </div>
+          </section>
+        </Step>
       )}
     </div>
   );

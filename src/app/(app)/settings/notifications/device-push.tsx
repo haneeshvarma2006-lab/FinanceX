@@ -178,9 +178,9 @@ export function DevicePush({
   }
 
   return (
-    <div className="flex flex-col divide-y divide-border-subtle">
+    <div className="flex flex-col divide-y divide-border-subtle/70 border-t border-border-subtle/70">
       {/* ------------------------------------------------------- install */}
-      <section aria-labelledby="device-install" className="flex flex-col gap-3 px-5 py-4">
+      <section aria-labelledby="device-install" className="flex flex-col gap-3 px-5 py-4 sm:px-6">
         <div className="flex items-start gap-3">
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay text-text-secondary">
             <Smartphone aria-hidden className="size-4" />
@@ -210,7 +210,7 @@ export function DevicePush({
           <Button
             type="button"
             variant="secondary"
-            className="self-start"
+            className="self-start sm:ml-12"
             onClick={() => void promptInstall()}
           >
             <Download aria-hidden className="size-4" />
@@ -220,7 +220,7 @@ export function DevicePush({
       </section>
 
       {/* ------------------------------------------------------- push */}
-      <section aria-labelledby="device-push" className="flex flex-col gap-3 px-5 py-4">
+      <section aria-labelledby="device-push" className="flex flex-col gap-3 px-5 py-4 sm:px-6">
         <div className="flex items-start gap-3">
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay text-text-secondary">
             <BellRing aria-hidden className="size-4" />
@@ -247,12 +247,12 @@ export function DevicePush({
           </div>
         </div>
         {message && (
-          <p role="alert" className="text-xs text-negative">
+          <p role="alert" className="text-xs text-negative sm:ml-12">
             {message}
           </p>
         )}
         {(status === 'off' || status === 'on') && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 sm:ml-12">
             {status === 'off' ? (
               <Button type="button" onClick={() => void turnOn()} loading={busy}>
                 Turn on

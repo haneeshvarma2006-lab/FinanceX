@@ -205,7 +205,7 @@ export function AddExecutionForm({ tradeId }: { tradeId: string }) {
       <input type="hidden" name="tradeId" value={tradeId} />
       <Status state={state} />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
         <SelectField label="Side" name="side" defaultValue="buy">
           <option value="buy">Buy</option>
           <option value="sell">Sell</option>
@@ -232,14 +232,16 @@ export function AddExecutionForm({ tradeId }: { tradeId: string }) {
           inputMode="decimal"
           error={state.fieldErrors?.fee}
         />
-        <Field
-          label="Executed at"
-          name="executedAt"
-          type="datetime-local"
-          defaultValue={nowLocal()}
-          required
-          error={state.fieldErrors?.executedAt}
-        />
+        <div className="col-span-2 sm:col-span-4 lg:col-span-2 2xl:col-span-4">
+          <Field
+            label="Executed at"
+            name="executedAt"
+            type="datetime-local"
+            defaultValue={nowLocal()}
+            required
+            error={state.fieldErrors?.executedAt}
+          />
+        </div>
       </div>
 
       <div>
@@ -272,7 +274,7 @@ export function AddSetupForm() {
         maxLength={8000}
         placeholder="When it qualifies, where the stop goes, when you take profit."
       />
-      <Button type="submit" variant="secondary" loading={pending} className="self-start">
+      <Button type="submit" loading={pending} className="self-start">
         Add setup
       </Button>
     </form>
@@ -295,7 +297,9 @@ export function AddNoteForm({ tradeId }: { tradeId: string }) {
       <Status state={state} />
 
       <fieldset>
-        <legend className="mb-2 text-xs font-medium text-text-secondary">How did you feel?</legend>
+        <legend className="mb-2.5 text-xs font-medium text-text-secondary">
+          How did you feel?
+        </legend>
         <div className="flex flex-wrap gap-1.5">
           {EMOTIONS.map((e) => {
             const selected = emotion === e;
@@ -307,12 +311,13 @@ export function AddNoteForm({ tradeId }: { tradeId: string }) {
                 aria-pressed={selected}
                 onClick={() => setEmotion(selected ? '' : e)}
                 className={cn(
-                  'rounded-full border px-3 py-1 text-xs transition-colors duration-[var(--duration-fast)]',
+                  'inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium',
+                  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   selected
                     ? costly
                       ? 'border-negative/50 bg-negative-soft text-negative'
                       : 'border-positive/50 bg-positive-soft text-positive'
-                    : 'border-border-subtle text-text-secondary hover:border-border-strong hover:text-text-primary',
+                    : 'border-border-subtle bg-surface-inset/60 text-text-secondary hover:border-border-strong hover:text-text-primary',
                 )}
               >
                 {EMOTION_LABELS[e]}
