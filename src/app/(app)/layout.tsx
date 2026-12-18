@@ -105,7 +105,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <p className="mt-1.5 truncate text-sm font-medium text-text-primary">
               {user.displayName}
             </p>
-            <p className="truncate text-xs text-text-muted">{user.email}</p>
           </div>
         </div>
       </div>
