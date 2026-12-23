@@ -1,36 +1,25 @@
 import { relations, sql } from 'drizzle-orm';
-import {
-  boolean,
-  date,
-  index,
-  inet,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { boolean, date, json, timestamp } from '@/lib/db/columns';
 import { newId } from '@/lib/db/id';
 
-export const users = pgTable(
+export const users = sqliteTable(
   'users',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
 
     /**
      * Stored lower-cased and compared case-insensitively via the unique index
      * below, so Alice@example.com and alice@example.com cannot both register.
      */
-    email: varchar({ length: 320 }).notNull(),
+    email: text({ length: 320 }).notNull(),
     passwordHash: text().notNull(),
 
-    displayName: varchar({ length: 120 }).notNull(),
+    displayName: text({ length: 120 }).notNull(),
     avatarUrl: text(),
 
     /** Null until proven. Unverified accounts cannot receive non-essential mail. */
-    emailVerifiedAt: timestamp({ withTimezone: true }),
+    emailVerifiedAt: timestamp(),
 
     /**
      * Date of birth, collected for the age gate only.
@@ -41,22 +30,22 @@ export const users = pgTable(
      */
     dateOfBirth: date(),
     /** Denormalised at sign-up so a gate check never needs date arithmetic. */
-    ageVerifiedAt: timestamp({ withTimezone: true }),
+    ageVerifiedAt: timestamp(),
 
-    onboardingCompletedAt: timestamp({ withTimezone: true }),
+    onboardingCompletedAt: timestamp(),
 
     /**
      * Set when the user asks for deletion. The row is retained for the grace
      * period so an accidental or malicious deletion can be undone, then purged.
      */
-    deletionRequestedAt: timestamp({ withTimezone: true }),
-    timezone: varchar({ length: 64 }).notNull().default('Asia/Kolkata'),
-    locale: varchar({ length: 16 }).notNull().default('en-IN'),
-    baseCurrency: varchar({ length: 3 }).notNull().default('INR'),
+    deletionRequestedAt: timestamp(),
+    timezone: text({ length: 64 }).notNull().default('Asia/Kolkata'),
+    locale: text({ length: 16 }).notNull().default('en-IN'),
+    baseCurrency: text({ length: 3 }).notNull().default('INR'),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    deletedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
+    deletedAt: timestamp(),
   },
   (t) => [uniqueIndex('users_email_lower_key').on(sql`lower(${t.email})`)],
 );
@@ -69,23 +58,23 @@ export const users = pgTable(
  * *verified* email so an unverified address cannot be used to claim someone
  * else's account.
  */
-export const oauthAccounts = pgTable(
+export const oauthAccounts = sqliteTable(
   'oauth_accounts',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    provider: varchar({ length: 32 }).notNull(),
+    provider: text({ length: 32 }).notNull(),
     /** The provider's stable subject claim — never the email, which can change. */
-    subject: varchar({ length: 255 }).notNull(),
+    subject: text({ length: 255 }).notNull(),
 
     /** Email as the provider asserted it, for audit. Not used for lookup. */
-    providerEmail: varchar({ length: 320 }),
+    providerEmail: text({ length: 320 }),
 
-    linkedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    lastUsedAt: timestamp({ withTimezone: true }),
+    linkedAt: timestamp().notNull().defaultNow(),
+    lastUsedAt: timestamp(),
   },
   (t) => [
     uniqueIndex('oauth_accounts_provider_subject_key').on(t.provider, t.subject),
@@ -100,22 +89,22 @@ export const oauthAccounts = pgTable(
  * redirect out and the callback back. Rows are single-use and expire in
  * minutes, so a replayed callback finds nothing to consume.
  */
-export const oauthStates = pgTable(
+export const oauthStates = sqliteTable(
   'oauth_states',
   {
     /** The state value itself, hashed — it travels through the user agent. */
-    stateHash: varchar({ length: 64 }).primaryKey(),
-    codeVerifier: varchar({ length: 128 }).notNull(),
-    nonce: varchar({ length: 64 }).notNull(),
+    stateHash: text({ length: 64 }).primaryKey(),
+    codeVerifier: text({ length: 128 }).notNull(),
+    nonce: text({ length: 64 }).notNull(),
 
     /** Where to land afterwards. Validated as a same-origin path before use. */
-    redirectTo: varchar({ length: 512 }),
+    redirectTo: text({ length: 512 }),
 
     /** Set when the account being linked is already signed in. */
-    linkToUserId: varchar({ length: 36 }).references(() => users.id, { onDelete: 'cascade' }),
+    linkToUserId: text({ length: 36 }).references(() => users.id, { onDelete: 'cascade' }),
 
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp().notNull(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [index('oauth_states_expires_at_idx').on(t.expiresAt)],
 );
@@ -129,21 +118,21 @@ export const oauthStates = pgTable(
  * unguessable random id held in an httpOnly cookie — never in the query string,
  * where the email or subject could simply be edited.
  */
-export const pendingRegistrations = pgTable(
+export const pendingRegistrations = sqliteTable(
   'pending_registrations',
   {
     /** Random; the raw value is the cookie, only its hash is stored. */
-    tokenHash: varchar({ length: 64 }).primaryKey(),
+    tokenHash: text({ length: 64 }).primaryKey(),
 
-    provider: varchar({ length: 32 }).notNull(),
-    subject: varchar({ length: 255 }).notNull(),
-    email: varchar({ length: 320 }).notNull(),
-    displayName: varchar({ length: 120 }),
+    provider: text({ length: 32 }).notNull(),
+    subject: text({ length: 255 }).notNull(),
+    email: text({ length: 320 }).notNull(),
+    displayName: text({ length: 120 }),
     avatarUrl: text(),
 
-    redirectTo: varchar({ length: 512 }),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    redirectTo: text({ length: 512 }),
+    expiresAt: timestamp().notNull(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [index('pending_registrations_expires_at_idx').on(t.expiresAt)],
 );
@@ -154,31 +143,31 @@ export const pendingRegistrations = pgTable(
  * Versioned because consent to v1 of a privacy notice is not consent to v2;
  * without the version a later change silently inherits an old agreement.
  */
-export const consents = pgTable(
+export const consents = sqliteTable(
   'consents',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    kind: varchar({ length: 48 }).notNull(),
-    documentVersion: varchar({ length: 32 }).notNull(),
+    kind: text({ length: 48 }).notNull(),
+    documentVersion: text({ length: 32 }).notNull(),
 
-    grantedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    revokedAt: timestamp({ withTimezone: true }),
+    grantedAt: timestamp().notNull().defaultNow(),
+    revokedAt: timestamp(),
 
-    ip: inet(),
-    userAgent: varchar({ length: 512 }),
+    ip: text({ length: 45 }),
+    userAgent: text({ length: 512 }),
   },
   (t) => [index('consents_user_id_kind_idx').on(t.userId, t.kind)],
 );
 
-export const sessions = pgTable(
+export const sessions = sqliteTable(
   'sessions',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
@@ -186,15 +175,15 @@ export const sessions = pgTable(
      * Only the SHA-256 of the session token is stored. A database disclosure
      * therefore does not hand the attacker usable sessions.
      */
-    tokenHash: varchar({ length: 64 }).notNull(),
+    tokenHash: text({ length: 64 }).notNull(),
 
     /** Hard ceiling on session age, regardless of activity. */
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    expiresAt: timestamp().notNull(),
     /** Rolls forward on use; a session idle past this is dead. */
-    idleExpiresAt: timestamp({ withTimezone: true }).notNull(),
+    idleExpiresAt: timestamp().notNull(),
 
-    ip: inet(),
-    userAgent: varchar({ length: 512 }),
+    ip: text({ length: 45 }),
+    userAgent: text({ length: 512 }),
 
     /**
      * Which client holds this session: 'web' | 'mobile' | 'api'.
@@ -204,9 +193,9 @@ export const sessions = pgTable(
      * is not privileged — but a user cannot make a sensible revocation
      * decision about rows that all look identical.
      */
-    client: varchar({ length: 16 }).notNull().default('web'),
+    client: text({ length: 16 }).notNull().default('web'),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('sessions_token_hash_key').on(t.tokenHash),
@@ -219,23 +208,23 @@ export const sessions = pgTable(
  * Append-only. Nothing in the application updates or deletes a row here; that
  * is the point of an audit trail.
  */
-export const auditLog = pgTable(
+export const auditLog = sqliteTable(
   'audit_log',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
 
     /** Nullable: a failed sign-in for an unknown address has no user. */
-    userId: varchar({ length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    userId: text({ length: 36 }).references(() => users.id, { onDelete: 'set null' }),
 
-    action: varchar({ length: 64 }).notNull(),
-    entityType: varchar({ length: 64 }),
-    entityId: varchar({ length: 36 }),
+    action: text({ length: 64 }).notNull(),
+    entityType: text({ length: 64 }),
+    entityId: text({ length: 36 }),
 
-    metadata: jsonb().$type<Record<string, unknown>>(),
-    ip: inet(),
-    userAgent: varchar({ length: 512 }),
+    metadata: json().$type<Record<string, unknown>>(),
+    ip: text({ length: 45 }),
+    userAgent: text({ length: 512 }),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('audit_log_user_id_created_at_idx').on(t.userId, t.createdAt),
@@ -246,17 +235,17 @@ export const auditLog = pgTable(
 /**
  * Fixed-window counters for sign-in and sign-up throttling.
  *
- * Deliberately in Postgres rather than in memory: an in-process counter resets
+ * Deliberately in the database rather than in memory: an in-process counter resets
  * on every deploy and is useless across more than one instance, which makes it
  * a rate limiter in name only.
  */
-export const rateLimits = pgTable(
+export const rateLimits = sqliteTable(
   'rate_limits',
   {
     /** e.g. "signin:ip:203.0.113.4" or "signin:account:alice@example.com" */
-    key: varchar({ length: 200 }).primaryKey(),
+    key: text({ length: 200 }).primaryKey(),
     count: integer().notNull().default(0),
-    windowStartedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    windowStartedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [index('rate_limits_window_started_at_idx').on(t.windowStartedAt)],
 );
@@ -268,19 +257,19 @@ export const rateLimits = pgTable(
  * category does not need a schema migration, and so an unsubscribe can target
  * exactly one category without touching the others.
  */
-export const emailPreferences = pgTable(
+export const emailPreferences = sqliteTable(
   'email_preferences',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
     /** See EMAIL_CATEGORIES in modules/email/categories.ts */
-    category: varchar({ length: 32 }).notNull(),
+    category: text({ length: 32 }).notNull(),
     subscribed: boolean().notNull().default(true),
 
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [uniqueIndex('email_preferences_user_category_key').on(t.userId, t.category)],
 );
@@ -292,12 +281,12 @@ export const emailPreferences = pgTable(
  * spam complaint must keep suppressing that address even if the account is
  * deleted and someone later signs up with it again.
  */
-export const emailSuppressions = pgTable(
+export const emailSuppressions = sqliteTable(
   'email_suppressions',
   {
-    email: varchar({ length: 320 }).primaryKey(),
-    reason: varchar({ length: 32 }).notNull(),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    email: text({ length: 320 }).primaryKey(),
+    reason: text({ length: 32 }).notNull(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [index('email_suppressions_created_at_idx').on(t.createdAt)],
 );
@@ -308,23 +297,23 @@ export const emailSuppressions = pgTable(
  * Only the hash is stored, and `usedAt` gives replay protection: a token that
  * has been redeemed once is refused on every later presentation.
  */
-export const emailTokens = pgTable(
+export const emailTokens = sqliteTable(
   'email_tokens',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    kind: varchar({ length: 32 }).notNull(),
-    tokenHash: varchar({ length: 64 }).notNull(),
+    kind: text({ length: 32 }).notNull(),
+    tokenHash: text({ length: 64 }).notNull(),
 
     /** For unsubscribe tokens: which category this token turns off. */
-    category: varchar({ length: 32 }),
+    category: text({ length: 32 }),
 
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
-    usedAt: timestamp({ withTimezone: true }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp().notNull(),
+    usedAt: timestamp(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('email_tokens_token_hash_key').on(t.tokenHash),
@@ -336,19 +325,19 @@ export const emailTokens = pgTable(
  * Delivery record. Subject and category only — never the rendered body, which
  * would put personal and financial content into a second store for no benefit.
  */
-export const emailLog = pgTable(
+export const emailLog = sqliteTable(
   'email_log',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 }).references(() => users.id, { onDelete: 'set null' }),
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 }).references(() => users.id, { onDelete: 'set null' }),
 
-    category: varchar({ length: 32 }).notNull(),
-    subject: varchar({ length: 256 }).notNull(),
-    status: varchar({ length: 24 }).notNull(),
+    category: text({ length: 32 }).notNull(),
+    subject: text({ length: 256 }).notNull(),
+    status: text({ length: 24 }).notNull(),
     /** Why a send was skipped: unsubscribed, suppressed, unverified. */
-    skipReason: varchar({ length: 32 }),
+    skipReason: text({ length: 32 }),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [index('email_log_user_id_created_at_idx').on(t.userId, t.createdAt)],
 );

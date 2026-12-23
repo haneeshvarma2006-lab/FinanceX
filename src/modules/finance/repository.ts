@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
+import { containsText, exact, inList, toBigInt } from '@/lib/db/columns';
 import { newId } from '@/lib/db/id';
 import {
   accounts,
@@ -97,17 +98,17 @@ export async function accountBalances(userId: string): Promise<Map<string, bigin
   const rows = await db
     .select({
       accountId: accounts.id,
-      balance: sql<string>`(
+      balance: sql<number>`(
         ${accounts.openingBalanceMinor}
         + coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.id} is not null), 0)
-      )::text`,
+      )`,
     })
     .from(accounts)
     .leftJoin(transactions, eq(transactions.accountId, accounts.id))
     .where(eq(accounts.userId, userId))
     .groupBy(accounts.id, accounts.openingBalanceMinor);
 
-  return new Map(rows.map((r) => [r.accountId, BigInt(r.balance)]));
+  return new Map(rows.map((r) => [r.accountId, toBigInt(r.balance)]));
 }
 
 /* ---------------------------------------------------------- categories --- */
@@ -205,7 +206,7 @@ export async function countTransactions(
   if (filter.to) conditions.push(lte(transactions.occurredOn, filter.to));
 
   const [row] = await db
-    .select({ count: sql<string>`count(*)::text` })
+    .select({ count: sql<number>`count(*)` })
     .from(transactions)
     .where(and(...conditions));
 
@@ -260,7 +261,7 @@ export async function insertTransaction(
 }
 
 /**
- * Insert a matched pair inside one transaction.
+ * Insert a matched pair in one batch, which D1 runs as one transaction.
  *
  * Both legs commit or neither does. A half-written transfer would leave the
  * ledger permanently unbalanced, which no later repair could detect reliably.
@@ -270,21 +271,16 @@ export async function insertTransferPair(
   from: NewTransaction,
   to: NewTransaction,
 ): Promise<{ from: Transaction; to: Transaction }> {
-  const groupId = newId();
-
-  return db.transaction(async (tx) => {
-    const [a] = await tx
+  const transferGroupId = newId();
+  const leg = (input: NewTransaction) =>
+    db
       .insert(transactions)
-      .values({ userId, ...from, transferGroupId: groupId, kind: 'transfer' })
-      .returning();
-    const [b] = await tx
-      .insert(transactions)
-      .values({ userId, ...to, transferGroupId: groupId, kind: 'transfer' })
+      .values({ userId, ...input, transferGroupId, kind: 'transfer' })
       .returning();
 
-    if (!a || !b) throw new Error('Transfer insert returned no rows');
-    return { from: a, to: b };
-  });
+  const [[a], [b]] = await db.batch([leg(from), leg(to)]);
+  if (!a || !b) throw new Error('Transfer insert returned no rows');
+  return { from: a, to: b };
 }
 
 export async function updateTransaction(
@@ -336,8 +332,8 @@ export async function periodTotals(
 ): Promise<{ incomeMinor: bigint; expenseMinor: bigint }> {
   const [row] = await db
     .select({
-      income: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)::text`,
-      expense: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)::text`,
+      income: sql<number>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)`,
+      expense: sql<number>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)`,
     })
     .from(transactions)
     .where(
@@ -350,9 +346,9 @@ export async function periodTotals(
     );
 
   return {
-    incomeMinor: BigInt(row?.income ?? '0'),
+    incomeMinor: toBigInt(row?.income ?? 0),
     // Expenses are stored negative; report them as a positive magnitude.
-    expenseMinor: -BigInt(row?.expense ?? '0'),
+    expenseMinor: -toBigInt(row?.expense ?? 0),
   };
 }
 
@@ -364,7 +360,7 @@ export async function spendByCategory(
   const rows = await db
     .select({
       categoryId: transactions.categoryId,
-      spent: sql<string>`(-sum(${transactions.amountMinor}))::text`,
+      spent: sql<number>`(-sum(${transactions.amountMinor}))`,
     })
     .from(transactions)
     .where(
@@ -377,7 +373,7 @@ export async function spendByCategory(
     )
     .groupBy(transactions.categoryId);
 
-  return rows.map((r) => ({ categoryId: r.categoryId, spentMinor: BigInt(r.spent) }));
+  return rows.map((r) => ({ categoryId: r.categoryId, spentMinor: toBigInt(r.spent) }));
 }
 
 /* -------------------------------------------------------------- ledger --- */
@@ -395,13 +391,11 @@ function ledgerWhere(userId: string, f: LedgerFilter) {
   if (f.direction === 'out') conditions.push(eq(transactions.kind, 'expense'));
   if (f.direction === 'in') conditions.push(eq(transactions.kind, 'income'));
   if (f.search) {
-    // The words are data, not a pattern: % and _ match only themselves.
-    const pattern = `%${f.search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
     conditions.push(
       or(
-        ilike(transactions.description, pattern),
-        ilike(transactions.merchant, pattern),
-        ilike(transactions.notes, pattern),
+        containsText(transactions.description, f.search),
+        containsText(transactions.merchant, f.search),
+        containsText(transactions.notes, f.search),
       )!,
     );
   }
@@ -432,9 +426,9 @@ export async function ledgerTotals(
   const rows = await db
     .select({
       currency: transactions.currency,
-      count: sql<number>`count(*)::int`,
-      out: sql<string>`coalesce(-sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)::text`,
-      in: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)::text`,
+      count: sql<number>`count(*)`,
+      out: sql<number>`coalesce(-sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)`,
+      in: sql<number>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)`,
     })
     .from(transactions)
     .where(ledgerWhere(userId, filter))
@@ -443,8 +437,8 @@ export async function ledgerTotals(
     count: rows.reduce((n, r) => n + r.count, 0),
     totals: rows.map((r) => ({
       currency: r.currency,
-      outMinor: BigInt(r.out),
-      inMinor: BigInt(r.in),
+      outMinor: toBigInt(r.out),
+      inMinor: toBigInt(r.in),
     })),
   };
 }
@@ -492,14 +486,14 @@ export async function monthlySpending(
   to: string,
   currency: string,
 ): Promise<{ month: string; spentMinor: bigint }[]> {
-  const month = sql<string>`to_char(${transactions.occurredOn}, 'YYYY-MM')`;
+  const month = sql<string>`substr(${transactions.occurredOn}, 1, 7)`;
   const rows = await db
-    .select({ month, spent: sql<string>`(-sum(${transactions.amountMinor}))::text` })
+    .select({ month, spent: sql<number>`(-sum(${transactions.amountMinor}))` })
     .from(transactions)
     .where(spendingIn(userId, from, to, currency))
     .groupBy(month)
     .orderBy(month);
-  return rows.map((r) => ({ month: r.month, spentMinor: BigInt(r.spent) }));
+  return rows.map((r) => ({ month: r.month, spentMinor: toBigInt(r.spent) }));
 }
 
 /* ------------------------------------------------------------- sorting --- */
@@ -516,7 +510,7 @@ export async function categorisedPayees(
     .select({
       description: transactions.description,
       categoryId: transactions.categoryId,
-      count: sql<number>`count(*)::int`,
+      count: sql<number>`count(*)`,
     })
     .from(transactions)
     .where(
@@ -557,7 +551,7 @@ export async function uncategorisedExpenses(
 
 /**
  * File several of the person's own uncategorised payments under one
- * category, in one database transaction, each change in the revision log.
+ * category, all in one batch, each change in the revision log.
  */
 export async function categoriseTransactions(
   userId: string,
@@ -565,36 +559,30 @@ export async function categoriseTransactions(
   categoryId: string,
 ): Promise<number> {
   if (ids.length === 0) return 0;
-  return db.transaction(async (tx) => {
-    let changed = 0;
-    for (let i = 0; i < ids.length; i += 500) {
-      const written = await tx
-        .update(transactions)
-        .set({ categoryId, updatedAt: new Date() })
-        .where(
-          and(
-            eq(transactions.userId, userId),
-            inArray(transactions.id, ids.slice(i, i + 500)),
-            isNull(transactions.categoryId),
-          ),
-        )
-        .returning({ id: transactions.id });
-      if (written.length > 0) {
-        await tx.insert(recordRevisions).values(
-          written.map((w) => ({
-            userId,
-            entityType: 'transaction',
-            entityId: w.id,
-            action: 'categorised',
-            before: { categoryId: null },
-            after: { categoryId },
-          })),
-        );
-      }
-      changed += written.length;
-    }
-    return changed;
-  });
+  const revisions = JSON.stringify(ids.map((id) => ({ id, revisionId: newId() })));
+  const now = new Date();
+  const chosen = and(
+    eq(transactions.userId, userId),
+    inList(transactions.id, ids),
+    isNull(transactions.categoryId),
+  );
+  // The log first: once filed, a payment no longer matches "uncategorised".
+  const [, filed] = await db.batch([
+    db.insert(recordRevisions).select(
+      sql`select row.value ->> 'revisionId', ${userId}, 'transaction', ${transactions.id},
+          'categorised', json_object('categoryId', null), json_object('categoryId', ${categoryId}),
+          ${now.getTime()}
+        from json_each(${revisions}) row
+        join transactions on ${transactions.id} = row.value ->> 'id'
+        where ${chosen}`,
+    ),
+    db
+      .update(transactions)
+      .set({ categoryId, updatedAt: now })
+      .where(chosen)
+      .returning({ id: transactions.id }),
+  ]);
+  return filed.length;
 }
 
 /** This period's uncategorised spending, by description, for sorting by payee. */
@@ -607,15 +595,15 @@ export async function uncategorisedPayeesIn(
   const rows = await db
     .select({
       name: transactions.description,
-      spent: sql<string>`(-sum(${transactions.amountMinor}))::text`,
-      count: sql<number>`count(*)::int`,
+      spent: sql<number>`(-sum(${transactions.amountMinor}))`,
+      count: sql<number>`count(*)`,
     })
     .from(transactions)
     .where(and(spendingIn(userId, from, to, currency), isNull(transactions.categoryId)))
     .groupBy(transactions.description)
     .orderBy(sql`sum(${transactions.amountMinor}) asc`)
     .limit(300);
-  return rows.map((r) => ({ name: r.name, spentMinor: BigInt(r.spent), count: r.count }));
+  return rows.map((r) => ({ name: r.name, spentMinor: toBigInt(r.spent), count: r.count }));
 }
 
 /* ------------------------------------------------------------ insights --- */
@@ -642,8 +630,8 @@ export async function totalsIn(
 ): Promise<{ incomeMinor: bigint; expenseMinor: bigint }> {
   const [row] = await db
     .select({
-      income: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)::text`,
-      expense: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)::text`,
+      income: sql<number>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)`,
+      expense: sql<number>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)`,
     })
     .from(transactions)
     .where(
@@ -656,8 +644,8 @@ export async function totalsIn(
       ),
     );
   return {
-    incomeMinor: BigInt(row?.income ?? '0'),
-    expenseMinor: -BigInt(row?.expense ?? '0'),
+    incomeMinor: toBigInt(row?.income ?? 0),
+    expenseMinor: -toBigInt(row?.expense ?? 0),
   };
 }
 
@@ -671,15 +659,15 @@ export async function spendingByCategoryIn(
   const rows = await db
     .select({
       categoryId: transactions.categoryId,
-      spent: sql<string>`(-sum(${transactions.amountMinor}))::text`,
-      count: sql<number>`count(*)::int`,
+      spent: sql<number>`(-sum(${transactions.amountMinor}))`,
+      count: sql<number>`count(*)`,
     })
     .from(transactions)
     .where(spendingIn(userId, from, to, currency))
     .groupBy(transactions.categoryId);
   return rows.map((r) => ({
     categoryId: r.categoryId,
-    spentMinor: BigInt(r.spent),
+    spentMinor: toBigInt(r.spent),
     count: r.count,
   }));
 }
@@ -696,15 +684,15 @@ export async function topPayees(
   const rows = await db
     .select({
       name,
-      spent: sql<string>`(-sum(${transactions.amountMinor}))::text`,
-      count: sql<number>`count(*)::int`,
+      spent: sql<number>`(-sum(${transactions.amountMinor}))`,
+      count: sql<number>`count(*)`,
     })
     .from(transactions)
     .where(spendingIn(userId, from, to, currency))
     .groupBy(name)
     .orderBy(sql`sum(${transactions.amountMinor}) asc`)
     .limit(Math.min(limit, 20));
-  return rows.map((r) => ({ name: r.name, spentMinor: BigInt(r.spent), count: r.count }));
+  return rows.map((r) => ({ name: r.name, spentMinor: toBigInt(r.spent), count: r.count }));
 }
 
 /** The largest single payments of a period. */
@@ -940,7 +928,7 @@ export async function existingExternalIds(
       and(
         eq(transactions.userId, userId),
         eq(transactions.accountId, accountId),
-        inArray(transactions.externalId, [...externalIds]),
+        inList(transactions.externalId, externalIds),
       ),
     );
   return new Set(rows.map((r) => r.externalId!));
@@ -971,54 +959,61 @@ export async function manualEntriesBetween(
     );
 }
 
+/** Rows sent per statement: D1 takes at most 2 MB in one parameter. */
+const IMPORT_CHUNK = 1000;
+
 /**
- * Insert a statement's rows in one database transaction: all of them or
- * none. A row whose import id is already on the account is skipped by the
- * unique index rather than failing the batch, so two imports racing each
- * other still cannot duplicate a line.
+ * Insert a statement's rows in one batch: all of them or none. A row whose
+ * import id is already on the account is skipped by the unique index rather
+ * than failing the batch, so two imports racing each other still cannot
+ * duplicate a line. The rows travel as JSON because D1 allows 100 parameters
+ * in a statement, which is eight rows.
  */
 export async function insertImportedTransactions(
   userId: string,
   rows: readonly NewTransaction[],
 ): Promise<number> {
-  if (rows.length === 0) return 0;
-  return db.transaction(async (tx) => {
-    let inserted = 0;
-    for (let i = 0; i < rows.length; i += 500) {
-      const chunk = rows.slice(i, i + 500).map((row) => ({
-        userId,
-        ...row,
-        merchant: row.merchant ?? null,
-        notes: row.notes ?? null,
-        externalId: row.externalId ?? null,
-        transferGroupId: null,
-      }));
-      const written = await tx.insert(transactions).values(chunk).onConflictDoNothing().returning({
-        id: transactions.id,
-        occurredOn: transactions.occurredOn,
-        amountMinor: transactions.amountMinor,
-        description: transactions.description,
-      });
-      if (written.length > 0) {
-        await tx.insert(recordRevisions).values(
-          written.map((w) => ({
-            userId,
-            entityType: 'transaction',
-            entityId: w.id,
-            action: 'imported',
-            before: null,
-            after: {
-              occurredOn: w.occurredOn,
-              amountMinor: w.amountMinor.toString(),
-              description: w.description,
-            },
-          })),
-        );
-      }
-      inserted += written.length;
-    }
-    return inserted;
-  });
+  const now = Date.now();
+  const insertChunk = (chunk: string) =>
+    db
+      .insert(transactions)
+      .select(
+        sql`select value ->> 'id', ${userId}, value ->> 'accountId', value ->> 'categoryId',
+            value ->> 'occurredOn', value ->> 'amountMinor', value ->> 'currency', value ->> 'kind',
+            value ->> 'description', value ->> 'merchant', value ->> 'notes', null,
+            value ->> 'externalId', ${now}, ${now}
+          from json_each(${chunk}) where true`,
+      )
+      .onConflictDoNothing()
+      .returning({ id: transactions.id });
+  // Joined on the new ids, so a skipped row leaves no revision.
+  const logChunk = (chunk: string) =>
+    db.insert(recordRevisions).select(
+      sql`select row.value ->> 'revisionId', ${userId}, 'transaction', ${transactions.id}, 'imported',
+          null, json_object('occurredOn', ${transactions.occurredOn}, 'amountMinor',
+          cast(${transactions.amountMinor} as text), 'description', ${transactions.description}),
+          ${now}
+        from json_each(${chunk}) row
+        join transactions on ${transactions.id} = row.value ->> 'id'`,
+    );
+
+  const chunks: string[] = [];
+  for (let i = 0; i < rows.length; i += IMPORT_CHUNK) {
+    chunks.push(
+      JSON.stringify(
+        rows.slice(i, i + IMPORT_CHUNK).map((row) => ({
+          ...row,
+          amountMinor: exact(row.amountMinor),
+          id: newId(),
+          revisionId: newId(),
+        })),
+      ),
+    );
+  }
+  const [first, ...rest] = chunks.map(insertChunk);
+  if (!first) return 0;
+  const written = await db.batch([first, ...rest, ...chunks.map(logChunk)]);
+  return written.slice(0, chunks.length).flat().length;
 }
 
 /* ---------------------------------------------------------------- bills --- */
@@ -1107,7 +1102,7 @@ export async function billIdsForTransactions(
   const rows = await db
     .select({ id: bills.id, transactionId: bills.transactionId })
     .from(bills)
-    .where(and(eq(bills.userId, userId), inArray(bills.transactionId, [...transactionIds])))
+    .where(and(eq(bills.userId, userId), inList(bills.transactionId, transactionIds)))
     .orderBy(desc(bills.createdAt));
   const map = new Map<string, string>();
   for (const r of rows)

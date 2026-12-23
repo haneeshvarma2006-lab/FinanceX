@@ -12,24 +12,6 @@ const schema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 
     /**
-     * z.string().url() alone is too permissive here: it accepts "localhost:5432",
-     * reading "localhost" as the scheme. That would pass boot validation and then
-     * fail at connection time with a far less obvious error, so the scheme is
-     * checked explicitly.
-     */
-    DATABASE_URL: z.string().refine(
-      (value) => {
-        try {
-          const { protocol, hostname } = new URL(value);
-          return (protocol === 'postgres:' || protocol === 'postgresql:') && hostname !== '';
-        } catch {
-          return false;
-        }
-      },
-      { message: 'DATABASE_URL must be a postgres:// or postgresql:// connection string' },
-    ),
-
-    /**
      * Used to derive secondary keys. Must be at least 32 bytes of real entropy.
      * Generate with: openssl rand -base64 48
      */
@@ -83,20 +65,6 @@ const schema = z
 
     /** Required when EMAIL_TRANSPORT is "resend". A credential: never logged. */
     RESEND_API_KEY: z.string().min(1).optional(),
-
-    /**
-     * Where bill photos are kept.
-     *
-     * "auto" uses the R2 bucket on Cloudflare, or Vercel Blob when BLOB_READ_WRITE_TOKEN is set (Vercel adds
-     * it when a Blob store is connected to the project) and otherwise keeps
-     * no photos. "local" writes to BILL_STORAGE_DIR on this machine — for
-     * development and the end-to-end tests only; a serverless host has no
-     * lasting disk. "none" keeps no photos.
-     */
-    BILL_STORAGE: z.enum(['auto', 'vercel-blob', 'local', 'none']).default('auto'),
-    BILL_STORAGE_DIR: z.string().default('.data/bills'),
-    /** The Vercel Blob store's token. A credential: never logged. */
-    BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
 
     /**
      * Web Push (notifications on a phone with the app closed). A VAPID key
@@ -158,23 +126,9 @@ const schema = z
     MARKET_POLL_SECONDS: z.coerce.number().int().min(10).max(86_400).optional(),
 
     /**
-     * Maximum Postgres connections held by ONE instance of this process.
-     *
-     * This matters far more on a serverless host than on a server. A long-lived
-     * server is one process holding one pool; a serverless platform runs many
-     * instances concurrently, and each one opens its own pool, so the real
-     * connection count is this number times however many instances are warm.
-     * Ten of those against a default `max_connections` of 100 exhausts the
-     * database at ten instances.
-     *
-     * Behind a transaction-mode pooler (PgBouncer, or a provider's pooled
-     * endpoint) set this low — 1 or 2 — and let the pooler do the multiplexing.
-     */
-    DATABASE_MAX_CONNECTIONS: z.coerce.number().int().min(1).max(100).default(10),
-
-    /**
-     * Only enable behind a proxy that overwrites X-Forwarded-For. With no such
-     * proxy, a caller can set the header themselves and walk past per-IP limits.
+     * Whether CF-Connecting-IP can be believed. True on Cloudflare, which sets
+     * it itself; anywhere else a caller could send the header and walk past
+     * per-IP limits.
      */
     TRUST_PROXY_HEADERS: z
       .enum(['true', 'false'])
@@ -185,13 +139,6 @@ const schema = z
     // Choosing a provider without its credential would otherwise boot fine and
     // fail on the first send — as a user staring at a reset form that never
     // delivers. Refuse at startup instead.
-    if (env.BILL_STORAGE === 'vercel-blob' && !env.BLOB_READ_WRITE_TOKEN) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['BLOB_READ_WRITE_TOKEN'],
-        message: 'BLOB_READ_WRITE_TOKEN is required when BILL_STORAGE is "vercel-blob"',
-      });
-    }
     if (env.EMAIL_TRANSPORT === 'resend' && !env.RESEND_API_KEY) {
       ctx.addIssue({
         code: 'custom',
@@ -250,23 +197,6 @@ export function inspectEnv(): { ok: true } | { ok: false; invalid: string[] } {
   if (parsed.success) return { ok: true };
   const invalid = [...new Set(parsed.error.issues.map((i) => i.path.join('.') || '(root)'))];
   return { ok: false, invalid: invalid.sort() };
-}
-
-const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
-
-/**
- * Whether DATABASE_URL names this machine. Non-throwing, for diagnostics.
- *
- * On a hosting platform "localhost" is the function instance, never the
- * database, and a connection string copied from a developer's `.env` is the
- * most common first-deploy failure there is.
- */
-export function databaseUrlIsLoopback(): boolean {
-  try {
-    return LOOPBACK_HOSTS.has(new URL(process.env.DATABASE_URL ?? '').hostname);
-  } catch {
-    return false;
-  }
 }
 
 /** Test-only: forget the memoised value so a test can vary the environment. */

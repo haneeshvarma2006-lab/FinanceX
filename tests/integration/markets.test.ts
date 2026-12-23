@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { reset } from '../db';
 import { keyedQuotes, type MarketProvider } from '@/modules/markets/service';
 
 /**
@@ -25,11 +25,6 @@ function fetcherOf(...prices: string[]) {
   return vi.fn(async () =>
     quote(prices[Math.min(i++, prices.length - 1)]!),
   ) as unknown as typeof fetch & { mock: { calls: unknown[] } };
-}
-
-async function reset() {
-  await getPool().query('truncate table market_quotes');
-  await getPool().query('truncate table rate_limits');
 }
 
 const at = (iso: string) => new Date(iso);

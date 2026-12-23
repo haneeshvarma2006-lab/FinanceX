@@ -16,15 +16,15 @@ dependencies**, and nothing here restricts commercial use.
 
 ## Fonts
 
-| Asset                                               | Version | Licence         | How it is served                           |
-| --------------------------------------------------- | ------- | --------------- | ------------------------------------------ |
-| Inter (variable) via `@fontsource-variable/inter`   | 5.3.0   | **SIL OFL-1.1** | Self-hosted `.woff2`, bundled by the build |
-| Geist Sans and Geist Mono via `geist`               | 1.7.2   | **SIL OFL-1.1** | Self-hosted by `next/font/local`           |
-| Instrument Serif via `@fontsource/instrument-serif` | 5.3.0   | **SIL OFL-1.1** | Self-hosted `.woff2`, bundled by the build |
+| Asset                                                       | Version | Licence         | How it is served                           |
+| ----------------------------------------------------------- | ------- | --------------- | ------------------------------------------ |
+| Inter (variable) via `@fontsource-variable/inter`           | 5.3.0   | **SIL OFL-1.1** | Self-hosted `.woff2`, bundled by the build |
+| Geist Sans and Geist Mono via `geist`                       | 1.7.2   | **SIL OFL-1.1** | Self-hosted by `next/font/local`           |
+| Anek Latin (variable) via `@fontsource-variable/anek-latin` | 5.3.1   | **SIL OFL-1.1** | Self-hosted `.woff2`, bundled by the build |
 
 The OFL permits bundling and commercial use. Its conditions — the font must not
 be sold on its own, and a derivative must not use the reserved name — are both
-satisfied: Inter, Geist and Instrument Serif are shipped unmodified as part of
+satisfied: Inter, Geist and Anek Latin are shipped unmodified as part of
 an application.
 
 **No remote font loading.** Nothing is fetched from Google Fonts or any other
@@ -44,33 +44,32 @@ inline SVG from the library, so no icon request leaves the origin either.
 
 ## Runtime dependencies
 
-| Package                        | Version | Licence      |
-| ------------------------------ | ------- | ------------ |
-| `@fontsource-variable/inter`   | 5.3.0   | OFL-1.1      |
-| `@fontsource/instrument-serif` | 5.3.0   | OFL-1.1      |
-| `@node-rs/argon2`              | 2.2.1   | MIT          |
-| `@tesseract.js-data/eng`       | 1.0.0   | MIT          |
-| `@vercel/blob`                 | 2.8.1   | Apache-2.0   |
-| `arctic`                       | 3.7.0   | MIT          |
-| `clsx`                         | 2.1.1   | MIT          |
-| `date-fns`                     | 4.4.0   | MIT          |
-| `drizzle-orm`                  | 0.45.2  | Apache-2.0   |
-| `framer-motion`                | 13.4.4  | MIT          |
-| `geist`                        | 1.7.2   | OFL-1.1      |
-| `jose`                         | 6.2.12  | MIT          |
-| `lucide-react`                 | 1.47.0  | ISC          |
-| `next`                         | 16.4.6  | MIT          |
-| `pdfjs-dist`                   | 6.4.299 | Apache-2.0   |
-| `perfect-freehand`             | 1.2.3   | MIT          |
-| `pg`                           | 8.23.0  | MIT          |
-| `react`                        | 19.3.0  | MIT          |
-| `react-dom`                    | 19.3.0  | MIT          |
-| `rrule`                        | 2.8.1   | BSD-3-Clause |
-| `tailwind-merge`               | 3.7.0   | MIT          |
-| `tesseract.js`                 | 7.0.0   | Apache-2.0   |
-| `uuidv7`                       | 1.2.1   | Apache-2.0   |
-| `web-push`                     | 3.6.7   | MPL-2.0      |
-| `zod`                          | 4.6.7   | MIT          |
+| Package                           | Version | Licence      |
+| --------------------------------- | ------- | ------------ |
+| `@fontsource-variable/inter`      | 5.3.0   | OFL-1.1      |
+| `@fontsource-variable/anek-latin` | 5.3.1   | OFL-1.1      |
+| `@noble/hashes`                   | 2.5.1   | MIT          |
+| `@opennextjs/cloudflare`          | 1.21.2  | MIT          |
+| `@tesseract.js-data/eng`          | 1.0.0   | MIT          |
+| `arctic`                          | 3.7.0   | MIT          |
+| `clsx`                            | 2.1.1   | MIT          |
+| `date-fns`                        | 4.4.0   | MIT          |
+| `drizzle-orm`                     | 0.45.2  | Apache-2.0   |
+| `framer-motion`                   | 13.4.4  | MIT          |
+| `geist`                           | 1.7.2   | OFL-1.1      |
+| `jose`                            | 6.2.12  | MIT          |
+| `lucide-react`                    | 1.47.0  | ISC          |
+| `next`                            | 16.5.3  | MIT          |
+| `pdfjs-dist`                      | 6.4.299 | Apache-2.0   |
+| `perfect-freehand`                | 1.2.3   | MIT          |
+| `react`                           | 19.3.0  | MIT          |
+| `react-dom`                       | 19.3.0  | MIT          |
+| `rrule`                           | 2.8.1   | BSD-3-Clause |
+| `tailwind-merge`                  | 3.7.0   | MIT          |
+| `tesseract.js`                    | 7.0.0   | Apache-2.0   |
+| `uuidv7`                          | 1.2.1   | Apache-2.0   |
+| `web-push`                        | 3.6.7   | MPL-2.0      |
+| `zod`                             | 4.6.7   | MIT          |
 
 ### The bill reader
 
@@ -84,7 +83,7 @@ from a CDN, and no bill, photo or text is sent anywhere to be read.
 
 Keeping a bill photo is separate and optional: the browser re-encodes it as a
 smaller JPEG (which drops location and camera metadata) and it is stored in a
-private Vercel Blob store through `@vercel/blob` (Apache-2.0).
+private Cloudflare R2 bucket.
 
 ### The statement reader
 
@@ -103,28 +102,34 @@ sent to a browser; the browser side is the app's own service worker
 (`public/sw.js`). The app icons in `public/icons` are rendered from the app's
 own logo by `scripts/make-icons.mjs`.
 
+## Installed but unused
+
+`@vercel/blob`, `pg`, `@types/pg`, `@node-rs/argon2` and
+`@fontsource/instrument-serif` are left from earlier versions. No code imports
+them; `pnpm remove` them.
+
 ## Development dependencies
 
-| Package                | Version | Licence      |
-| ---------------------- | ------- | ------------ |
-| `@playwright/test`     | 1.63.0  | Apache-2.0   |
-| `@tailwindcss/postcss` | 4.3.3   | MIT          |
-| `@types/node`          | 26.6.2  | MIT          |
-| `@types/pg`            | 8.23.1  | MIT          |
-| `@types/react`         | 19.3.0  | MIT          |
-| `@types/react-dom`     | 19.3.0  | MIT          |
-| `@types/web-push`      | 3.6.4   | MIT          |
-| `dotenv`               | 18.0.1  | BSD-2-Clause |
-| `drizzle-kit`          | 0.31.10 | MIT          |
-| `eslint`               | 9.39.5  | MIT          |
-| `eslint-config-next`   | 16.4.6  | MIT          |
-| `postcss`              | 8.5.28  | MIT          |
-| `prettier`             | 3.9.8   | MIT          |
-| `tailwindcss`          | 4.3.3   | MIT          |
-| `tsx`                  | 4.23.15 | MIT          |
-| `typescript`           | 5.9.3   | Apache-2.0   |
-| `vite`                 | 8.3.8   | MIT          |
-| `vitest`               | 5.0.5   | MIT          |
+| Package                | Version | Licence           |
+| ---------------------- | ------- | ----------------- |
+| `@playwright/test`     | 1.63.0  | Apache-2.0        |
+| `@tailwindcss/postcss` | 4.3.3   | MIT               |
+| `@types/node`          | 26.6.2  | MIT               |
+| `@types/react`         | 19.3.0  | MIT               |
+| `@types/react-dom`     | 19.3.0  | MIT               |
+| `@types/web-push`      | 3.6.4   | MIT               |
+| `dotenv`               | 18.0.1  | BSD-2-Clause      |
+| `drizzle-kit`          | 0.31.10 | MIT               |
+| `eslint`               | 9.39.5  | MIT               |
+| `eslint-config-next`   | 16.5.3  | MIT               |
+| `postcss`              | 8.5.28  | MIT               |
+| `prettier`             | 3.9.8   | MIT               |
+| `tailwindcss`          | 4.3.3   | MIT               |
+| `tsx`                  | 4.23.15 | MIT               |
+| `typescript`           | 5.9.3   | Apache-2.0        |
+| `vite`                 | 8.3.8   | MIT               |
+| `vitest`               | 5.0.5   | MIT               |
+| `wrangler`             | 4.177.0 | MIT OR Apache-2.0 |
 
 ## Vulnerability audit
 

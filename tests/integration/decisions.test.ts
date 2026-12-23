@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as repo from '@/modules/decisions/repository';
@@ -15,11 +15,6 @@ import { taskSchema } from '@/modules/productivity/validators';
  */
 
 const ctx = { ip: '203.0.113.92', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(email: string) {
   const result = await identity.signUp(
@@ -40,7 +35,6 @@ const decision = (input: Record<string, unknown>) => decisionSchema.parse(input)
 
 describe('decisions', () => {
   beforeEach(reset);
-  afterAll(reset);
 
   it('normalises blanks and rejects bad confidence or verdict', () => {
     expect(

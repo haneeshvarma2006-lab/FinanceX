@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { query, reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as productivity from '@/modules/productivity/service';
@@ -9,11 +9,6 @@ import * as finance from '@/modules/finance/service';
 import * as sync from '@/modules/sync/repository';
 
 const ctx = { ip: '203.0.113.99', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits, change_log');
-}
 
 async function makeUser(email = 'sync@example.com') {
   const result = await identity.signUp(
@@ -31,11 +26,6 @@ async function makeUser(email = 'sync@example.com') {
 }
 
 beforeEach(reset);
-afterAll(async () => {
-  await reset();
-  await getPool().end();
-});
-
 describe('change log completeness', () => {
   it('records a create, an update and a delete for the same row', async () => {
     const user = await makeUser();
@@ -95,12 +85,12 @@ describe('change log completeness', () => {
     const user = await makeUser();
     const start = await sync.latestCursor(user.id);
 
-    await getPool().query(
+    await query(
       `insert into tasks (id, user_id, title, priority, status, sort_key)
-       values ('11111111-1111-1111-1111-111111111111', $1, 'Raw insert', 3, 'todo', 0)`,
+       values ('11111111-1111-1111-1111-111111111111', ?1, 'Raw insert', 3, 'todo', 0)`,
       [user.id],
     );
-    await getPool().query(`delete from tasks where id = '11111111-1111-1111-1111-111111111111'`);
+    await query(`delete from tasks where id = '11111111-1111-1111-1111-111111111111'`);
 
     const changes = await sync.changesSince(user.id, start);
     expect(changes.map((c) => c.op)).toEqual(['created', 'deleted']);
@@ -227,7 +217,7 @@ describe('account deletion', () => {
 
     expect(await sync.changesSince(user.id, 0n, 500)).toEqual([]);
 
-    const { rows } = await getPool().query('select id from users where id = $1', [user.id]);
+    const { rows } = await query('select id from users where id = ?1', [user.id]);
     expect(rows).toHaveLength(0);
   });
 

@@ -22,7 +22,7 @@ automated tests were stable. Measured on 2026-09-21:
 | --------------- | ------------------------------------------------------------------------- |
 | Core workflows  | ✅ Tasks, habits, goals, finance, trading, rules, notifications           |
 | Authorization   | ✅ 23 cross-account isolation tests; ownership enforced in the data layer |
-| Automated tests | ✅ 320 unit/integration + 46 E2E, all passing against real PostgreSQL     |
+| Automated tests | ✅ 320 unit/integration + 46 E2E, all passing against real D1             |
 | CI              | ⚠️ **Never executed.** Written, unverified as a workflow                  |
 
 The functional gate is met. CI remains unverified and should be run before a
@@ -56,7 +56,7 @@ rules stay in exactly one place, which is the constraint you set.
 
 ```
 Server Action ─┐
-               ├─→ modules/*/service.ts ─→ repository.ts ─→ PostgreSQL
+               ├─→ modules/*/service.ts ─→ repository.ts ─→ D1
 HTTP API      ─┘   (unchanged, already tested)
 ```
 

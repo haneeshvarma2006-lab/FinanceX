@@ -79,16 +79,16 @@ test('the Black / White switch flips the theme and remembers it', async ({ page,
     }).toPass();
   };
 
+  // White is the default; go to Black and back, reloading after each.
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await switchTo('dark');
+  await page.reload();
   await expect(html).not.toHaveAttribute('data-theme', 'light');
 
   await switchTo('light');
   // Rendered by the server from the cookie, so it survives a reload.
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'light');
-
-  await switchTo('dark');
-  await page.reload();
-  await expect(html).not.toHaveAttribute('data-theme', 'light');
 });
 
 test('with reduced motion the page renders whole and still', async ({ browser, baseURL }) => {

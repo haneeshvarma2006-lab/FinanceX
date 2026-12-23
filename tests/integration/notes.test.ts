@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as repo from '@/modules/notes/repository';
@@ -11,11 +11,6 @@ import { inkNoteSchema, noteSchema } from '@/modules/notes/validators';
  */
 
 const ctx = { ip: '203.0.113.91', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(email: string) {
   const result = await identity.signUp(
@@ -36,7 +31,6 @@ const note = (input: Record<string, unknown>) => noteSchema.parse(input);
 
 describe('notes', () => {
   beforeEach(reset);
-  afterAll(reset);
 
   it('normalises blank title and mood to null and trims the body', () => {
     expect(note({ title: '  ', body: '  hello  ', mood: '' })).toEqual({

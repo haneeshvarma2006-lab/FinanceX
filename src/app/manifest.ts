@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 import { brand } from '@/lib/brand';
-import { dark, light } from '@nestedflow/tokens';
+import { barColor } from '@nestedflow/tokens';
 
 /**
  * The web app manifest.
@@ -27,8 +27,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: toHexish(dark.surfaceSunken),
-    theme_color: toHexish(dark.surfaceBase),
+    background_color: barColor.light,
+    theme_color: barColor.light,
     categories: ['productivity', 'finance'],
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -58,23 +58,4 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
   };
-}
-
-/**
- * The manifest spec predates OKLCH and several installers still reject a
- * colour they cannot parse, so the two colours that appear here are given as
- * sRGB. They are declared beside the tokens they mirror rather than typed in
- * somewhere else, and a test asserts the pair stays in step.
- */
-export const MANIFEST_SRGB: Record<string, string> = {
-  [dark.surfaceSunken]: '#06070a',
-  [dark.surfaceBase]: '#0a0c10',
-  [light.surfaceSunken]: '#f7f6f2',
-  [light.surfaceBase]: '#fbfaf8',
-};
-
-export function toHexish(oklch: string): string {
-  const hex = MANIFEST_SRGB[oklch];
-  if (!hex) throw new Error(`No sRGB fallback recorded for ${oklch}`);
-  return hex;
 }

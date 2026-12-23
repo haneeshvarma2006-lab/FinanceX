@@ -1,5 +1,6 @@
 import { and, asc, eq, gte, ne, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
+import { toBigInt } from '@/lib/db/columns';
 import { accounts, transactions } from '@/modules/finance/schema';
 import { trades } from '@/modules/trading/schema';
 
@@ -9,14 +10,16 @@ import { trades } from '@/modules/trading/schema';
 export async function openingBalances(userId: string, currency: string) {
   const [row] = await db
     .select({
-      total: sql<string>`coalesce(sum(${accounts.openingBalanceMinor}), 0)::text`,
-      n: sql<number>`count(*)::int`,
-      firstMonth: sql<string | null>`to_char(min(${accounts.createdAt}), 'YYYY-MM')`,
+      total: sql<number>`coalesce(sum(${accounts.openingBalanceMinor}), 0)`,
+      n: sql<number>`count(*)`,
+      firstMonth: sql<
+        string | null
+      >`strftime('%Y-%m', min(${accounts.createdAt}) / 1000, 'unixepoch')`,
     })
     .from(accounts)
     .where(and(eq(accounts.userId, userId), eq(accounts.currency, currency)));
   return {
-    totalMinor: BigInt(row?.total ?? '0'),
+    totalMinor: toBigInt(row?.total ?? 0),
     accounts: row?.n ?? 0,
     firstMonth: row?.firstMonth ?? null,
   };
@@ -26,15 +29,15 @@ export async function openingBalances(userId: string, currency: string) {
 export async function monthlyMovement(userId: string, currency: string) {
   const rows = await db
     .select({
-      month: sql<string>`to_char(${transactions.occurredOn}, 'YYYY-MM')`,
-      total: sql<string>`sum(${transactions.amountMinor})::text`,
+      month: sql<string>`substr(${transactions.occurredOn}, 1, 7)`,
+      total: sql<number>`sum(${transactions.amountMinor})`,
     })
     .from(transactions)
     .innerJoin(accounts, eq(accounts.id, transactions.accountId))
     .where(and(eq(transactions.userId, userId), eq(accounts.currency, currency)))
     .groupBy(sql`1`)
     .orderBy(sql`1`);
-  return rows.map((r) => ({ month: r.month, minor: BigInt(r.total) }));
+  return rows.map((r) => ({ month: r.month, minor: toBigInt(r.total) }));
 }
 
 /** Income and spending between two days in one currency, transfers excluded. */
@@ -46,8 +49,8 @@ export async function incomeAndSpending(
 ) {
   const [row] = await db
     .select({
-      income: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)::text`,
-      expense: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)::text`,
+      income: sql<number>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)`,
+      expense: sql<number>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)`,
     })
     .from(transactions)
     .where(
@@ -59,15 +62,15 @@ export async function incomeAndSpending(
       ),
     );
   return {
-    incomeMinor: BigInt(row?.income ?? '0'),
-    expenseMinor: -BigInt(row?.expense ?? '0'),
+    incomeMinor: toBigInt(row?.income ?? 0),
+    expenseMinor: -toBigInt(row?.expense ?? 0),
   };
 }
 
 /** Realised P&L of each trade on one account closed since an instant, in close order. */
 export async function closedPnlSince(userId: string, tradingAccountId: string, since: Date) {
   const rows = await db
-    .select({ pnl: sql<string>`${trades.realizedPnlMinor}::text` })
+    .select({ pnl: trades.realizedPnlMinor })
     .from(trades)
     .where(
       and(
@@ -78,5 +81,5 @@ export async function closedPnlSince(userId: string, tradingAccountId: string, s
       ),
     )
     .orderBy(asc(trades.closedAt));
-  return rows.map((r) => BigInt(r.pnl));
+  return rows.map((r) => r.pnl);
 }

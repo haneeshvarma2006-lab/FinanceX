@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { reset } from '../db';
 import { resetEnvCache } from '@/lib/env';
 import * as email from '@/modules/email/service';
 import * as emailRepo from '@/modules/email/repository';
@@ -17,11 +17,6 @@ import { GET as runReminders } from '@/app/api/cron/reminders/route';
  */
 
 const ctx = { ip: '203.0.113.97', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(address: string) {
   const result = await identity.signUp(

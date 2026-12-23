@@ -9,13 +9,11 @@ import { remindDueBills, usersWithBillsDueBy } from '@/modules/finance/service';
  * The daily reminders job: every bill due within three days gets its
  * notification and email, even for someone who has not opened the app.
  *
- * The host's cron calls it once a day (cloudflare/worker.ts, or vercel.json)
- * with CRON_SECRET as a bearer token. Without that secret configured it refuses
+ * Cloudflare's cron calls it once a day (cloudflare/worker.ts) with CRON_SECRET as a bearer token. Without that secret configured it refuses
  * every call, so it can never be triggered by anyone on the internet.
  * Running it twice sends nothing twice: each reminder is once per due date.
  */
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
 
 export async function GET(request: Request) {
   const secret = getEnv().CRON_SECRET;
@@ -31,6 +29,8 @@ export async function GET(request: Request) {
   const horizon = new Date(Date.now() + 4 * 86_400_000).toISOString().slice(0, 10);
   const userIds = await usersWithBillsDueBy(horizon);
 
+  // shortcut: D1 allows 1,000 queries a run, move to a Cloudflare Queue past
+  // about 150 people with a bill due in the same few days.
   let reminded = 0;
   for (const userId of userIds) {
     const user = await identityRepo.findUserById(userId);

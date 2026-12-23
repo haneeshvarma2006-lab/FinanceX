@@ -139,7 +139,7 @@ export const dark = {
   accentTasks: 'oklch(0.72 0.15 264)',
   accentHabits: 'oklch(0.8 0.08 230)',
   accentFinance: 'oklch(0.8 0.1 240)',
-  accentTrading: 'oklch(0.62 0.17 275)',
+  accentTrading: 'oklch(0.66 0.16 275)',
 
   /** Cobalt: the product's own colour. `--accent` points here. */
   accentBrand: 'oklch(0.72 0.15 264)',
@@ -175,8 +175,8 @@ export const light = {
   textMuted: 'oklch(0.52 0.018 264)',
 
   accentTasks: 'oklch(0.47 0.23 264)',
-  accentHabits: 'oklch(0.55 0.1 230)',
-  accentFinance: 'oklch(0.54 0.13 245)',
+  accentHabits: 'oklch(0.51 0.1 230)',
+  accentFinance: 'oklch(0.52 0.13 245)',
   accentTrading: 'oklch(0.36 0.12 270)',
 
   accentBrand: 'oklch(0.47 0.23 264)',
@@ -194,6 +194,9 @@ export const light = {
 
   focusRing: 'oklch(0.47 0.23 264)',
 } as const;
+
+/** `surfaceBase` as sRGB, for browser bars and installers that cannot read OKLCH. */
+export const barColor = { light: '#f9fafb', dark: '#111316' } as const;
 
 /**
  * The shape both themes satisfy. Widened to `string` on purpose: the literal

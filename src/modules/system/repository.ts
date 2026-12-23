@@ -1,4 +1,5 @@
-import { getPool } from '@/lib/db/client';
+import { sql } from 'drizzle-orm';
+import { db } from '@/lib/db/client';
 
 /**
  * Queries about the deployment itself, not about any user.
@@ -9,13 +10,11 @@ import { getPool } from '@/lib/db/client';
  */
 
 export async function ping(): Promise<void> {
-  await getPool().query('select 1');
+  await db.get(sql`select 1`);
 }
 
-/** Throws with Postgres code 3F000 or 42P01 when migrations were never run. */
+/** How many migrations Wrangler has recorded; throws when none were ever run. */
 export async function appliedMigrationCount(): Promise<number> {
-  const { rows } = await getPool().query<{ applied: number }>(
-    'select count(*)::int as applied from drizzle.__drizzle_migrations',
-  );
-  return rows[0]?.applied ?? 0;
+  const row = await db.get<{ applied: number }>(sql`select count(*) as applied from d1_migrations`);
+  return row.applied;
 }

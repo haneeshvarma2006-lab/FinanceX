@@ -1,22 +1,25 @@
-import { Client } from 'pg';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
-const DATABASE_URL =
-  process.env.E2E_DATABASE_URL ??
-  'postgresql://nestedflow:nestedflow@localhost:5432/nestedflow_e2e';
+/** The SQLite file behind the running server's local D1 database. */
+function database(): DatabaseSync {
+  const folder = '.wrangler/e2e/v3/d1/miniflare-D1DatabaseObject';
+  const file = readdirSync(folder).find((f) => /^[0-9a-f]{64}\.sqlite$/.test(f));
+  if (!file) throw new Error('The e2e database has not been created');
+  return new DatabaseSync(join(folder, file), { timeout: 5000 });
+}
 
 /**
  * Rate-limit counters are global by design, so without a reset between specs
  * each test spends the next one's budget and the suite fails on its own
  * throttling rather than on a real defect.
  */
-export async function resetRateLimits(): Promise<void> {
-  const client = new Client({ connectionString: DATABASE_URL });
-  await client.connect();
-  try {
-    await client.query('truncate table rate_limits');
-  } finally {
-    await client.end();
-  }
+export function resetRateLimits(): void {
+  const db = database();
+  db.exec('delete from rate_limits');
+  db.close();
 }
 
 /**
@@ -49,20 +52,18 @@ export function isoDay(offsetDays = 0): string {
  * the inbox; the request half of the flow is covered by the integration tests.
  * Returns the raw token, which is what the emailed link would carry.
  */
-export async function plantResetToken(email: string, minutesValid = 30): Promise<string> {
-  const { createHash, randomBytes } = await import('node:crypto');
+export function plantResetToken(email: string, minutesValid = 30): string {
   const token = randomBytes(32).toString('base64url');
-  const client = new Client({ connectionString: DATABASE_URL });
-  await client.connect();
-  try {
-    await client.query(
-      `insert into email_tokens (id, user_id, kind, token_hash, expires_at)
-       select gen_random_uuid()::text, id, 'password_reset', $2, now() + make_interval(mins => $3)
-       from users where lower(email) = lower($1)`,
-      [email, createHash('sha256').update(token).digest('hex'), minutesValid],
-    );
-  } finally {
-    await client.end();
-  }
+  const db = database();
+  db.prepare(
+    `insert into email_tokens (id, user_id, kind, token_hash, expires_at)
+     select ?, id, 'password_reset', ?, ? from users where lower(email) = lower(?)`,
+  ).run(
+    randomUUID(),
+    createHash('sha256').update(token).digest('hex'),
+    Date.now() + minutesValid * 60_000,
+    email,
+  );
+  db.close();
   return token;
 }

@@ -8,9 +8,6 @@ export default defineConfig({
     exclude: ['tests/e2e/**'],
     setupFiles: ['./tests/setup-env.ts'],
     globalSetup: ['./tests/global-setup.ts'],
-    // Integration tests share one database; running files in parallel would
-    // have them truncating each other's rows mid-assertion.
-    fileParallelism: false,
     testTimeout: 20_000,
   },
   resolve: {

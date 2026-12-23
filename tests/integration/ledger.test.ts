@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as repo from '@/modules/finance/repository';
@@ -14,11 +14,6 @@ import { statementImportSchema } from '@/modules/finance/validators';
  */
 
 const ctx = { ip: '203.0.113.98', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(email: string) {
   const result = await identity.signUp(

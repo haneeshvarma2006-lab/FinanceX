@@ -17,7 +17,7 @@ command named, in this environment. Nothing is asserted from inspection alone.
 | Migrations          | ✅ 9 applied to clean databases                           |
 | CI workflow         | ⚠️ **never executed** — written, unverified as a workflow |
 
-Integration and E2E tests run against real PostgreSQL databases, not mocks.
+Integration and E2E tests run against real local D1 databases, not mocks.
 
 ## Test inventory — 258 app + 90 package + 58 E2E
 
@@ -179,12 +179,6 @@ The rename is cheap to repeat now. The name is written in `src/lib/brand.ts`
 and nowhere else in `src/`; two architecture tests enforce that, each verified
 by introducing the violation and watching it fail. What a future rename would
 still touch: that one file, the two SVG icons, and prose in `docs/`.
-
-One deliberate exception: the Postgres function `kylix_log_change()` from
-migration `0007` keeps its name. Eighteen triggers reference it in an
-already-applied migration, and editing an applied migration breaks every
-existing database. It is invisible to users; changing it needs a new forward
-migration, not a rewrite of an old one.
 
 ---
 

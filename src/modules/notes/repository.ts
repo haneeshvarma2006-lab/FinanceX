@@ -1,6 +1,6 @@
 import { and, desc, eq, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
-import { containsPattern } from '@/lib/query';
+import { containsText } from '@/lib/db/columns';
 import { notes, type Note } from './schema';
 import type { Ink } from './ink';
 import type { NoteInput } from './validators';
@@ -13,11 +13,7 @@ export type NoteSummary = Omit<Note, 'ink'> & { hasInk: boolean };
 function searchCondition(search?: string) {
   const term = search?.trim();
   if (!term) return undefined;
-  const pattern = containsPattern(term);
-  return or(
-    sql`${notes.title} ilike ${pattern} escape '\\'`,
-    sql`${notes.body} ilike ${pattern} escape '\\'`,
-  );
+  return or(containsText(notes.title, term), containsText(notes.body, term));
 }
 
 export async function listNotes(
@@ -34,7 +30,7 @@ export async function listNotes(
       pinned: notes.pinned,
       createdAt: notes.createdAt,
       updatedAt: notes.updatedAt,
-      hasInk: sql<boolean>`${notes.ink} is not null`,
+      hasInk: sql`${notes.ink} is not null`.mapWith(Boolean),
     })
     .from(notes)
     .where(and(eq(notes.userId, userId), searchCondition(options.search)))
@@ -49,7 +45,7 @@ export async function listNotesForExport(userId: string): Promise<Note[]> {
 
 export async function countNotes(userId: string): Promise<number> {
   const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
+    .select({ n: sql<number>`count(*)` })
     .from(notes)
     .where(eq(notes.userId, userId));
   return row?.n ?? 0;

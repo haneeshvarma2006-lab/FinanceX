@@ -46,7 +46,7 @@ test('a reset link sets a new password and signs you in with it', async ({ page 
   const email = await register(page);
   await signOut(page);
 
-  const token = await plantResetToken(email);
+  const token = plantResetToken(email);
   await page.goto(`/reset-password?token=${token}`);
   await expect(page.getByRole('heading', { name: /choose a new password/i })).toBeVisible();
 
@@ -66,7 +66,7 @@ test('a reset link sets a new password and signs you in with it', async ({ page 
 test('a used link is dead the second time', async ({ page }) => {
   const email = await register(page);
   await signOut(page);
-  const token = await plantResetToken(email);
+  const token = plantResetToken(email);
 
   await page.goto(`/reset-password?token=${token}`);
   await page.getByLabel('New password').fill(NEW);
@@ -82,7 +82,7 @@ test('a used link is dead the second time', async ({ page }) => {
 test('an expired or made-up link says so, and offers a fresh one', async ({ page }) => {
   const email = await register(page);
   await signOut(page);
-  const expired = await plantResetToken(email, -1);
+  const expired = plantResetToken(email, -1);
 
   for (const token of [expired, 'x'.repeat(43), 'not-a-token']) {
     await page.goto(`/reset-password?token=${token}`);
@@ -94,7 +94,7 @@ test('an expired or made-up link says so, and offers a fresh one', async ({ page
 test('a weak new password is refused and the link still works', async ({ page }) => {
   const email = await register(page);
   await signOut(page);
-  const token = await plantResetToken(email);
+  const token = plantResetToken(email);
 
   await page.goto(`/reset-password?token=${token}`);
   await page.getByLabel('New password').fill('short');
@@ -114,7 +114,7 @@ test('resetting signs out a session elsewhere', async ({ browser }) => {
 
   const second = await browser.newContext();
   const here = await second.newPage();
-  const token = await plantResetToken(email);
+  const token = plantResetToken(email);
   await here.goto(`/reset-password?token=${token}`);
   await here.getByLabel('New password').fill(NEW);
   await here.getByRole('button', { name: /set new password/i }).click();

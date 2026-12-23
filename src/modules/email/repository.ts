@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import {
   emailLog,
@@ -127,7 +127,7 @@ export async function findLiveToken(
         eq(emailTokens.tokenHash, tokenHash),
         eq(emailTokens.kind, kind),
         isNull(emailTokens.usedAt),
-        sql`${emailTokens.expiresAt} > ${now.toISOString()}::timestamptz`,
+        gt(emailTokens.expiresAt, now),
       ),
     )
     .limit(1);
@@ -156,7 +156,7 @@ export async function redeemToken(
         eq(emailTokens.tokenHash, tokenHash),
         eq(emailTokens.kind, kind),
         isNull(emailTokens.usedAt),
-        sql`${emailTokens.expiresAt} > ${now.toISOString()}::timestamptz`,
+        gt(emailTokens.expiresAt, now),
       ),
     )
     .returning();
@@ -167,7 +167,7 @@ export async function redeemToken(
 export async function deleteExpiredTokens(now: Date): Promise<number> {
   const rows = await db
     .delete(emailTokens)
-    .where(sql`${emailTokens.expiresAt} < ${now.toISOString()}::timestamptz`)
+    .where(lt(emailTokens.expiresAt, now))
     .returning({ id: emailTokens.id });
 
   return rows.length;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { shortDay } from '@/lib/dates';
+import { dayIn, shortDay, startOfDay } from '@/lib/dates';
 
 describe('shortDay', () => {
   it('names today and yesterday', () => {
@@ -13,5 +13,24 @@ describe('shortDay', () => {
   it('drops the year only within the current one', () => {
     expect(shortDay('2026-03-05', '2026-10-17')).toBe('5 Mar');
     expect(shortDay('2025-03-05', '2026-10-17')).toBe('5 Mar 2025');
+  });
+});
+
+describe('startOfDay', () => {
+  it.each([
+    ['2026-10-17', 'UTC', '2026-10-17T00:00:00.000Z'],
+    ['2026-10-17', 'Asia/Kolkata', '2026-10-16T18:30:00.000Z'],
+    ['2026-10-17', 'Pacific/Kiritimati', '2026-10-16T10:00:00.000Z'],
+    // The days the clocks change, and the day after.
+    ['2026-03-08', 'America/New_York', '2026-03-08T05:00:00.000Z'],
+    ['2026-03-09', 'America/New_York', '2026-03-09T04:00:00.000Z'],
+    ['2026-11-01', 'America/New_York', '2026-11-01T04:00:00.000Z'],
+    // Chile's clocks go forward at midnight: this day starts at 01:00.
+    ['2026-09-06', 'America/Santiago', '2026-09-06T04:00:00.000Z'],
+  ])('%s in %s', (day, zone, expected) => {
+    const start = startOfDay(day, zone);
+    expect(start.toISOString()).toBe(expected);
+    expect(dayIn(start, zone)).toBe(day);
+    expect(dayIn(new Date(start.getTime() - 1), zone) < day).toBe(true);
   });
 });

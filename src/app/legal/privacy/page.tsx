@@ -65,8 +65,8 @@ export default function PrivacyPage() {
       <p>
         When you choose to keep a bill&apos;s photo, a smaller copy is made on your device — which
         removes its location, camera and time details — and stored in a private file store run by
-        Vercel, the company that hosts {brand.name}, in Singapore. It has no public link: it opens
-        only through {brand.name}, only for your signed-in account. You can delete any photo, and
+        Cloudflare, the company that hosts {brand.name}. It has no public link: it opens only
+        through {brand.name}, only for your signed-in account. You can delete any photo, and
         deleting your account deletes them all.
       </p>
 

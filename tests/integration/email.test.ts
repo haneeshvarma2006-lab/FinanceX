@@ -1,6 +1,6 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { subHours } from 'date-fns';
-import { getPool } from '@/lib/db/client';
+import { query, reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as email from '@/modules/email/service';
@@ -8,12 +8,6 @@ import * as emailRepo from '@/modules/email/repository';
 import { EMAIL_CATEGORY_KEYS, OPTIONAL_CATEGORIES } from '@/modules/email/categories';
 
 const ctx = { ip: '203.0.113.30', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query(
-    'truncate table email_log, email_tokens, email_preferences, email_suppressions, audit_log, sessions, rate_limits, users cascade',
-  );
-}
 
 async function makeUser(address = 'mailer@example.com') {
   const result = await identity.signUp(
@@ -34,11 +28,6 @@ async function makeUser(address = 'mailer@example.com') {
 beforeEach(async () => {
   await reset();
   email.setTransport(undefined);
-});
-
-afterAll(async () => {
-  await reset();
-  await getPool().end();
 });
 
 function recorder() {
@@ -178,10 +167,10 @@ describe('send gating', () => {
       { subject: 'Confirm', text: 'SECRET-BODY-CONTENT', category: 'essential' },
     );
 
-    const { rows } = await getPool().query<{ c: string }>(
-      `select count(*)::text as c from email_log where subject like '%SECRET-BODY%'`,
+    const { rows } = await query<{ c: number }>(
+      `select count(*) as c from email_log where subject like '%SECRET-BODY%'`,
     );
-    expect(rows[0]?.c).toBe('0');
+    expect(rows[0]?.c).toBe(0);
   });
 });
 
@@ -260,9 +249,7 @@ describe('unsubscribe tokens', () => {
     const user = await makeUser();
     const token = await email.createUnsubscribeToken(user.id, 'marketing');
 
-    const { rows } = await getPool().query<{ token_hash: string }>(
-      'select token_hash from email_tokens',
-    );
+    const { rows } = await query<{ token_hash: string }>('select token_hash from email_tokens');
     expect(rows[0]?.token_hash).not.toBe(token);
     expect(rows[0]?.token_hash).toHaveLength(64);
   });
@@ -281,7 +268,7 @@ describe('verification tokens', () => {
     const user = await makeUser();
     const token = await email.createVerificationToken(user.id);
 
-    await getPool().query('update email_tokens set expires_at = $1', [subHours(new Date(), 1)]);
+    await query('update email_tokens set expires_at = ?1', [subHours(new Date(), 1)]);
 
     expect(await email.redeemVerificationToken(token)).toBeUndefined();
   });

@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { query, reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import * as repo from '@/modules/identity/repository';
 import { signUpSchema } from '@/modules/identity/validators';
@@ -14,11 +14,6 @@ import type { GoogleIdentity } from '@/modules/identity/oauth';
  */
 
 const ctx = { ip: '203.0.113.70', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits, oauth_states, pending_registrations');
-}
 
 function googleIdentity(overrides: Partial<GoogleIdentity> = {}): GoogleIdentity {
   return {
@@ -47,11 +42,6 @@ async function makeLocalUser(email: string) {
 }
 
 beforeEach(reset);
-afterAll(async () => {
-  await reset();
-  await getPool().end();
-});
-
 describe('pre-account-linking takeover', () => {
   /**
    * THE ATTACK: an attacker registers locally with the victim's email address.
@@ -169,7 +159,7 @@ describe('pending registration', () => {
       expiresAt: new Date(Date.now() + 60_000),
     });
 
-    const { rows } = await getPool().query<{ token_hash: string }>(
+    const { rows } = await query<{ token_hash: string }>(
       'select token_hash from pending_registrations',
     );
     expect(rows[0]?.token_hash).toBe(tokenHash);
@@ -211,9 +201,7 @@ describe('pending registration', () => {
     expect(result.error.kind).toBe('age_restricted');
 
     // Signing in with Google must not be a way around the age gate.
-    const { rows } = await getPool().query('select id from users where email = $1', [
-      'child@example.com',
-    ]);
+    const { rows } = await query('select id from users where email = ?1', ['child@example.com']);
     expect(rows).toHaveLength(0);
   });
 
@@ -325,9 +313,7 @@ describe('oauth handshake state', () => {
       expiresAt: new Date(Date.now() + 60_000),
     });
 
-    const { rows } = await getPool().query<{ state_hash: string }>(
-      'select state_hash from oauth_states',
-    );
+    const { rows } = await query<{ state_hash: string }>('select state_hash from oauth_states');
     expect(rows[0]?.state_hash).not.toBe('secret-state');
     expect(rows[0]?.state_hash).toHaveLength(64);
   });

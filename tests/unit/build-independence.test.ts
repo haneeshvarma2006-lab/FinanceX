@@ -5,22 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * Anything a route's import graph constructs at module scope therefore has to
  * succeed during the build — with no database and no secrets.
  *
- * This is not hypothetical. The database pool used to be built at module
- * scope, which made `getEnv()` run at import time, which made the production
- * build fail on a Vercel project before a single request was served:
- *
- *     Failed to collect configuration for /api/auth/google/callback
- *       [cause]: Invalid environment configuration.
- *         - DATABASE_URL: expected string, received undefined
- *
- * Reverting the pool to eager construction makes this file fail.
+ * This is not hypothetical: the database client was once built at import time,
+ * and the production build failed before a single request was served.
  */
 describe('invariant: the build needs no runtime secrets', () => {
   const saved = { ...process.env };
 
   beforeEach(() => {
     vi.resetModules();
-    for (const key of ['DATABASE_URL', 'AUTH_SECRET', 'APP_URL', 'TRUST_PROXY_HEADERS']) {
+    for (const key of ['AUTH_SECRET', 'APP_URL', 'TRUST_PROXY_HEADERS']) {
       delete process.env[key];
     }
   });
@@ -30,7 +23,7 @@ describe('invariant: the build needs no runtime secrets', () => {
     vi.resetModules();
   });
 
-  it('imports the database client without a DATABASE_URL', async () => {
+  it('imports the database client without a database', async () => {
     await expect(import('@/lib/db/client')).resolves.toHaveProperty('db');
   });
 
@@ -42,9 +35,9 @@ describe('invariant: the build needs no runtime secrets', () => {
   });
 
   it('still fails loudly the moment the database is actually used', async () => {
-    const { getPool } = await import('@/lib/db/client');
-    // Deferred, not skipped: the contract is that a missing DATABASE_URL is a
-    // startup error at first use, never a silent fallback to some default.
-    expect(() => getPool()).toThrow(/DATABASE_URL/);
+    const { db } = await import('@/lib/db/client');
+    // Deferred, not skipped: with no database bound, first use is an error,
+    // never a silent fallback.
+    expect(() => db.select()).toThrow();
   });
 });

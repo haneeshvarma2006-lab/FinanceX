@@ -1,4 +1,5 @@
-import { bigserial, index, pgTable, timestamp, varchar } from 'drizzle-orm/pg-core';
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { timestamp } from '@/lib/db/columns';
 
 /**
  * The change log: an append-only record of every create, update and delete on
@@ -13,7 +14,7 @@ import { bigserial, index, pgTable, timestamp, varchar } from 'drizzle-orm/pg-co
  * exactly the kind of completeness guarantee worth paying for at the database
  * level — the same reasoning as the CHECK constraints elsewhere in the schema.
  */
-export const changeLog = pgTable(
+export const changeLog = sqliteTable(
   'change_log',
   {
     /**
@@ -21,9 +22,10 @@ export const changeLog = pgTable(
      *
      * Deliberately not a timestamp: two rows written in the same microsecond
      * tie, and a tie means a client either re-fetches or skips. A sequence is
-     * strictly ordered and immune to clock adjustment on the server.
+     * strictly ordered and immune to clock adjustment on the server. AUTOINCREMENT
+     * matters: without it SQLite reuses the highest id once that row is deleted.
      */
-    id: bigserial({ mode: 'bigint' }).primaryKey(),
+    id: integer().primaryKey({ autoIncrement: true }),
 
     /**
      * Intentionally NOT a foreign key.
@@ -33,14 +35,14 @@ export const changeLog = pgTable(
      * disappearing. A FK would make that insert fail and abort the deletion.
      * `hardDeleteUser` purges the log explicitly instead.
      */
-    userId: varchar({ length: 36 }).notNull(),
+    userId: text({ length: 36 }).notNull(),
 
-    entityType: varchar({ length: 40 }).notNull(),
-    entityId: varchar({ length: 36 }).notNull(),
+    entityType: text({ length: 40 }).notNull(),
+    entityId: text({ length: 36 }).notNull(),
     /** created | updated | deleted */
-    op: varchar({ length: 8 }).notNull(),
+    op: text({ length: 8 }).notNull(),
 
-    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    at: timestamp().notNull().defaultNow(),
   },
   (t) => [
     // The only query this table serves: one user's changes after a cursor.

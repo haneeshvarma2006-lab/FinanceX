@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  containsPattern,
-  escapeLike,
   MAX_PAGE_SIZE,
   paginate,
   paginationSchema,
@@ -100,23 +98,5 @@ describe('search', () => {
 
   it('bounds the term length', () => {
     expect(() => searchSchema.parse({ q: 'x'.repeat(121) })).toThrow();
-  });
-});
-
-describe('escapeLike', () => {
-  it('escapes wildcards so they are matched literally', () => {
-    // Searching for "50%" must not become "match anything after 50".
-    expect(escapeLike('50%')).toBe('50\\%');
-    expect(escapeLike('a_b')).toBe('a\\_b');
-    expect(escapeLike('back\\slash')).toBe('back\\\\slash');
-  });
-
-  it('leaves ordinary text alone', () => {
-    expect(escapeLike('groceries')).toBe('groceries');
-  });
-
-  it('builds a contains pattern', () => {
-    expect(containsPattern('rent')).toBe('%rent%');
-    expect(containsPattern('100%')).toBe('%100\\%%');
   });
 });

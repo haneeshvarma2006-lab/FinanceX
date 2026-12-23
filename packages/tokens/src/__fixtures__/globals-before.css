@@ -48,9 +48,9 @@
   --tracking-wide: 0.08em;
 
   /* ---- Radii ------------------------------------------------------- */
-  --radius-control: 0.75rem; /* inputs, buttons, chips */
-  --radius-card: 1.25rem; /* cards, panels */
-  --radius-sheet: 1.5rem; /* modals, sheets */
+  --radius-control: 0.5rem; /* inputs, buttons, chips */
+  --radius-card: 0.75rem; /* cards, panels */
+  --radius-sheet: 1rem; /* modals, sheets */
 
   /* ---- Elevation ---------------------------------------------------
    * Shadows on a dark surface must be near-black and generous, not grey and
@@ -93,43 +93,43 @@
   color-scheme: dark;
 
   /* Surfaces, in ascending elevation. */
-  --surface-sunken: oklch(0.13 0.008 265);
-  --surface-base: oklch(0.155 0.009 265);
-  --surface-raised: oklch(0.185 0.01 265);
-  --surface-overlay: oklch(0.225 0.012 265);
-  --surface-inset: oklch(0.115 0.008 265);
+  --surface-sunken: oklch(0.165 0.008 262);
+  --surface-base: oklch(0.185 0.008 262);
+  --surface-raised: oklch(0.205 0.009 262);
+  --surface-overlay: oklch(0.255 0.011 262);
+  --surface-inset: oklch(0.18 0.008 262);
 
   /* Borders. Subtle is a hairline; strong appears on hover and focus. */
-  --border-subtle: oklch(0.27 0.012 265);
-  --border-strong: oklch(0.36 0.014 265);
+  --border-subtle: oklch(0.29 0.011 262);
+  --border-strong: oklch(0.42 0.014 262);
 
   /**
    * Text. Three weights of emphasis, all meeting WCAG AA on surface-base:
    * primary ~15:1, secondary ~7.5:1, muted ~4.6:1.
    */
-  --text-primary: oklch(0.97 0.004 265);
-  --text-secondary: oklch(0.82 0.01 265);
-  --text-muted: oklch(0.66 0.014 265);
+  --text-primary: oklch(0.97 0.003 262);
+  --text-secondary: oklch(0.82 0.008 262);
+  --text-muted: oklch(0.69 0.012 262);
 
   /* Domain accents — equal lightness, so none dominates the others. */
-  --accent-tasks: oklch(0.7 0.15 245); /* blue */
-  --accent-habits: oklch(0.76 0.12 185); /* mint */
-  --accent-finance: oklch(0.76 0.15 162); /* emerald */
-  --accent-trading: oklch(0.7 0.17 300); /* violet */
+  --accent-tasks: oklch(0.72 0.15 264); /* blue */
+  --accent-habits: oklch(0.8 0.08 230); /* mint */
+  --accent-finance: oklch(0.8 0.1 240); /* emerald */
+  --accent-trading: oklch(0.66 0.16 275); /* violet */
 
   --accent: var(--accent-brand);
-  --accent-contrast: oklch(0.2 0.04 125);
-  --accent-soft: oklch(0.9 0.19 122 / 0.12);
+  --accent-contrast: oklch(0.16 0.04 264);
+  --accent-soft: oklch(0.72 0.15 264 / 0.14);
 
   /* Status. Paired with a symbol or word everywhere — never colour alone. */
   --positive: oklch(0.78 0.16 155);
   --positive-soft: oklch(0.78 0.16 155 / 0.14);
-  --negative: oklch(0.7 0.19 22);
-  --negative-soft: oklch(0.7 0.19 22 / 0.14);
+  --negative: oklch(0.72 0.17 22);
+  --negative-soft: oklch(0.72 0.17 22 / 0.14);
   --warning: oklch(0.83 0.15 78);
   --warning-soft: oklch(0.83 0.15 78 / 0.14);
 
-  --focus-ring: oklch(0.9 0.19 122);
+  --focus-ring: oklch(0.72 0.15 264);
 }
 
 /**
@@ -140,42 +140,42 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --surface-sunken: oklch(0.972 0.005 90);
-  --surface-base: oklch(0.985 0.003 90);
+  --surface-sunken: oklch(0.972 0.004 262);
+  --surface-base: oklch(0.985 0.002 262);
   --surface-raised: oklch(1 0 0);
-  --surface-overlay: oklch(0.962 0.005 90);
-  --surface-inset: oklch(0.955 0.006 90);
+  --surface-overlay: oklch(0.95 0.006 262);
+  --surface-inset: oklch(0.982 0.003 262);
 
-  --border-subtle: oklch(0.91 0.007 90);
-  --border-strong: oklch(0.84 0.01 90);
+  --border-subtle: oklch(0.905 0.007 262);
+  --border-strong: oklch(0.78 0.012 262);
 
-  --text-primary: oklch(0.2 0.015 265);
-  --text-secondary: oklch(0.4 0.015 265);
-  --text-muted: oklch(0.53 0.015 265);
+  --text-primary: oklch(0.19 0.025 264);
+  --text-secondary: oklch(0.4 0.02 264);
+  --text-muted: oklch(0.52 0.018 264);
 
-  --accent-tasks: oklch(0.53 0.19 255);
-  --accent-habits: oklch(0.54 0.11 185);
-  --accent-finance: oklch(0.55 0.13 162);
-  --accent-trading: oklch(0.52 0.22 300);
+  --accent-tasks: oklch(0.47 0.23 264);
+  --accent-habits: oklch(0.51 0.1 230);
+  --accent-finance: oklch(0.52 0.13 245);
+  --accent-trading: oklch(0.36 0.12 270);
 
   --accent: var(--accent-brand);
   --accent-contrast: oklch(1 0 0);
-  --accent-soft: oklch(0.5 0.15 135 / 0.1);
+  --accent-soft: oklch(0.47 0.23 264 / 0.08);
 
-  --positive: oklch(0.52 0.14 155);
-  --positive-soft: oklch(0.52 0.14 155 / 0.1);
-  --negative: oklch(0.54 0.2 25);
-  --negative-soft: oklch(0.54 0.2 25 / 0.1);
-  --warning: oklch(0.58 0.14 70);
-  --warning-soft: oklch(0.58 0.14 70 / 0.12);
+  --positive: oklch(0.5 0.13 155);
+  --positive-soft: oklch(0.5 0.13 155 / 0.1);
+  --negative: oklch(0.53 0.2 25);
+  --negative-soft: oklch(0.53 0.2 25 / 0.1);
+  --warning: oklch(0.53 0.12 70);
+  --warning-soft: oklch(0.53 0.12 70 / 0.12);
 
-  --focus-ring: oklch(0.5 0.15 135);
+  --focus-ring: oklch(0.47 0.23 264);
 
-  --shadow-raised: 0 1px 2px oklch(0.25 0.02 265 / 0.07);
+  --shadow-raised: 0 1px 2px oklch(0.25 0.02 264 / 0.07);
   --shadow-overlay:
-    0 10px 30px -8px oklch(0.25 0.02 265 / 0.16), 0 2px 6px oklch(0.25 0.02 265 / 0.06);
+    0 10px 30px -8px oklch(0.25 0.02 264 / 0.16), 0 2px 6px oklch(0.25 0.02 264 / 0.06);
   --shadow-sheet:
-    0 28px 72px -16px oklch(0.25 0.02 265 / 0.24), 0 8px 20px oklch(0.25 0.02 265 / 0.08);
+    0 28px 72px -16px oklch(0.25 0.02 264 / 0.24), 0 8px 20px oklch(0.25 0.02 264 / 0.08);
 }
 
 /* Expose the semantic layer as Tailwind utilities. */

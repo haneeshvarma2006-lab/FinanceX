@@ -14,7 +14,7 @@ export async function listForUser(userId: string): Promise<PushSubscriptionRow[]
 
 export async function countForUser(userId: string): Promise<number> {
   const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
+    .select({ count: sql<number>`count(*)` })
     .from(pushSubscriptions)
     .where(eq(pushSubscriptions.userId, userId));
   return row?.count ?? 0;

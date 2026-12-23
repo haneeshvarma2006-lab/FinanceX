@@ -56,7 +56,7 @@ export async function saveBillPhoto(
 
   const id = newId();
   const storageKey = `bills/${userId}/${id}.jpg`;
-  await store.put(storageKey, input.bytes, 'image/jpeg');
+  await store.put(storageKey, input.bytes, { httpMetadata: { contentType: 'image/jpeg' } });
 
   try {
     return ok(

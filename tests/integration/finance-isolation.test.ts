@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { query, reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as repo from '@/modules/finance/repository';
@@ -14,11 +14,6 @@ import * as finance from '@/modules/finance/service';
  */
 
 const ctx = { ip: '203.0.113.50', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUserWithData(email: string) {
   const result = await identity.signUp(
@@ -56,11 +51,6 @@ async function makeUserWithData(email: string) {
 }
 
 beforeEach(reset);
-afterAll(async () => {
-  await reset();
-  await getPool().end();
-});
-
 describe('reading another account data', () => {
   it('cannot list it', async () => {
     const alice = await makeUserWithData('alice@example.com');
@@ -228,15 +218,15 @@ describe('cascade on account deletion', () => {
     const alice = await makeUserWithData('alice@example.com');
     const bob = await makeUserWithData('bob@example.com');
 
-    await getPool().query('delete from users where id = $1', [alice.user.id]);
+    await query('delete from users where id = ?1', [alice.user.id]);
 
     expect(await repo.countTransactions(bob.user.id)).toBe(1);
     expect(await repo.listAccounts(bob.user.id)).toHaveLength(1);
 
-    const { rows } = await getPool().query<{ c: string }>(
-      'select count(*)::text as c from transactions where user_id = $1',
+    const { rows } = await query<{ c: number }>(
+      'select count(*) as c from transactions where user_id = ?1',
       [alice.user.id],
     );
-    expect(rows[0]?.c).toBe('0');
+    expect(rows[0]?.c).toBe(0);
   });
 });

@@ -85,9 +85,8 @@ domain is the one remaining step to email every user; none is owned yet.
 
 ### D-08 — Hosting and deployment
 
-**Default:** Docker Compose (app + Postgres) as the reference deployment, plus a documented
-path to any Node host. Vercel and Neon are both reachable from this session but **no
-project has been created and no account state is assumed.**
+**Decided:** Cloudflare only — Workers, D1 and, if switched on, R2. See
+`DEPLOY-CLOUDFLARE.md`.
 
 ### D-09 — File storage for trade attachments
 

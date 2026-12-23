@@ -1,7 +1,7 @@
 import { createECDH, randomBytes } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import webpush from 'web-push';
-import { getPool } from '@/lib/db/client';
+import { reset } from '../db';
 import { resetEnvCache } from '@/lib/env';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
@@ -28,11 +28,6 @@ const sub = (id: string) => ({
 
 let sent: { endpoint: string; payload: Record<string, unknown> }[] = [];
 let outcome: push.DeliveryOutcome = 'delivered';
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(email: string) {
   const result = await identity.signUp(

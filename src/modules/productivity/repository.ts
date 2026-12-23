@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
-import { containsPattern } from '@/lib/query';
+import { containsText, inList } from '@/lib/db/columns';
 import {
   focusSessions,
   goalCheckpoints,
@@ -98,24 +98,15 @@ function taskConditions(userId: string, filter: TaskFilter) {
 
   if (filter.status?.length) conditions.push(inArray(tasks.status, filter.status));
   if (filter.projectId) conditions.push(eq(tasks.projectId, filter.projectId));
-  if (filter.goalIds) {
-    // An empty list means "no goals", which matches nothing — not everything.
-    if (filter.goalIds.length === 0) conditions.push(sql`false`);
-    else conditions.push(inArray(tasks.goalId, filter.goalIds));
-  }
+  // An empty list means "no goals", which matches nothing — not everything.
+  if (filter.goalIds) conditions.push(inList(tasks.goalId, filter.goalIds));
   if (filter.scheduledFrom) conditions.push(gte(tasks.scheduledFor, filter.scheduledFrom));
   if (filter.scheduledTo) conditions.push(lte(tasks.scheduledFor, filter.scheduledTo));
   if (filter.dueBefore) conditions.push(lte(tasks.dueAt, filter.dueBefore));
 
   if (filter.search) {
-    // Wildcards in the term are escaped by containsPattern, so searching for
-    // "50%" does not become "match anything after 50".
-    const pattern = containsPattern(filter.search);
     conditions.push(
-      or(
-        sql`${tasks.title} ilike ${pattern} escape '\\'`,
-        sql`${tasks.notes} ilike ${pattern} escape '\\'`,
-      )!,
+      or(containsText(tasks.title, filter.search), containsText(tasks.notes, filter.search))!,
     );
   }
 
@@ -147,7 +138,7 @@ export async function listTasks(userId: string, filter: TaskFilter = {}): Promis
 
 export async function countTasks(userId: string, filter: TaskFilter = {}): Promise<number> {
   const [row] = await db
-    .select({ count: sql<string>`count(*)::text` })
+    .select({ count: sql<number>`count(*)` })
     .from(tasks)
     .where(and(...taskConditions(userId, filter)));
 
@@ -219,10 +210,10 @@ export async function taskCounts(
 ): Promise<{ openToday: number; overdue: number; completedToday: number; openTotal: number }> {
   const [row] = await db
     .select({
-      openToday: sql<string>`count(*) filter (where ${tasks.status} in ('todo','doing') and ${tasks.scheduledFor} = ${today})::text`,
-      overdue: sql<string>`count(*) filter (where ${tasks.status} in ('todo','doing') and ${tasks.dueAt} < ${now.toISOString()}::timestamptz)::text`,
-      completedToday: sql<string>`count(*) filter (where ${tasks.status} = 'done' and ${tasks.completedAt} >= ${today}::date)::text`,
-      openTotal: sql<string>`count(*) filter (where ${tasks.status} in ('todo','doing'))::text`,
+      openToday: sql<number>`count(*) filter (where ${tasks.status} in ('todo','doing') and ${tasks.scheduledFor} = ${today})`,
+      overdue: sql<number>`count(*) filter (where ${tasks.status} in ('todo','doing') and ${tasks.dueAt} < ${now.getTime()})`,
+      completedToday: sql<number>`count(*) filter (where ${tasks.status} = 'done' and ${tasks.completedAt} >= ${Date.parse(today)})`,
+      openTotal: sql<number>`count(*) filter (where ${tasks.status} in ('todo','doing'))`,
     })
     .from(tasks)
     .where(eq(tasks.userId, userId));
@@ -257,7 +248,7 @@ export async function endFocusSession(userId: string, id: string): Promise<boole
 export async function focusMinutesSince(userId: string, since: Date): Promise<number> {
   const [row] = await db
     .select({
-      minutes: sql<string>`coalesce(sum(extract(epoch from (${focusSessions.endedAt} - ${focusSessions.startedAt})) / 60), 0)::int::text`,
+      minutes: sql<number>`cast(round(coalesce(sum(${focusSessions.endedAt} - ${focusSessions.startedAt}), 0) / 60000.0) as integer)`,
     })
     .from(focusSessions)
     .where(
@@ -508,7 +499,7 @@ export async function listNotifications(
 
 export async function countUnreadNotifications(userId: string): Promise<number> {
   const [row] = await db
-    .select({ count: sql<string>`count(*)::text` })
+    .select({ count: sql<number>`count(*)` })
     .from(notifications)
     .where(and(eq(notifications.userId, userId), isNull(notifications.readAt)));
 

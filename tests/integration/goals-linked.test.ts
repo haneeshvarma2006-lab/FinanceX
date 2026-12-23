@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as financeRepo from '@/modules/finance/repository';
@@ -18,11 +18,6 @@ import * as trading from '@/modules/trading/service';
 
 const ctx = { ip: '203.0.113.90', userAgent: 'vitest' };
 
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
-
 async function makeUser(email: string) {
   const result = await identity.signUp(
     signUpSchema.parse({
@@ -39,11 +34,6 @@ async function makeUser(email: string) {
 }
 
 beforeEach(reset);
-afterAll(async () => {
-  await reset();
-  await getPool().end();
-});
-
 describe('a goal that follows a money account', () => {
   it('tracks the balance as checkpoints and is achieved when it reaches the target', async () => {
     const user = await makeUser('saver@example.com');

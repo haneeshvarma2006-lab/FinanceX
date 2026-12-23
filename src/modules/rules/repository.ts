@@ -114,7 +114,7 @@ export async function listRuns(
  * "why didn't it fire?" answer without an unbounded table.
  */
 export async function pruneRuns(userId: string, keepPerRule = 50): Promise<number> {
-  const result = await db.execute(sql`
+  const pruned = await db.all(sql`
     delete from ${automationRuns}
     where ${automationRuns.userId} = ${userId}
       and ${automationRuns.id} in (
@@ -129,7 +129,8 @@ export async function pruneRuns(userId: string, keepPerRule = 50): Promise<numbe
         ) ranked
         where ranked.rn > ${keepPerRule}
       )
+    returning id
   `);
 
-  return result.rowCount ?? 0;
+  return pruned.length;
 }

@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
+import { inList, toBigInt } from '@/lib/db/columns';
 import {
   strategies,
   tradeExecutions,
@@ -198,12 +199,12 @@ export async function closedPnlSeries(
   if (tradingAccountId) conditions.push(eq(trades.tradingAccountId, tradingAccountId));
 
   const rows = await db
-    .select({ pnl: sql<string>`${trades.realizedPnlMinor}::text` })
+    .select({ pnl: trades.realizedPnlMinor })
     .from(trades)
     .where(and(...conditions))
     .orderBy(asc(trades.closedAt));
 
-  return rows.map((r) => BigInt(r.pnl));
+  return rows.map((r) => r.pnl);
 }
 
 /* ------------------------------------------------------------ executions --- */
@@ -259,7 +260,7 @@ export async function listNotesForTrades(
   return db
     .select()
     .from(tradeNotes)
-    .where(and(eq(tradeNotes.userId, userId), inArray(tradeNotes.tradeId, [...tradeIds])))
+    .where(and(eq(tradeNotes.userId, userId), inList(tradeNotes.tradeId, tradeIds)))
     .orderBy(asc(tradeNotes.createdAt));
 }
 
@@ -309,7 +310,7 @@ export async function realizedPnlSince(
   since: Date,
 ): Promise<bigint> {
   const [row] = await db
-    .select({ total: sql<string>`coalesce(sum(${trades.realizedPnlMinor}), 0)::text` })
+    .select({ total: sql<number>`coalesce(sum(${trades.realizedPnlMinor}), 0)` })
     .from(trades)
     .where(
       and(
@@ -319,5 +320,5 @@ export async function realizedPnlSince(
         gte(trades.closedAt, since),
       ),
     );
-  return BigInt(row?.total ?? '0');
+  return toBigInt(row?.total ?? 0);
 }

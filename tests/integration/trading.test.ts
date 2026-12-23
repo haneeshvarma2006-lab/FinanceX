@@ -1,16 +1,11 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as repo from '@/modules/trading/repository';
 import * as trading from '@/modules/trading/service';
 
 const ctx = { ip: '203.0.113.60', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeTrader(email = 'trader@example.com', environment = 'live') {
   const result = await identity.signUp(
@@ -38,11 +33,6 @@ async function makeTrader(email = 'trader@example.com', environment = 'live') {
 }
 
 beforeEach(reset);
-afterAll(async () => {
-  await reset();
-  await getPool().end();
-});
-
 describe('trade lifecycle', () => {
   it('moves planned -> open -> closed as executions arrive', async () => {
     const { user, account } = await makeTrader();

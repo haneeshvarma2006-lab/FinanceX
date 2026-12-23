@@ -3,10 +3,10 @@ import app from '../.open-next/worker.js';
 
 type Env = { APP_URL: string; CRON_SECRET?: string };
 
-export default {
+const worker = {
   fetch: app.fetch,
 
-  /** The daily bill reminders: the same guarded route Vercel's cron calls. */
+  /** The daily bill reminders: the app's own guarded route. */
   async scheduled(_event: unknown, env: Env, ctx: unknown) {
     const response: Response = await app.fetch(
       new Request(`${env.APP_URL}/api/cron/reminders`, {
@@ -19,3 +19,5 @@ export default {
     if (!response.ok) throw new Error(`Reminders job answered ${response.status}`);
   },
 };
+
+export default worker;

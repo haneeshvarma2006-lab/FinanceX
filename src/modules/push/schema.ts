@@ -1,12 +1,5 @@
-import {
-  index,
-  integer,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { timestamp } from '@/lib/db/columns';
 import { newId } from '@/lib/db/id';
 import { users } from '@/modules/identity/schema';
 
@@ -19,22 +12,22 @@ import { users } from '@/modules/identity/schema';
  * endpoint belongs to one account at a time: signing in as someone else on
  * the same phone moves it.
  */
-export const pushSubscriptions = pgTable(
+export const pushSubscriptions = sqliteTable(
   'push_subscriptions',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     endpoint: text().notNull(),
-    p256dh: varchar({ length: 200 }).notNull(),
-    auth: varchar({ length: 100 }).notNull(),
+    p256dh: text({ length: 200 }).notNull(),
+    auth: text({ length: 100 }).notNull(),
     /** "Chrome on Android": how the device is named in settings. */
-    label: varchar({ length: 80 }),
+    label: text({ length: 80 }),
     /** Failed deliveries in a row; the subscription is dropped after a few. */
     failures: integer().notNull().default(0),
-    lastSentAt: timestamp({ withTimezone: true }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastSentAt: timestamp(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('push_subscriptions_endpoint_key').on(t.endpoint),

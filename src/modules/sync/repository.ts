@@ -1,6 +1,9 @@
-import { and, asc, eq, gt, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, lte, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
-import { changeLog, type ChangeLogEntry } from './schema';
+import { toBigInt } from '@/lib/db/columns';
+import { changeLog, type ChangeLogEntry as Row } from './schema';
+
+export type ChangeLogEntry = Omit<Row, 'id'> & { id: bigint };
 
 /**
  * Delta reads for a syncing client. Scoped by `userId` like every other
@@ -14,22 +17,23 @@ export async function changesSince(
   cursor: bigint,
   limit = 200,
 ): Promise<ChangeLogEntry[]> {
-  return db
+  const rows = await db
     .select()
     .from(changeLog)
-    .where(and(eq(changeLog.userId, userId), gt(changeLog.id, cursor)))
+    .where(and(eq(changeLog.userId, userId), gt(changeLog.id, Number(cursor))))
     .orderBy(asc(changeLog.id))
     .limit(Math.min(limit, MAX_CHANGES_PER_PAGE));
+  return rows.map((row) => ({ ...row, id: BigInt(row.id) }));
 }
 
 /** The newest cursor for this user — what a fresh client starts from. */
 export async function latestCursor(userId: string): Promise<bigint> {
   const [row] = await db
-    .select({ max: sql<string>`coalesce(max(${changeLog.id}), 0)::text` })
+    .select({ max: sql<string>`coalesce(max(${changeLog.id}), 0)` })
     .from(changeLog)
     .where(eq(changeLog.userId, userId));
 
-  return BigInt(row?.max ?? '0');
+  return toBigInt(row?.max ?? 0);
 }
 
 /**
@@ -60,7 +64,7 @@ export async function deleteLogForUser(userId: string): Promise<number> {
 export async function pruneBefore(userId: string, cursor: bigint): Promise<number> {
   const rows = await db
     .delete(changeLog)
-    .where(and(eq(changeLog.userId, userId), sql`${changeLog.id} <= ${cursor}`))
+    .where(and(eq(changeLog.userId, userId), lte(changeLog.id, Number(cursor))))
     .returning({ id: changeLog.id });
 
   return rows.length;
@@ -69,9 +73,9 @@ export async function pruneBefore(userId: string, cursor: bigint): Promise<numbe
 /** The oldest entry still retained, for deciding whether a cursor is usable. */
 export async function oldestCursor(userId: string): Promise<bigint> {
   const [row] = await db
-    .select({ min: sql<string>`coalesce(min(${changeLog.id}), 0)::text` })
+    .select({ min: sql<string>`coalesce(min(${changeLog.id}), 0)` })
     .from(changeLog)
     .where(eq(changeLog.userId, userId));
 
-  return BigInt(row?.min ?? '0');
+  return toBigInt(row?.min ?? 0);
 }

@@ -1,16 +1,27 @@
-import { config } from 'dotenv';
+import { execFileSync } from 'node:child_process';
+import { rmSync } from 'node:fs';
 
-config({ path: '.env.test', override: true });
-
-/**
- * Migrate the test database once per run, then start from a clean slate.
- * Imports happen inside the function so the env above is already in place.
- */
-export default async function setup(): Promise<void> {
-  const { migrate } = await import('drizzle-orm/node-postgres/migrator');
-  const { db, getPool } = await import('../src/lib/db/client');
-
-  await migrate(db, { migrationsFolder: './db/migrations' });
-  await getPool().query('truncate table audit_log, sessions, rate_limits, users cascade');
-  await getPool().end();
+/** A fresh local D1, built from the real migrations, for each test file to copy. */
+export default function setup(): void {
+  rmSync('.wrangler/test', { recursive: true, force: true });
+  execFileSync(
+    'pnpm',
+    [
+      'exec',
+      'wrangler',
+      'd1',
+      'migrations',
+      'apply',
+      'DB',
+      '--local',
+      '--env',
+      'local',
+      '--persist-to',
+      '.wrangler/test/template',
+    ],
+    {
+      env: { ...process.env, CI: 'true', WRANGLER_SEND_METRICS: 'false' },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    },
+  );
 }

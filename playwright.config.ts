@@ -50,29 +50,17 @@ export default defineConfig({
   ],
 
   webServer: {
-    // Built output rather than dev, so the E2E run exercises the same code
-    // path production does — including the real CSP, which differs in dev.
-    command: 'pnpm build && pnpm start',
+    // The real thing: the built Worker on Cloudflare's own runtime, with an
+    // empty local database made from the migrations.
+    command: [
+      'pnpm cf:build',
+      'rm -rf .wrangler/e2e',
+      'pnpm db:migrate:local --persist-to .wrangler/e2e',
+      `wrangler dev --env local --env-file tests/e2e/worker.env --persist-to .wrangler/e2e --ip 127.0.0.1 --port ${PORT}`,
+    ].join(' && '),
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-    env: {
-      PORT: String(PORT),
-      NODE_ENV: 'production',
-      DATABASE_URL: 'postgresql://nestedflow:nestedflow@localhost:5432/nestedflow_e2e',
-      // Bill photos go to a folder here, so upload, view and delete run end to end.
-      BILL_STORAGE: 'local',
-      BILL_STORAGE_DIR: '.data/e2e-bills',
-      AUTH_SECRET: 'e2e-secret-at-least-32-characters-long-for-playwright',
-      APP_URL: baseURL,
-      TRUST_PROXY_HEADERS: 'false',
-      // Push turned on with a key pair made for these tests alone, and sends
-      // written to the log: there is no push service to reach from here.
-      VAPID_PUBLIC_KEY:
-        'BOcgEqvuYzMMFWcNHSfeCDahR3Db67b23boJ5N-5qEl_2VEM4m8IAUZHNCkkrRkNS_IGKlKukZh3sFPM5-lXTk4',
-      VAPID_PRIVATE_KEY: 'iTE699G6uRjC-o1cINr5m9masRiL6szDkTohEby-4-g',
-      VAPID_SUBJECT: 'mailto:e2e@example.com',
-      PUSH_TRANSPORT: 'log',
-    },
+    timeout: 300_000,
+    env: { CI: 'true', WRANGLER_SEND_METRICS: 'false' },
   },
 });

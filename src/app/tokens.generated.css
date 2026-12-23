@@ -78,7 +78,7 @@
   --accent-tasks: oklch(0.72 0.15 264);
   --accent-habits: oklch(0.8 0.08 230);
   --accent-finance: oklch(0.8 0.1 240);
-  --accent-trading: oklch(0.62 0.17 275);
+  --accent-trading: oklch(0.66 0.16 275);
   --accent-brand: oklch(0.72 0.15 264);
   --accent: var(--accent-brand);
   --accent-contrast: oklch(0.16 0.04 264);
@@ -108,8 +108,8 @@
   --text-secondary: oklch(0.4 0.02 264);
   --text-muted: oklch(0.52 0.018 264);
   --accent-tasks: oklch(0.47 0.23 264);
-  --accent-habits: oklch(0.55 0.1 230);
-  --accent-finance: oklch(0.54 0.13 245);
+  --accent-habits: oklch(0.51 0.1 230);
+  --accent-finance: oklch(0.52 0.13 245);
   --accent-trading: oklch(0.36 0.12 270);
   --accent-brand: oklch(0.47 0.23 264);
   --accent: var(--accent-brand);
@@ -170,7 +170,7 @@
   --brand-ink-subtle: oklch(0.69 0.012 262);
   --brand-tasks: oklch(0.72 0.15 264);
   --brand-finance: oklch(0.8 0.1 240);
-  --brand-trading: oklch(0.62 0.17 275);
+  --brand-trading: oklch(0.66 0.16 275);
   --brand-signal: oklch(0.72 0.15 264);
 }
 
@@ -182,7 +182,7 @@
   --brand-ink-muted: oklch(0.4 0.02 264);
   --brand-ink-subtle: oklch(0.52 0.018 264);
   --brand-tasks: oklch(0.47 0.23 264);
-  --brand-finance: oklch(0.54 0.13 245);
+  --brand-finance: oklch(0.52 0.13 245);
   --brand-trading: oklch(0.36 0.12 270);
   --brand-signal: oklch(0.47 0.23 264);
 }

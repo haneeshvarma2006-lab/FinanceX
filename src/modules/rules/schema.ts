@@ -1,15 +1,6 @@
 import { sql } from 'drizzle-orm';
-import {
-  boolean,
-  check,
-  index,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { check, index, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { boolean, json, timestamp } from '@/lib/db/columns';
 import { newId } from '@/lib/db/id';
 import { users } from '@/modules/identity/schema';
 
@@ -23,28 +14,28 @@ import { users } from '@/modules/identity/schema';
  * that evaluates user-supplied expressions is a remote code execution feature
  * wearing a friendly hat.
  */
-export const automationRules = pgTable(
+export const automationRules = sqliteTable(
   'automation_rules',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    name: varchar({ length: 120 }).notNull(),
+    name: text({ length: 120 }).notNull(),
     enabled: boolean().notNull().default(true),
 
     /** See TRIGGERS in triggers.ts. */
-    triggerType: varchar({ length: 48 }).notNull(),
-    triggerConfig: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    triggerType: text({ length: 48 }).notNull(),
+    triggerConfig: json().$type<Record<string, unknown>>().notNull().default({}),
 
     /** See ACTIONS in actions.ts. */
-    actionType: varchar({ length: 48 }).notNull(),
-    actionConfig: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    actionType: text({ length: 48 }).notNull(),
+    actionConfig: json().$type<Record<string, unknown>>().notNull().default({}),
 
-    lastFiredAt: timestamp({ withTimezone: true }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastFiredAt: timestamp(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('automation_rules_user_enabled_idx').on(t.userId, t.enabled),
@@ -59,26 +50,26 @@ export const automationRules = pgTable(
  * unless the misses are recorded too. This is what lets the UI answer "why
  * didn't that fire?" — which is the question users actually ask.
  */
-export const automationRuns = pgTable(
+export const automationRuns = sqliteTable(
   'automation_runs',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    ruleId: varchar({ length: 36 })
+    ruleId: text({ length: 36 })
       .notNull()
       .references(() => automationRules.id, { onDelete: 'cascade' }),
 
     /** fired | not_matched | suppressed | error */
-    status: varchar({ length: 16 }).notNull(),
+    status: text({ length: 16 }).notNull(),
     /** Plain-language explanation, shown to the user verbatim. */
     reason: text().notNull(),
 
     /** The observed values the decision was made from, for auditability. */
-    observed: jsonb().$type<Record<string, unknown>>(),
+    observed: json().$type<Record<string, unknown>>(),
 
-    firedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    firedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('automation_runs_rule_fired_idx').on(t.ruleId, t.firedAt),

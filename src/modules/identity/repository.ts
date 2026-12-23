@@ -1,5 +1,6 @@
 import { and, eq, gt, isNull, lt, ne, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
+import { changeLog } from '@/modules/sync/schema';
 import {
   auditLog,
   consents,
@@ -178,13 +179,13 @@ export async function bumpRateLimit(
       target: rateLimits.key,
       set: {
         count: sql`case
-          when ${rateLimits.windowStartedAt} < ${now.toISOString()}::timestamptz - make_interval(secs => ${windowSeconds})
+          when ${rateLimits.windowStartedAt} < ${now.getTime() - windowSeconds * 1000}
           then 1
           else ${rateLimits.count} + 1
         end`,
         windowStartedAt: sql`case
-          when ${rateLimits.windowStartedAt} < ${now.toISOString()}::timestamptz - make_interval(secs => ${windowSeconds})
-          then ${now.toISOString()}::timestamptz
+          when ${rateLimits.windowStartedAt} < ${now.getTime() - windowSeconds * 1000}
+          then ${now.getTime()}
           else ${rateLimits.windowStartedAt}
         end`,
       },
@@ -338,7 +339,7 @@ export async function setPasswordHash(
     .set({
       passwordHash,
       updatedAt: now,
-      emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, ${now.toISOString()}::timestamptz)`,
+      emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, ${now.getTime()})`,
     })
     .where(eq(users.id, userId));
 }
@@ -466,15 +467,16 @@ export async function cancelDeletionRequest(userId: string): Promise<void> {
  * removes the account's data rather than merely hiding it.
  */
 export async function hardDeleteUser(userId: string): Promise<void> {
-  await db.delete(users).where(eq(users.id, userId));
-
   /**
-   * The cascade above fires the change-log triggers, so deleting the user
-   * writes a final burst of 'deleted' entries. `change_log.user_id` has no
-   * foreign key precisely so those inserts succeed; they are cleared here
-   * instead, after the cascade has finished.
+   * The cascade fires the change-log triggers, so deleting the user writes a
+   * final burst of 'deleted' entries. `change_log.user_id` has no foreign key
+   * precisely so those inserts succeed; they are cleared straight after, in
+   * the same batch.
    */
-  await db.execute(sql`delete from change_log where user_id = ${userId}`);
+  await db.batch([
+    db.delete(users).where(eq(users.id, userId)),
+    db.delete(changeLog).where(eq(changeLog.userId, userId)),
+  ]);
 }
 
 /* --------------------------------------------- pending registrations --- */

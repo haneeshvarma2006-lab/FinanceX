@@ -1,17 +1,6 @@
 import { sql } from 'drizzle-orm';
-import {
-  boolean,
-  check,
-  date,
-  index,
-  integer,
-  pgTable,
-  smallint,
-  text,
-  timestamp,
-  uniqueIndex,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { boolean, date, timestamp } from '@/lib/db/columns';
 import { newId } from '@/lib/db/id';
 import { accounts } from '@/modules/finance/schema';
 import { users } from '@/modules/identity/schema';
@@ -26,21 +15,21 @@ import { tradingAccounts } from '@/modules/trading/schema';
  * product.
  */
 
-export const projects = pgTable(
+export const projects = sqliteTable(
   'projects',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    name: varchar({ length: 120 }).notNull(),
-    description: varchar({ length: 500 }),
-    color: varchar({ length: 16 }),
+    name: text({ length: 120 }).notNull(),
+    description: text({ length: 500 }),
+    color: text({ length: 16 }),
 
-    archivedAt: timestamp({ withTimezone: true }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('projects_user_id_idx').on(t.userId),
@@ -48,55 +37,55 @@ export const projects = pgTable(
   ],
 );
 
-export const tasks = pgTable(
+export const tasks = sqliteTable(
   'tasks',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    projectId: varchar({ length: 36 }).references(() => projects.id, { onDelete: 'set null' }),
+    projectId: text({ length: 36 }).references(() => projects.id, { onDelete: 'set null' }),
     /**
      * The goal this task moves forward. Goals sit above tasks: a task is how
      * a goal gets done, so a task may name the one it serves.
      */
-    goalId: varchar({ length: 36 }).references(() => goals.id, { onDelete: 'set null' }),
+    goalId: text({ length: 36 }).references(() => goals.id, { onDelete: 'set null' }),
 
-    title: varchar({ length: 240 }).notNull(),
+    title: text({ length: 240 }).notNull(),
     notes: text(),
     /**
      * What kind of time this is — see TASK_CATEGORIES. One tap when adding,
      * so a day's list reads as work, trading, gym, meals and sleep at a glance.
      */
-    category: varchar({ length: 16 }),
+    category: text({ length: 16 }),
 
     /** todo | doing | done | cancelled */
-    status: varchar({ length: 16 }).notNull().default('todo'),
+    status: text({ length: 16 }).notNull().default('todo'),
     /** 1 highest .. 4 lowest. Matches the four-level convention users expect. */
-    priority: smallint().notNull().default(3),
+    priority: integer().notNull().default(3),
 
     /** A hard deadline — an instant, because "due at 5pm" is a real thing. */
-    dueAt: timestamp({ withTimezone: true }),
+    dueAt: timestamp(),
     /** The day you intend to do it. A calendar day, not an instant. */
     scheduledFor: date(),
     estimateMinutes: integer(),
 
-    completedAt: timestamp({ withTimezone: true }),
+    completedAt: timestamp(),
 
     /**
      * RFC 5545 RRULE. Only the NEXT occurrence is ever materialised, on
      * completion — expanding an infinite series into rows is how a recurring
      * task list becomes unusable.
      */
-    rrule: varchar({ length: 500 }),
+    rrule: text({ length: 500 }),
     /** The task this one was generated from, for a recurring series. */
-    recurrenceParentId: varchar({ length: 36 }),
+    recurrenceParentId: text({ length: 36 }),
 
     /** Manual ordering within a day or project. Sparse, so a reorder is one write. */
     sortKey: integer().notNull().default(0),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     // The dashboard's hottest query: this user's open work, by day.
@@ -120,45 +109,45 @@ export const tasks = pgTable(
 );
 
 /** A focus block. Kept separate from tasks so a session survives task deletion. */
-export const focusSessions = pgTable(
+export const focusSessions = sqliteTable(
   'focus_sessions',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    taskId: varchar({ length: 36 }).references(() => tasks.id, { onDelete: 'set null' }),
+    taskId: text({ length: 36 }).references(() => tasks.id, { onDelete: 'set null' }),
 
-    startedAt: timestamp({ withTimezone: true }).notNull(),
-    endedAt: timestamp({ withTimezone: true }),
+    startedAt: timestamp().notNull(),
+    endedAt: timestamp(),
     plannedMinutes: integer().notNull().default(25),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [index('focus_sessions_user_started_idx').on(t.userId, t.startedAt)],
 );
 
-export const habits = pgTable(
+export const habits = sqliteTable(
   'habits',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    name: varchar({ length: 120 }).notNull(),
-    description: varchar({ length: 500 }),
-    color: varchar({ length: 16 }),
+    name: text({ length: 120 }).notNull(),
+    description: text({ length: 500 }),
+    color: text({ length: 16 }),
 
     /** daily | weekly */
-    cadence: varchar({ length: 16 }).notNull().default('daily'),
+    cadence: text({ length: 16 }).notNull().default('daily'),
     /** How many times per period counts as done. */
-    targetPerPeriod: smallint().notNull().default(1),
+    targetPerPeriod: integer().notNull().default(1),
 
-    archivedAt: timestamp({ withTimezone: true }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('habits_user_id_idx').on(t.userId),
@@ -174,23 +163,23 @@ export const habits = pgTable(
  * The unique constraint is what makes logging idempotent: a double tap cannot
  * create two entries, and a streak computed from these rows cannot double-count.
  */
-export const habitEntries = pgTable(
+export const habitEntries = sqliteTable(
   'habit_entries',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    habitId: varchar({ length: 36 })
+    habitId: text({ length: 36 })
       .notNull()
       .references(() => habits.id, { onDelete: 'cascade' }),
 
     onDate: date().notNull(),
-    count: smallint().notNull().default(1),
-    note: varchar({ length: 500 }),
+    count: integer().notNull().default(1),
+    note: text({ length: 500 }),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     uniqueIndex('habit_entries_habit_date_key').on(t.habitId, t.onDate),
@@ -199,15 +188,15 @@ export const habitEntries = pgTable(
   ],
 );
 
-export const goals = pgTable(
+export const goals = sqliteTable(
   'goals',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    title: varchar({ length: 200 }).notNull(),
+    title: text({ length: 200 }).notNull(),
     description: text(),
 
     /**
@@ -216,32 +205,32 @@ export const goals = pgTable(
      * habit     — sustain a habit for a period
      * milestone — a binary done/not-done outcome
      */
-    kind: varchar({ length: 16 }).notNull().default('numeric'),
+    kind: text({ length: 16 }).notNull().default('numeric'),
 
     /**
      * Stored as text and parsed by the domain, because a financial goal's
      * value is integer minor units while a numeric goal's may be fractional.
      * One numeric column cannot serve both without losing precision on one.
      */
-    targetValue: varchar({ length: 32 }).notNull(),
-    currentValue: varchar({ length: 32 }).notNull().default('0'),
-    unit: varchar({ length: 24 }),
-    currency: varchar({ length: 3 }),
+    targetValue: text({ length: 32 }).notNull(),
+    currentValue: text({ length: 32 }).notNull().default('0'),
+    unit: text({ length: 24 }),
+    currency: text({ length: 3 }),
 
     /** Set for a habit-kind goal. */
-    habitId: varchar({ length: 36 }).references(() => habits.id, { onDelete: 'set null' }),
+    habitId: text({ length: 36 }).references(() => habits.id, { onDelete: 'set null' }),
 
     /**
      * A money goal can follow an account instead of manual check-ins: its
      * progress is that account's balance, recorded as a checkpoint whenever
      * it changes.
      */
-    accountId: varchar({ length: 36 }).references(() => accounts.id, { onDelete: 'set null' }),
+    accountId: text({ length: 36 }).references(() => accounts.id, { onDelete: 'set null' }),
     /**
      * Or a trading account: progress is the realised profit on trades closed
      * there since the goal started — "pass the challenge", "make ₹50,000".
      */
-    tradingAccountId: varchar({ length: 36 }).references(() => tradingAccounts.id, {
+    tradingAccountId: text({ length: 36 }).references(() => tradingAccounts.id, {
       onDelete: 'set null',
     }),
 
@@ -249,11 +238,11 @@ export const goals = pgTable(
     targetDate: date(),
 
     /** active | achieved | abandoned */
-    status: varchar({ length: 16 }).notNull().default('active'),
-    achievedAt: timestamp({ withTimezone: true }),
+    status: text({ length: 16 }).notNull().default('active'),
+    achievedAt: timestamp(),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('goals_user_status_idx').on(t.userId, t.status),
@@ -274,21 +263,21 @@ export const goals = pgTable(
  * the record — which is what makes "review history" answerable rather than just
  * showing today's number.
  */
-export const goalCheckpoints = pgTable(
+export const goalCheckpoints = sqliteTable(
   'goal_checkpoints',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    goalId: varchar({ length: 36 })
+    goalId: text({ length: 36 })
       .notNull()
       .references(() => goals.id, { onDelete: 'cascade' }),
 
-    value: varchar({ length: 32 }).notNull(),
-    note: varchar({ length: 500 }),
-    recordedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    value: text({ length: 32 }).notNull(),
+    note: text({ length: 500 }),
+    recordedAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [index('goal_checkpoints_goal_recorded_idx').on(t.goalId, t.recordedAt)],
 );
@@ -299,34 +288,34 @@ export const goalCheckpoints = pgTable(
  * Distinct from email: these are always available and need no provider, which
  * is why they are the notification channel that actually works in this build.
  */
-export const notifications = pgTable(
+export const notifications = sqliteTable(
   'notifications',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
     /** See NOTIFICATION_KINDS. Governs which preference gates it. */
-    kind: varchar({ length: 40 }).notNull(),
-    title: varchar({ length: 200 }).notNull(),
-    body: varchar({ length: 1000 }),
+    kind: text({ length: 40 }).notNull(),
+    title: text({ length: 200 }).notNull(),
+    body: text({ length: 1000 }),
 
     /** Where clicking it should go. Validated as a same-origin path on write. */
-    href: varchar({ length: 300 }),
+    href: text({ length: 300 }),
 
-    entityType: varchar({ length: 40 }),
-    entityId: varchar({ length: 36 }),
+    entityType: text({ length: 40 }),
+    entityId: text({ length: 36 }),
 
     /**
      * Deduplication key. A unique partial index on this stops the same daily
      * digest or the same budget warning being raised twice.
      */
-    dedupeKey: varchar({ length: 200 }),
+    dedupeKey: text({ length: 200 }),
 
-    readAt: timestamp({ withTimezone: true }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    readAt: timestamp(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('notifications_user_created_idx').on(t.userId, t.createdAt),
@@ -341,18 +330,18 @@ export const notifications = pgTable(
 );
 
 /** Per-user, per-kind switch for in-app notifications. */
-export const notificationPreferences = pgTable(
+export const notificationPreferences = sqliteTable(
   'notification_preferences',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    kind: varchar({ length: 40 }).notNull(),
+    kind: text({ length: 40 }).notNull(),
     enabled: boolean().notNull().default(true),
 
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [uniqueIndex('notification_preferences_user_kind_key').on(t.userId, t.kind)],
 );

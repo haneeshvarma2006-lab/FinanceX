@@ -78,17 +78,3 @@ export const searchSchema = z.object({
     .optional()
     .transform((value) => (value ? value : undefined)),
 });
-
-/**
- * Escape a user term for a SQL LIKE/ILIKE pattern.
- *
- * Without this, a term containing % or _ silently becomes a wildcard — so
- * searching for "50%" would match far more than the user asked for.
- */
-export function escapeLike(term: string): string {
-  return term.replace(/[\\%_]/g, (char) => `\\${char}`);
-}
-
-export function containsPattern(term: string): string {
-  return `%${escapeLike(term)}%`;
-}

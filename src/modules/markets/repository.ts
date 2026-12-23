@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
+import { inList } from '@/lib/db/columns';
 import {
   holdings,
   marketQuotes,
@@ -12,10 +13,7 @@ import {
 
 export async function findQuotes(ids: readonly string[]): Promise<Map<string, MarketQuoteRow>> {
   if (ids.length === 0) return new Map();
-  const rows = await db
-    .select()
-    .from(marketQuotes)
-    .where(inArray(marketQuotes.id, [...ids]));
+  const rows = await db.select().from(marketQuotes).where(inList(marketQuotes.id, ids));
   return new Map(rows.map((r) => [r.id, r]));
 }
 

@@ -5,22 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Offline · NestedFlow</title>
     <style>
+      /* White, like the app's default; no scripts or cookies here to ask. */
       :root {
-        color-scheme: dark light;
-        --bg: #06070a;
-        --fg: #f3f4f7;
-        --muted: #9a9fab;
-        --line: #22252c;
-        --accent: #c9f14c;
-        --on-accent: #10160a;
-      }
-      @media (prefers-color-scheme: light) {
-        :root {
-          --bg: #f7f6f2;
-          --fg: #14171f;
-          --muted: #5a5f6b;
-          --line: #e5e5e5;
-        }
+        --bg: #f9fafb;
+        --fg: #0e141f;
+        --muted: #646974;
+        --accent: #1045d9;
+        --on-accent: #ffffff;
       }
       * {
         box-sizing: border-box;
@@ -59,7 +50,7 @@
       a {
         display: inline-block;
         padding: 10px 20px;
-        border-radius: 999px;
+        border-radius: 8px;
         background: var(--accent);
         color: var(--on-accent);
         text-decoration: none;
@@ -71,7 +62,7 @@
   <body>
     <main>
       <svg viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="14" fill="#101317" />
+        <rect width="64" height="64" rx="14" fill="#1045d9" />
         <g fill="none" stroke-linecap="round" stroke-linejoin="round">
           <rect
             x="13"
@@ -79,7 +70,7 @@
             width="38"
             height="38"
             rx="11"
-            stroke="#c9f14c"
+            stroke="#ffffff"
             stroke-opacity="0.35"
             stroke-width="2.5"
           />
@@ -89,11 +80,11 @@
             width="20"
             height="20"
             rx="6"
-            stroke="#c9f14c"
+            stroke="#ffffff"
             stroke-opacity="0.6"
             stroke-width="2.5"
           />
-          <path d="M14 44c8 0 10-24 18-24s10 24 18 24" stroke="#c9f14c" stroke-width="3.5" />
+          <path d="M14 44c8 0 10-24 18-24s10 24 18 24" stroke="#ffffff" stroke-width="3.5" />
         </g>
       </svg>
       <h1>You're offline</h1>

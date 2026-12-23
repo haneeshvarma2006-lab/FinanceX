@@ -16,13 +16,13 @@ settings, dashboard, tasks and projects, goals and habits, finance, trading
 journal, notifications, query/export primitives, and privacy controls. A
 user-editable rules engine and a focus-timer UI are not started.
 
-| Gate                      | Result                                       |
-| ------------------------- | -------------------------------------------- |
-| Lint / format / typecheck | clean                                        |
-| Dependency audit          | no known vulnerabilities                     |
-| Unit + integration tests  | **217 passing** against real PostgreSQL      |
-| End-to-end tests          | **23 passing** in Chromium, production build |
-| Build                     | 20 routes                                    |
+| Gate                      | Result                             |
+| ------------------------- | ---------------------------------- |
+| Lint / format / typecheck | clean                              |
+| Dependency audit          | no known vulnerabilities           |
+| Unit + integration tests  | against real local D1 databases    |
+| End-to-end tests          | Chromium, against the built Worker |
+| Build                     | 20 routes                          |
 
 Full evidence in [`docs/STATUS.md`](docs/STATUS.md).
 
@@ -63,7 +63,7 @@ Full evidence in [`docs/STATUS.md`](docs/STATUS.md).
 | [`docs/NAME-RESEARCH.md`](docs/NAME-RESEARCH.md)         | Name conflicts found, with sources and dates     |
 | [`docs/LICENSES.md`](docs/LICENSES.md)                   | Dependency and asset licence inventory           |
 | [`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md) | What must happen before deploying                |
-| [`docs/DEPLOY-VERCEL.md`](docs/DEPLOY-VERCEL.md)         | Deploying to Vercel, and the traps in doing so   |
+| [`docs/DEPLOY-CLOUDFLARE.md`](docs/DEPLOY-CLOUDFLARE.md) | Running it on Cloudflare                         |
 | [`docs/OPEN-DECISIONS.md`](docs/OPEN-DECISIONS.md)       | Open questions, defaults, risk register          |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md)                     | Milestones and acceptance criteria               |
 
@@ -71,9 +71,8 @@ Full evidence in [`docs/STATUS.md`](docs/STATUS.md).
 
 ```bash
 pnpm install
-cp .env.example .env          # then fill in DATABASE_URL and AUTH_SECRET
-createdb nestedflow
-pnpm db:migrate
+cp .env.example .env          # then fill in AUTH_SECRET
+pnpm db:migrate:local
 pnpm dev
 ```
 
@@ -82,7 +81,7 @@ to start if the environment is incomplete, rather than failing later.
 
 ```bash
 pnpm verify      # lint + typecheck + test + build
-pnpm test:e2e    # production build, real browser
+pnpm test:e2e    # the built Worker, real browser
 ```
 
 ## Deliberate limitations
@@ -104,7 +103,7 @@ recorded and say nothing about future results.
 
 ## Design attribution
 
-Visual direction — dark, calm, domain-coloured — is informed by a reference
+Visual direction (`docs/DESIGN.md`) began from a reference
 image supplied by the project owner. Its branding, wordmark, illustrations,
 icon set and layout compositions are **not** reproduced. There are no image
 assets in this repository; every visual element is CSS or an inline SVG icon

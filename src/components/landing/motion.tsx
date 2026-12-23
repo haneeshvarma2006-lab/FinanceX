@@ -47,7 +47,7 @@ export function Counter({
   className,
 }: {
   value: number;
-  format: 'inr' | 'percent' | 'signedPercent' | 'decimal';
+  format: 'inr' | 'percent' | 'signedPercent';
   className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -82,7 +82,6 @@ const FORMAT = {
   inr: (n: number) => inr.format(Math.round(n)),
   percent: (n: number) => `${Math.round(n)}%`,
   signedPercent: (n: number) => `+${n.toFixed(1)}%`,
-  decimal: (n: number) => n.toFixed(2),
 } as const;
 
 /* ----------------------------------------------------------------- in view */

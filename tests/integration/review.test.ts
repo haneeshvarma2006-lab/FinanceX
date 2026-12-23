@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as financeRepo from '@/modules/finance/repository';
@@ -22,11 +22,6 @@ import { buildWealth } from '@/modules/dashboard/wealth';
 
 const ctx = { ip: '203.0.113.93', userAgent: 'vitest' };
 const WEEK = { start: '2026-09-28', end: '2026-10-04' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(email: string) {
   const result = await identity.signUp(
@@ -74,7 +69,6 @@ async function losingTrade(userId: string, accountId: string, day: string, feeli
 
 describe('weekly review', () => {
   beforeEach(reset);
-  afterAll(reset);
 
   it('counts the week from the records and names the costliest pattern', async () => {
     const user = await makeUser('review@example.com');

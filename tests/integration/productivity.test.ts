@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { query, reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as repo from '@/modules/productivity/repository';
@@ -7,11 +7,6 @@ import * as productivity from '@/modules/productivity/service';
 import { notify, seedNotificationPreferences } from '@/modules/productivity/notifications';
 
 const ctx = { ip: '203.0.113.80', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(email = 'doer@example.com') {
   const result = await identity.signUp(
@@ -29,11 +24,6 @@ async function makeUser(email = 'doer@example.com') {
 }
 
 beforeEach(reset);
-afterAll(async () => {
-  await reset();
-  await getPool().end();
-});
-
 describe('tasks', () => {
   it('creates and completes a task', async () => {
     const user = await makeUser();
@@ -83,7 +73,7 @@ describe('tasks', () => {
 
     // A done task with no completion time would make history and streaks lie.
     await expect(
-      getPool().query("update tasks set status = 'done' where id = $1", [created.value.id]),
+      query("update tasks set status = 'done' where id = ?1", [created.value.id]),
     ).rejects.toThrow();
   });
 

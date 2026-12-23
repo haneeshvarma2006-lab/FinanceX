@@ -1,15 +1,11 @@
-import 'dotenv/config';
 import { defineConfig } from 'drizzle-kit';
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error('DATABASE_URL is required to run drizzle-kit');
-
+// Only writes migration files. Wrangler applies them: `pnpm db:migrate`.
 export default defineConfig({
   schema: './src/modules/**/schema.ts',
   out: './db/migrations',
-  dialect: 'postgresql',
+  dialect: 'sqlite',
   casing: 'snake_case',
-  dbCredentials: { url },
   strict: true,
   verbose: true,
 });

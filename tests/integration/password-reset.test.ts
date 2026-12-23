@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { addMinutes } from 'date-fns';
-import { getPool } from '@/lib/db/client';
+import { query, reset } from '../db';
 import { resetEnvCache } from '@/lib/env';
 import * as identity from '@/modules/identity/service';
 import * as passwordReset from '@/modules/identity/password-reset';
@@ -14,9 +14,7 @@ const NEW_PASSWORD = 'a completely different passphrase';
 type Sent = { to: string; subject: string; text: string };
 
 async function wipe() {
-  await getPool().query(
-    'truncate table email_log, email_tokens, email_preferences, audit_log, sessions, rate_limits, users cascade',
-  );
+  await reset();
 }
 
 async function makeUser(address = 'reset@example.com') {
@@ -68,7 +66,6 @@ afterEach(() => {
 
 afterAll(async () => {
   await wipe();
-  await getPool().end();
 });
 
 describe('the full reset journey', () => {
@@ -112,8 +109,8 @@ describe('the full reset journey', () => {
     );
     if (!done.ok) throw new Error('reset failed');
 
-    const { rows } = await getPool().query<{ n: number }>(
-      'select count(*)::int as n from sessions where user_id = $1',
+    const { rows } = await query<{ n: number }>(
+      'select count(*) as n from sessions where user_id = ?1',
       [user.id],
     );
     expect(rows[0]!.n).toBe(1);
@@ -145,8 +142,8 @@ describe('the full reset journey', () => {
       ctx,
     );
 
-    const { rows } = await getPool().query<{ verified: Date | null }>(
-      'select email_verified_at as verified from users where id = $1',
+    const { rows } = await query<{ verified: Date | null }>(
+      'select email_verified_at as verified from users where id = ?1',
       [user.id],
     );
     expect(rows[0]!.verified).not.toBeNull();
@@ -246,7 +243,7 @@ describe('the link', () => {
     await requestFor('reset@example.com');
     const token = tokenFrom(sent[0]!);
 
-    const { rows } = await getPool().query<{ token_hash: string }>(
+    const { rows } = await query<{ token_hash: string }>(
       "select token_hash from email_tokens where kind = 'password_reset'",
     );
     expect(rows).toHaveLength(1);
@@ -347,7 +344,7 @@ describe('when email cannot reach users', () => {
 
     expect(await requestFor('reset@example.com')).toEqual({ ok: true });
 
-    const { rows } = await getPool().query<{ status: string }>(
+    const { rows } = await query<{ status: string }>(
       "select status from email_log where subject like 'Reset your%'",
     );
     expect(rows.map((r) => r.status)).toEqual(['failed']);

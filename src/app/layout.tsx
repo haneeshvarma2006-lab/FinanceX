@@ -12,6 +12,7 @@ import { GeistSans } from 'geist/font/sans';
 // figures. The width axis is what sets it wide.
 import '@fontsource-variable/anek-latin/wdth.css';
 import './globals.css';
+import { barColor } from '@nestedflow/tokens';
 import { Splash } from '@/components/splash';
 import { brand } from '@/lib/brand';
 import { parseTheme, THEME_COOKIE } from '@/lib/theme';
@@ -23,15 +24,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   // iPhones read their home-screen icon and full-screen mode from these.
   icons: { apple: '/icons/apple-touch-icon.png' },
-  appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: 'black-translucent' },
+  appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: 'default' },
 };
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#06070a' },
-    { media: '(prefers-color-scheme: light)', color: '#f7f6f2' },
-  ],
-};
+export async function generateViewport(): Promise<Viewport> {
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  return { themeColor: barColor[theme] };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // White unless the visitor chose Black; rendered on the server so the

@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { query, reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as productivity from '@/modules/productivity/service';
@@ -11,11 +11,6 @@ import { STARTER_RULES } from '@/modules/rules/defaults';
 import { TRIGGER_TYPES } from '@/modules/rules/triggers';
 
 const ctx = { ip: '203.0.113.90', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(email = 'rules@example.com') {
   const result = await identity.signUp(
@@ -37,11 +32,6 @@ function snapshotFor(user: { id: string; timezone: string; baseCurrency: string 
 }
 
 beforeEach(reset);
-afterAll(async () => {
-  await reset();
-  await getPool().end();
-});
-
 describe('starter rules', () => {
   it('are seeded at signup as editable rows, not hardcoded conditions', async () => {
     const user = await makeUser();
@@ -178,8 +168,8 @@ describe('evaluation', () => {
     const user = await makeUser();
 
     // Simulate a stored rule whose config is no longer acceptable.
-    await getPool().query(
-      `update automation_rules set trigger_config = '{"count": -5}'::jsonb where name = 'Overdue work' and user_id = $1`,
+    await query(
+      `update automation_rules set trigger_config = '{"count": -5}' where name = 'Overdue work' and user_id = ?1`,
       [user.id],
     );
 
@@ -192,8 +182,8 @@ describe('evaluation', () => {
 
   it('records an error for an unknown trigger type', async () => {
     const user = await makeUser();
-    await getPool().query(
-      `update automation_rules set trigger_type = 'does_not_exist' where name = 'Overdue work' and user_id = $1`,
+    await query(
+      `update automation_rules set trigger_type = 'does_not_exist' where name = 'Overdue work' and user_id = ?1`,
       [user.id],
     );
 
@@ -208,10 +198,9 @@ describe('thresholds', () => {
 
     const rules = await repo.listRules(user.id);
     const overdueRule = rules.find((r) => r.name === 'Overdue work')!;
-    await getPool().query(
-      `update automation_rules set trigger_config = '{"count": 3}'::jsonb where id = $1`,
-      [overdueRule.id],
-    );
+    await query(`update automation_rules set trigger_config = '{"count": 3}' where id = ?1`, [
+      overdueRule.id,
+    ]);
 
     await productivity.createTask(user.id, {
       title: 'Late one',

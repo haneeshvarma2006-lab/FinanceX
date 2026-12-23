@@ -37,10 +37,10 @@ export async function countDecisionsBetween(
 ): Promise<{ made: number; reviewed: number; right: number; wrong: number }> {
   const [row] = await db
     .select({
-      made: sql<number>`count(*) filter (where ${decisions.createdAt} >= ${from} and ${decisions.createdAt} < ${to})::int`,
-      reviewed: sql<number>`count(*) filter (where ${decisions.reviewedAt} >= ${from} and ${decisions.reviewedAt} < ${to})::int`,
-      right: sql<number>`count(*) filter (where ${decisions.reviewedAt} >= ${from} and ${decisions.reviewedAt} < ${to} and ${decisions.verdict} = 'right')::int`,
-      wrong: sql<number>`count(*) filter (where ${decisions.reviewedAt} >= ${from} and ${decisions.reviewedAt} < ${to} and ${decisions.verdict} = 'wrong')::int`,
+      made: sql<number>`count(*) filter (where ${decisions.createdAt} >= ${from.getTime()} and ${decisions.createdAt} < ${to.getTime()})`,
+      reviewed: sql<number>`count(*) filter (where ${decisions.reviewedAt} >= ${from.getTime()} and ${decisions.reviewedAt} < ${to.getTime()})`,
+      right: sql<number>`count(*) filter (where ${decisions.reviewedAt} >= ${from.getTime()} and ${decisions.reviewedAt} < ${to.getTime()} and ${decisions.verdict} = 'right')`,
+      wrong: sql<number>`count(*) filter (where ${decisions.reviewedAt} >= ${from.getTime()} and ${decisions.reviewedAt} < ${to.getTime()} and ${decisions.verdict} = 'wrong')`,
     })
     .from(decisions)
     .where(eq(decisions.userId, userId));

@@ -53,6 +53,7 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
 
   return (
     <Card>
+      <h2 className="sr-only">Wealth</h2>
       <dl className="grid grid-cols-2 gap-px bg-border-subtle lg:grid-cols-4">
         <Tile
           label={`Net worth in ${wealth.currency}`}

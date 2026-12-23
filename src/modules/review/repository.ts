@@ -1,5 +1,8 @@
-import { and, asc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, ne, sql } from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { db } from '@/lib/db/client';
+import { inList, toBigInt } from '@/lib/db/columns';
+import { dayIn, startOfDay } from '@/lib/dates';
 import { decisions } from '@/modules/decisions/schema';
 import { categories, transactions } from '@/modules/finance/schema';
 import { notes } from '@/modules/notes/schema';
@@ -10,28 +13,29 @@ import type { WeekRange } from './analysis';
 /**
  * Aggregates for one calendar week in the user's own timezone.
  *
- * Instants (completion, close, creation) are converted to the user's local
- * date in SQL with AT TIME ZONE, so "Tuesday" means their Tuesday — not the
- * server's, and not UTC's.
+ * SQLite knows no timezones, so the week is turned into two instants here:
+ * the start of the user's Monday and the start of the Monday after. "Tuesday"
+ * means their Tuesday — not the server's, and not UTC's.
  */
-
-const localDay = (column: unknown, timezone: string) =>
-  sql`(${column} at time zone ${timezone})::date`;
+const during = (column: SQLiteColumn, timezone: string, week: WeekRange) => {
+  const next = new Date(Date.parse(week.end) + 86_400_000).toISOString().slice(0, 10);
+  return sql`(${column} >= ${startOfDay(week.start, timezone).getTime()} and ${column} < ${startOfDay(next, timezone).getTime()})`;
+};
 
 export async function taskFacts(userId: string, timezone: string, week: WeekRange, now: Date) {
-  const completedInWeek = sql`${tasks.completedAt} is not null and ${localDay(tasks.completedAt, timezone)} between ${week.start} and ${week.end}`;
+  const completedInWeek = during(tasks.completedAt, timezone, week);
   const [row] = await db
     .select({
-      completed: sql<number>`count(*) filter (where ${completedInWeek})::int`,
-      planned: sql<number>`count(*) filter (where ${tasks.scheduledFor} between ${week.start} and ${week.end} and ${tasks.status} <> 'cancelled')::int`,
-      plannedDone: sql<number>`count(*) filter (where ${tasks.scheduledFor} between ${week.start} and ${week.end} and ${tasks.status} = 'done')::int`,
-      overdueOpen: sql<number>`count(*) filter (where ${tasks.status} in ('todo','doing') and ${tasks.dueAt} < ${now})::int`,
+      completed: sql<number>`count(*) filter (where ${completedInWeek})`,
+      planned: sql<number>`count(*) filter (where ${tasks.scheduledFor} between ${week.start} and ${week.end} and ${tasks.status} <> 'cancelled')`,
+      plannedDone: sql<number>`count(*) filter (where ${tasks.scheduledFor} between ${week.start} and ${week.end} and ${tasks.status} = 'done')`,
+      overdueOpen: sql<number>`count(*) filter (where ${tasks.status} in ('todo','doing') and ${tasks.dueAt} < ${now.getTime()})`,
     })
     .from(tasks)
     .where(eq(tasks.userId, userId));
 
   const categoryRows = await db
-    .select({ category: tasks.category, n: sql<number>`count(*)::int` })
+    .select({ category: tasks.category, n: sql<number>`count(*)` })
     .from(tasks)
     .where(and(eq(tasks.userId, userId), completedInWeek))
     .groupBy(tasks.category);
@@ -58,8 +62,8 @@ export async function habitFacts(
       name: habits.name,
       cadence: habits.cadence,
       targetPerPeriod: habits.targetPerPeriod,
-      createdOn: sql<string>`${localDay(habits.createdAt, timezone)}::text`,
-      done: sql<number>`count(${habitEntries.id})::int`,
+      createdAt: habits.createdAt,
+      done: sql<number>`count(${habitEntries.id})`,
     })
     .from(habits)
     .leftJoin(
@@ -75,7 +79,8 @@ export async function habitFacts(
   return rows.map((h) => {
     if (h.cadence === 'weekly') return { name: h.name, done: h.done, target: h.targetPerPeriod };
     // A habit added on Thursday is not behind for Monday to Wednesday.
-    const started = h.createdOn > week.start ? h.createdOn : week.start;
+    const createdOn = dayIn(h.createdAt, timezone);
+    const started = createdOn > week.start ? createdOn : week.start;
     const lost = Math.round((Date.parse(started) - Date.parse(week.start)) / 86_400_000);
     return { name: h.name, done: h.done, target: Math.max(0, elapsed - lost) };
   });
@@ -86,9 +91,9 @@ export async function moneyFacts(userId: string, currency: string, week: WeekRan
   const totals = async (from: string, to: string) => {
     const [row] = await db
       .select({
-        income: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)::text`,
-        expense: sql<string>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)::text`,
-        n: sql<number>`count(*)::int`,
+        income: sql<number>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'income'), 0)`,
+        expense: sql<number>`coalesce(sum(${transactions.amountMinor}) filter (where ${transactions.kind} = 'expense'), 0)`,
+        n: sql<number>`count(*)`,
       })
       .from(transactions)
       .where(
@@ -100,8 +105,8 @@ export async function moneyFacts(userId: string, currency: string, week: WeekRan
         ),
       );
     return {
-      incomeMinor: BigInt(row?.income ?? '0'),
-      expenseMinor: -BigInt(row?.expense ?? '0'),
+      incomeMinor: toBigInt(row?.income ?? 0),
+      expenseMinor: -toBigInt(row?.expense ?? 0),
       count: row?.n ?? 0,
     };
   };
@@ -117,7 +122,7 @@ export async function moneyFacts(userId: string, currency: string, week: WeekRan
     db
       .select({
         name: sql<string>`coalesce(${categories.name}, 'Uncategorised')`,
-        spent: sql<string>`(-sum(${transactions.amountMinor}))::text`,
+        spent: sql<number>`(-sum(${transactions.amountMinor}))`,
       })
       .from(transactions)
       .leftJoin(categories, eq(categories.id, transactions.categoryId))
@@ -137,7 +142,7 @@ export async function moneyFacts(userId: string, currency: string, week: WeekRan
   return {
     ...current,
     previousExpenseMinor: previous.expenseMinor,
-    topCategory: top ? { name: top.name, spentMinor: BigInt(top.spent) } : null,
+    topCategory: top ? { name: top.name, spentMinor: toBigInt(top.spent) } : null,
   };
 }
 
@@ -152,8 +157,8 @@ export async function closedTradesInWeek(
     .select({
       id: trades.id,
       symbol: trades.symbol,
-      pnl: sql<string>`${trades.realizedPnlMinor}::text`,
-      day: sql<string>`${localDay(trades.closedAt, timezone)}::text`,
+      pnl: trades.realizedPnlMinor,
+      closedAt: trades.closedAt,
     })
     .from(trades)
     .where(
@@ -161,7 +166,7 @@ export async function closedTradesInWeek(
         eq(trades.userId, userId),
         eq(trades.tradingAccountId, tradingAccountId),
         eq(trades.status, 'closed'),
-        sql`${trades.closedAt} is not null and ${localDay(trades.closedAt, timezone)} between ${week.start} and ${week.end}`,
+        during(trades.closedAt, timezone, week),
       ),
     )
     .orderBy(asc(trades.closedAt));
@@ -175,7 +180,7 @@ export async function closedTradesInWeek(
           .where(
             and(
               eq(tradeNotes.userId, userId),
-              inArray(
+              inList(
                 tradeNotes.tradeId,
                 rows.map((r) => r.id),
               ),
@@ -184,26 +189,30 @@ export async function closedTradesInWeek(
           );
 
   return {
-    closed: rows.map((r) => ({ id: r.id, symbol: r.symbol, pnlMinor: BigInt(r.pnl), day: r.day })),
+    closed: rows.map((r) => ({
+      id: r.id,
+      symbol: r.symbol,
+      pnlMinor: r.pnl,
+      day: dayIn(r.closedAt!, timezone),
+    })),
     tags: tags.map((t) => ({ tradeId: t.tradeId, emotion: t.emotion! })),
   };
 }
 
 export async function journalFacts(userId: string, timezone: string, week: WeekRange) {
-  const inWeek = (column: unknown) =>
-    sql`${column} is not null and ${localDay(column, timezone)} between ${week.start} and ${week.end}`;
+  const inWeek = (column: SQLiteColumn) => during(column, timezone, week);
 
   const [[noteRow], [decisionRow]] = await Promise.all([
     db
-      .select({ n: sql<number>`count(*)::int` })
+      .select({ n: sql<number>`count(*)` })
       .from(notes)
       .where(and(eq(notes.userId, userId), inWeek(notes.createdAt))),
     db
       .select({
-        made: sql<number>`count(*) filter (where ${inWeek(decisions.createdAt)})::int`,
-        reviewed: sql<number>`count(*) filter (where ${inWeek(decisions.reviewedAt)})::int`,
-        right: sql<number>`count(*) filter (where ${inWeek(decisions.reviewedAt)} and ${decisions.verdict} = 'right')::int`,
-        wrong: sql<number>`count(*) filter (where ${inWeek(decisions.reviewedAt)} and ${decisions.verdict} = 'wrong')::int`,
+        made: sql<number>`count(*) filter (where ${inWeek(decisions.createdAt)})`,
+        reviewed: sql<number>`count(*) filter (where ${inWeek(decisions.reviewedAt)})`,
+        right: sql<number>`count(*) filter (where ${inWeek(decisions.reviewedAt)} and ${decisions.verdict} = 'right')`,
+        wrong: sql<number>`count(*) filter (where ${inWeek(decisions.reviewedAt)} and ${decisions.verdict} = 'wrong')`,
       })
       .from(decisions)
       .where(eq(decisions.userId, userId)),

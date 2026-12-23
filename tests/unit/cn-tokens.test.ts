@@ -14,7 +14,7 @@ describe('cn knows the design tokens', () => {
 
   it('still lets a later size or tracking win', () => {
     expect(cn('text-sm', 'text-display')).toBe('text-display');
-    expect(cn('tracking-eyebrow', 'tracking-tight')).toBe('tracking-tight');
+    expect(cn('tracking-display', 'tracking-tight')).toBe('tracking-tight');
     expect(cn('p-4', 'p-0')).toBe('p-0');
   });
 });

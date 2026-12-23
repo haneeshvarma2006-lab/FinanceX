@@ -1,1 +1,0 @@
-ALTER TABLE "trades" ADD COLUMN "chart_url" varchar(500);

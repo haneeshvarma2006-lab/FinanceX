@@ -1,17 +1,6 @@
 import { relations, sql } from 'drizzle-orm';
-import {
-  bigint,
-  check,
-  date,
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { date, json, minorUnits, timestamp } from '@/lib/db/columns';
 import { newId } from '@/lib/db/id';
 import { users } from '@/modules/identity/schema';
 
@@ -21,28 +10,28 @@ import { users } from '@/modules/identity/schema';
  * driver might hand back as a JavaScript number.
  */
 
-export const accounts = pgTable(
+export const accounts = sqliteTable(
   'accounts',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    name: varchar({ length: 120 }).notNull(),
+    name: text({ length: 120 }).notNull(),
     /** cash | bank | card | investment | broker | loan */
-    kind: varchar({ length: 24 }).notNull(),
-    currency: varchar({ length: 3 }).notNull(),
+    kind: text({ length: 24 }).notNull(),
+    currency: text({ length: 3 }).notNull(),
 
     // A bigint literal default cannot be serialised by drizzle-kit; a SQL
     // default expresses the same thing and survives migration generation.
-    openingBalanceMinor: bigint({ mode: 'bigint' })
+    openingBalanceMinor: minorUnits()
       .notNull()
       .default(sql`0`),
 
-    archivedAt: timestamp({ withTimezone: true }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('accounts_user_id_idx').on(t.userId),
@@ -54,23 +43,23 @@ export const accounts = pgTable(
   ],
 );
 
-export const categories = pgTable(
+export const categories = sqliteTable(
   'categories',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    name: varchar({ length: 80 }).notNull(),
+    name: text({ length: 80 }).notNull(),
     /** income | expense */
-    kind: varchar({ length: 16 }).notNull(),
-    color: varchar({ length: 16 }),
-    icon: varchar({ length: 32 }),
+    kind: text({ length: 16 }).notNull(),
+    color: text({ length: 16 }),
+    icon: text({ length: 32 }),
 
-    archivedAt: timestamp({ withTimezone: true }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    archivedAt: timestamp(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('categories_user_id_idx').on(t.userId),
@@ -87,17 +76,17 @@ export const categories = pgTable(
  * moving money between your own accounts never inflates either — the single
  * most common arithmetic bug in personal finance software.
  */
-export const transactions = pgTable(
+export const transactions = sqliteTable(
   'transactions',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    accountId: varchar({ length: 36 })
+    accountId: text({ length: 36 })
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
-    categoryId: varchar({ length: 36 }).references(() => categories.id, {
+    categoryId: text({ length: 36 }).references(() => categories.id, {
       onDelete: 'set null',
     }),
 
@@ -105,26 +94,26 @@ export const transactions = pgTable(
     occurredOn: date().notNull(),
 
     /** Signed: negative is money leaving the account. */
-    amountMinor: bigint({ mode: 'bigint' }).notNull(),
-    currency: varchar({ length: 3 }).notNull(),
+    amountMinor: minorUnits().notNull(),
+    currency: text({ length: 3 }).notNull(),
 
     /** income | expense | transfer */
-    kind: varchar({ length: 16 }).notNull(),
+    kind: text({ length: 16 }).notNull(),
 
-    description: varchar({ length: 240 }).notNull(),
-    merchant: varchar({ length: 120 }),
+    description: text({ length: 240 }).notNull(),
+    merchant: text({ length: 120 }),
     notes: text(),
 
-    transferGroupId: varchar({ length: 36 }),
+    transferGroupId: text({ length: 36 }),
 
     /**
      * Stable identifier from an import source. Unique per account, so
      * re-importing the same CSV updates nothing and duplicates nothing.
      */
-    externalId: varchar({ length: 200 }),
+    externalId: text({ length: 200 }),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('transactions_user_occurred_idx').on(t.userId, t.occurredOn),
@@ -139,27 +128,27 @@ export const transactions = pgTable(
   ],
 );
 
-export const budgets = pgTable(
+export const budgets = sqliteTable(
   'budgets',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    categoryId: varchar({ length: 36 })
+    categoryId: text({ length: 36 })
       .notNull()
       .references(() => categories.id, { onDelete: 'cascade' }),
 
     /** monthly | weekly */
-    period: varchar({ length: 16 }).notNull(),
-    amountMinor: bigint({ mode: 'bigint' }).notNull(),
-    currency: varchar({ length: 3 }).notNull(),
+    period: text({ length: 16 }).notNull(),
+    amountMinor: minorUnits().notNull(),
+    currency: text({ length: 3 }).notNull(),
 
     startsOn: date().notNull(),
     endsOn: date(),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('budgets_user_id_idx').on(t.userId),
@@ -169,33 +158,33 @@ export const budgets = pgTable(
   ],
 );
 
-export const subscriptions = pgTable(
+export const subscriptions = sqliteTable(
   'subscriptions',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    accountId: varchar({ length: 36 }).references(() => accounts.id, { onDelete: 'set null' }),
-    categoryId: varchar({ length: 36 }).references(() => categories.id, {
+    accountId: text({ length: 36 }).references(() => accounts.id, { onDelete: 'set null' }),
+    categoryId: text({ length: 36 }).references(() => categories.id, {
       onDelete: 'set null',
     }),
 
-    name: varchar({ length: 120 }).notNull(),
-    amountMinor: bigint({ mode: 'bigint' }).notNull(),
-    currency: varchar({ length: 3 }).notNull(),
+    name: text({ length: 120 }).notNull(),
+    amountMinor: minorUnits().notNull(),
+    currency: text({ length: 3 }).notNull(),
 
     /** monthly | quarterly | yearly | weekly */
-    cadence: varchar({ length: 16 }).notNull(),
+    cadence: text({ length: 16 }).notNull(),
     nextDueOn: date().notNull(),
     lastChargedOn: date(),
 
     /** active | paused | cancelled */
-    status: varchar({ length: 16 }).notNull().default('active'),
+    status: text({ length: 16 }).notNull().default('active'),
     cancelBy: date(),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('subscriptions_user_next_due_idx').on(t.userId, t.nextDueOn),
@@ -207,20 +196,20 @@ export const subscriptions = pgTable(
   ],
 );
 
-export const netWorthSnapshots = pgTable(
+export const netWorthSnapshots = sqliteTable(
   'net_worth_snapshots',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
     onDate: date().notNull(),
-    assetsMinor: bigint({ mode: 'bigint' }).notNull(),
-    liabilitiesMinor: bigint({ mode: 'bigint' }).notNull(),
-    currency: varchar({ length: 3 }).notNull(),
+    assetsMinor: minorUnits().notNull(),
+    liabilitiesMinor: minorUnits().notNull(),
+    currency: text({ length: 3 }).notNull(),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [uniqueIndex('net_worth_user_date_key').on(t.userId, t.onDate)],
 );
@@ -232,23 +221,23 @@ export const netWorthSnapshots = pgTable(
  * that one happened, so a user can answer "what did this say last month?"
  * without a database backup.
  */
-export const recordRevisions = pgTable(
+export const recordRevisions = sqliteTable(
   'record_revisions',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
-    entityType: varchar({ length: 40 }).notNull(),
-    entityId: varchar({ length: 36 }).notNull(),
+    entityType: text({ length: 40 }).notNull(),
+    entityId: text({ length: 36 }).notNull(),
     /** created | updated | deleted | imported */
-    action: varchar({ length: 16 }).notNull(),
+    action: text({ length: 16 }).notNull(),
 
-    before: jsonb().$type<Record<string, unknown> | null>(),
-    after: jsonb().$type<Record<string, unknown> | null>(),
+    before: json().$type<Record<string, unknown> | null>(),
+    after: json().$type<Record<string, unknown> | null>(),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('record_revisions_entity_idx').on(t.entityType, t.entityId, t.createdAt),
@@ -260,33 +249,33 @@ export const recordRevisions = pgTable(
  * Photos of bills, kept privately in object storage (see lib/storage/bills.ts).
  *
  * The database holds only where the photo is and what it was for; the image
- * itself is never in Postgres. A photo outlives the expense it was attached
+ * itself is never in it. A photo outlives the expense it was attached
  * to — deleting the expense leaves it in Bills, unattached — and goes when
  * the user deletes it or their account.
  */
-export const bills = pgTable(
+export const bills = sqliteTable(
   'bills',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    transactionId: varchar({ length: 36 }).references(() => transactions.id, {
+    transactionId: text({ length: 36 }).references(() => transactions.id, {
       onDelete: 'set null',
     }),
 
     /** The object's key in the store: bills/<userId>/<id>.jpg */
-    storageKey: varchar({ length: 300 }).notNull(),
-    contentType: varchar({ length: 40 }).notNull(),
+    storageKey: text({ length: 300 }).notNull(),
+    contentType: text({ length: 40 }).notNull(),
     sizeBytes: integer().notNull(),
 
     /** What was read off the bill, for the gallery and search. */
-    merchant: varchar({ length: 120 }),
-    amountMinor: bigint({ mode: 'bigint' }),
-    currency: varchar({ length: 3 }),
+    merchant: text({ length: 120 }),
+    amountMinor: minorUnits(),
+    currency: text({ length: 3 }),
     billDate: date(),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('bills_user_created_idx').on(t.userId, t.createdAt),

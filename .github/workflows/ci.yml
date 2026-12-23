@@ -10,7 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  DATABASE_URL: postgresql://nestedflow:nestedflow@localhost:5432/nestedflow_test
   AUTH_SECRET: ci-secret-at-least-32-characters-long-for-github-actions
   APP_URL: http://127.0.0.1:3100
   TRUST_PROXY_HEADERS: 'false'
@@ -19,20 +18,6 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: nestedflow
-          POSTGRES_PASSWORD: nestedflow
-          POSTGRES_DB: nestedflow_test
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     steps:
       - uses: actions/checkout@v4
@@ -51,8 +36,8 @@ jobs:
       - name: Write env files
         run: |
           cp .env.example .env
-          printf 'DATABASE_URL=%s\nAUTH_SECRET=%s\nAPP_URL=%s\nTRUST_PROXY_HEADERS=false\n' \
-            "$DATABASE_URL" "$AUTH_SECRET" "$APP_URL" > .env.test
+          printf 'AUTH_SECRET=%s\nAPP_URL=%s\nTRUST_PROXY_HEADERS=false\n' \
+            "$AUTH_SECRET" "$APP_URL" > .env.test
 
       - run: pnpm lint
 
@@ -60,31 +45,15 @@ jobs:
 
       - run: pnpm format:check
 
-      - name: Apply migrations
-        run: pnpm db:migrate
-
       - name: Unit and integration tests
         run: pnpm test
 
-      - run: pnpm build
+      - name: The Worker still builds and fits Cloudflare's size limit
+        run: pnpm cf:build && pnpm exec wrangler deploy --dry-run
 
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: nestedflow
-          POSTGRES_PASSWORD: nestedflow
-          POSTGRES_DB: nestedflow_e2e
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     steps:
       - uses: actions/checkout@v4
@@ -101,11 +70,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm exec playwright install --with-deps chromium
-
-      - name: Apply migrations to the e2e database
-        run: pnpm db:migrate
-        env:
-          DATABASE_URL: postgresql://nestedflow:nestedflow@localhost:5432/nestedflow_e2e
 
       - run: pnpm test:e2e
 

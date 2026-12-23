@@ -1,14 +1,6 @@
 import { sql } from 'drizzle-orm';
-import {
-  check,
-  date,
-  index,
-  pgTable,
-  smallint,
-  text,
-  timestamp,
-  varchar,
-} from 'drizzle-orm/pg-core';
+import { check, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { date, timestamp } from '@/lib/db/columns';
 import { newId } from '@/lib/db/id';
 import { users } from '@/modules/identity/schema';
 
@@ -20,33 +12,33 @@ import { users } from '@/modules/identity/schema';
  * what was written rather than against memory. The gap between the two is
  * the whole point: hindsight rewrites reasons, a dated entry cannot.
  */
-export const decisions = pgTable(
+export const decisions = sqliteTable(
   'decisions',
   {
-    id: varchar({ length: 36 }).primaryKey().$defaultFn(newId),
-    userId: varchar({ length: 36 })
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
 
     /** The decision, in one line. */
-    title: varchar({ length: 200 }).notNull(),
+    title: text({ length: 200 }).notNull(),
     /** See DECISION_AREAS. */
-    area: varchar({ length: 16 }).notNull().default('life'),
+    area: text({ length: 16 }).notNull().default('life'),
     reasoning: text(),
     expected: text(),
     /** 1..5, how sure you were at the time. */
-    confidence: smallint(),
+    confidence: integer(),
     /** The day to come back and judge it. */
     reviewOn: date(),
 
     /** Filled in at review. */
     outcome: text(),
     /** right | mixed | wrong */
-    verdict: varchar({ length: 16 }),
-    reviewedAt: timestamp({ withTimezone: true }),
+    verdict: text({ length: 16 }),
+    reviewedAt: timestamp(),
 
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp().notNull().defaultNow(),
+    updatedAt: timestamp().notNull().defaultNow(),
   },
   (t) => [
     index('decisions_user_created_idx').on(t.userId, t.createdAt),
@@ -60,9 +52,9 @@ export const decisions = pgTable(
       'decisions_confidence_range',
       sql`${t.confidence} is null or ${t.confidence} between 1 and 5`,
     ),
-    check('decisions_reasoning_length', sql`char_length(${t.reasoning}) <= 4000`),
-    check('decisions_expected_length', sql`char_length(${t.expected}) <= 2000`),
-    check('decisions_outcome_length', sql`char_length(${t.outcome}) <= 4000`),
+    check('decisions_reasoning_length', sql`length(${t.reasoning}) <= 4000`),
+    check('decisions_expected_length', sql`length(${t.expected}) <= 2000`),
+    check('decisions_outcome_length', sql`length(${t.outcome}) <= 4000`),
   ],
 );
 

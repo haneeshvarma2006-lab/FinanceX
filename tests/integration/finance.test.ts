@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as repo from '@/modules/finance/repository';
@@ -7,11 +7,6 @@ import * as finance from '@/modules/finance/service';
 import { sum } from '@nestedflow/domain/money';
 
 const ctx = { ip: '203.0.113.40', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(email: string) {
   const result = await identity.signUp(
@@ -49,11 +44,6 @@ async function setup() {
 }
 
 beforeEach(reset);
-afterAll(async () => {
-  await reset();
-  await getPool().end();
-});
-
 describe('transaction amounts', () => {
   it('stores an expense as a negative amount and income as positive', async () => {
     const { user, current, groceries, salary } = await setup();

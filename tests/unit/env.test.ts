@@ -19,16 +19,6 @@ describe('environment contract', () => {
     expect(() => getEnv()).not.toThrow();
   });
 
-  it('refuses a missing DATABASE_URL and names it', () => {
-    delete process.env.DATABASE_URL;
-    expect(() => getEnv()).toThrow(/DATABASE_URL/);
-  });
-
-  it('refuses a DATABASE_URL that is not a URL', () => {
-    process.env.DATABASE_URL = 'localhost:5432';
-    expect(() => getEnv()).toThrow(/DATABASE_URL/);
-  });
-
   it('refuses a short AUTH_SECRET', () => {
     process.env.AUTH_SECRET = 'too-short';
     expect(() => getEnv()).toThrow(/AUTH_SECRET.*32/s);
@@ -40,7 +30,7 @@ describe('environment contract', () => {
   });
 
   it('points the reader at the fix', () => {
-    delete process.env.DATABASE_URL;
+    delete process.env.AUTH_SECRET;
     expect(() => getEnv()).toThrow(/\.env\.example/);
   });
 
@@ -67,55 +57,10 @@ describe('environment contract', () => {
   });
 });
 
-describe('connection string validation', () => {
-  it.each([
-    ['localhost:5432', 'no scheme, so "localhost" is read as one'],
-    ['not a url at all', 'not a URL'],
-    ['mysql://user:pass@localhost:3306/db', 'wrong database'],
-    ['postgres://', 'no host'],
-    ['', 'empty'],
-  ])('refuses %s (%s)', (value) => {
-    process.env.DATABASE_URL = value;
-    expect(() => getEnv()).toThrow(/DATABASE_URL/);
-  });
-
-  it.each([
-    'postgres://nestedflow:nestedflow@localhost:5432/nestedflow',
-    'postgresql://nestedflow:nestedflow@db.internal:5432/nestedflow?sslmode=require',
-  ])('accepts %s', (value) => {
-    process.env.DATABASE_URL = value;
-    expect(() => getEnv()).not.toThrow();
-  });
-
+describe('origin validation', () => {
   it('refuses an APP_URL that is not an http origin', () => {
     process.env.APP_URL = 'javascript:alert(1)';
     expect(() => getEnv()).toThrow(/APP_URL/);
-  });
-});
-
-describe('database pool sizing', () => {
-  it('defaults to a size suited to a long-lived server', () => {
-    delete process.env.DATABASE_MAX_CONNECTIONS;
-    resetEnvCache();
-    expect(getEnv().DATABASE_MAX_CONNECTIONS).toBe(10);
-  });
-
-  it('accepts a serverless-sized pool', () => {
-    process.env.DATABASE_MAX_CONNECTIONS = '1';
-    resetEnvCache();
-    expect(getEnv().DATABASE_MAX_CONNECTIONS).toBe(1);
-  });
-
-  it('refuses a pool of zero, which would deadlock every query', () => {
-    process.env.DATABASE_MAX_CONNECTIONS = '0';
-    resetEnvCache();
-    expect(() => getEnv()).toThrow(/DATABASE_MAX_CONNECTIONS/);
-  });
-
-  it('refuses a non-numeric value rather than silently defaulting', () => {
-    process.env.DATABASE_MAX_CONNECTIONS = 'lots';
-    resetEnvCache();
-    expect(() => getEnv()).toThrow(/DATABASE_MAX_CONNECTIONS/);
   });
 });
 
@@ -125,18 +70,16 @@ describe('blank values from a hosting platform', () => {
     // enum rejects '' and the whole build fails on a variable nobody set.
     process.env.TRUST_PROXY_HEADERS = '';
     process.env.SESSION_IDLE_HOURS = '';
-    process.env.DATABASE_MAX_CONNECTIONS = '';
     resetEnvCache();
 
     const env = getEnv();
     expect(env.TRUST_PROXY_HEADERS).toBe(false);
     expect(env.SESSION_IDLE_HOURS).toBe(72);
-    expect(env.DATABASE_MAX_CONNECTIONS).toBe(10);
   });
 
   it('still refuses a blank value where there is no default', () => {
-    process.env.DATABASE_URL = '';
+    process.env.AUTH_SECRET = '';
     resetEnvCache();
-    expect(() => getEnv()).toThrow(/DATABASE_URL/);
+    expect(() => getEnv()).toThrow(/AUTH_SECRET/);
   });
 });

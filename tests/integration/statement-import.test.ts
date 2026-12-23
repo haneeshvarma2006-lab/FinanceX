@@ -1,5 +1,5 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
-import { getPool } from '@/lib/db/client';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { query, reset } from '../db';
 import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as financeRepo from '@/modules/finance/repository';
@@ -14,11 +14,6 @@ import { statementImportSchema } from '@/modules/finance/validators';
  */
 
 const ctx = { ip: '203.0.113.94', userAgent: 'vitest' };
-
-async function reset() {
-  await getPool().query('truncate table users cascade');
-  await getPool().query('truncate table rate_limits');
-}
 
 async function makeUser(email: string) {
   const result = await identity.signUp(
@@ -47,7 +42,6 @@ const input = (accountId: string, rows = ROWS) =>
 
 describe('statement import', () => {
   beforeEach(reset);
-  afterAll(reset);
 
   it('imports income and expenses, and a second import of the same file adds nothing', async () => {
     const user = await makeUser('import@example.com');
@@ -78,6 +72,46 @@ describe('statement import', () => {
     const second = await finance.importStatement(user.id, input(bank.id));
     expect(second).toEqual({ ok: true, value: { inserted: 0, skipped: 4 } });
     expect(await financeRepo.countTransactions(user.id)).toBe(4);
+  });
+
+  it('imports and files thousands of rows, each in the revision log, or none at all', async () => {
+    const user = await makeUser('many@example.com');
+    const bank = await financeRepo.insertAccount(user.id, {
+      name: 'HDFC',
+      kind: 'bank',
+      currency: 'INR',
+      openingBalanceMinor: 0n,
+    });
+    const rows = Array.from({ length: 2_300 }, (_, i) => ({
+      accountId: bank.id,
+      categoryId: null,
+      occurredOn: '2026-10-01',
+      amountMinor: BigInt(-100 - i),
+      currency: 'INR',
+      kind: 'expense',
+      description: `Row ${i} "quoted" ₹`,
+      externalId: `row-${i}`,
+    }));
+    const revisions = async (action: string) =>
+      (await query('select id from record_revisions where action = ?1', [action])).rows.length;
+
+    // The last row breaks a rule of the table, so the rows before it must not stay.
+    const broken = [...rows, { ...rows[0]!, amountMinor: 0n, externalId: 'zero' }];
+    await expect(financeRepo.insertImportedTransactions(user.id, broken)).rejects.toThrow();
+    expect(await financeRepo.countTransactions(user.id)).toBe(0);
+
+    expect(await financeRepo.insertImportedTransactions(user.id, rows)).toBe(2_300);
+    expect(await revisions('imported')).toBe(2_300);
+    // A row already there is skipped, and leaves no revision either.
+    const oneNew = [...rows.slice(0, 5), { ...rows[0]!, externalId: 'new' }];
+    expect(await financeRepo.insertImportedTransactions(user.id, oneNew)).toBe(1);
+    expect(await revisions('imported')).toBe(2_301);
+
+    const food = await financeRepo.insertCategory(user.id, { name: 'Food', kind: 'expense' });
+    const ids = (await financeRepo.uncategorisedExpenses(user.id)).map((t) => t.id);
+    expect(await financeRepo.categoriseTransactions(user.id, ids, food.id)).toBe(2_301);
+    expect(await revisions('categorised')).toBe(2_301);
+    expect(await financeRepo.categoriseTransactions(user.id, ids, food.id)).toBe(0);
   });
 
   it('flags a row the user already typed in, once per typed entry', async () => {

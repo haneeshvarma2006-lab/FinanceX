@@ -10,14 +10,35 @@
   // not show a redirected page as the offline fallback.
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "nested-flow" }],
-  // Bill photos. Private: reads go through the app, which checks the owner.
-  "r2_buckets": [{ "binding": "BILLS", "bucket_name": "nested-flow-bills" }],
+  // The database: Cloudflare D1. Tables are created by `pnpm db:migrate`.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nested-flow",
+      "database_id": "cb13e4f2-eb4a-47ea-953d-c0edde3ce0ad",
+      "migrations_dir": "db/migrations",
+    },
+  ],
+  // Bill photos need R2 switched on for the account, then a private bucket:
+  // `wrangler r2 bucket create nested-flow-bills`, and uncomment this line.
+  // Without it the app keeps no photos. Reads go through the app, which checks the owner.
+  // "r2_buckets": [{ "binding": "BILLS", "bucket_name": "nested-flow-bills" }],
   "triggers": { "crons": ["30 2 * * *"] },
   "observability": { "enabled": true },
-  // Secrets (DATABASE_URL, AUTH_SECRET, …) are set with `wrangler secret put`.
-  "vars": {
-    "TRUST_PROXY_HEADERS": "true",
-    // One request, one pool; Workers allow six open connections per request.
-    "DATABASE_MAX_CONNECTIONS": "4",
+  // Secrets (AUTH_SECRET, CRON_SECRET, …) are set with `wrangler secret put`.
+  "vars": { "TRUST_PROXY_HEADERS": "true", "APP_URL": "https://nested-flow.skrally.workers.dev" },
+  "env": {
+    // This computer only: development and tests. Never deployed.
+    "local": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "nested-flow-local",
+          "database_id": "local",
+          "migrations_dir": "db/migrations",
+        },
+      ],
+      "r2_buckets": [{ "binding": "BILLS", "bucket_name": "nested-flow-bills-local" }],
+    },
   },
 }

@@ -1,4 +1,9 @@
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 import type { NextConfig } from 'next';
+
+// Gives `next dev` the local database and bucket from wrangler.jsonc.
+if (process.env.NODE_ENV === 'development')
+  void initOpenNextCloudflareForDev({ environment: 'local' });
 
 const config: NextConfig = {
   reactStrictMode: true,

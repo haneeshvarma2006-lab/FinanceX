@@ -12,7 +12,7 @@ pnpm format:check
 pnpm typecheck
 pnpm audit           # advisories triaged or resolved
 pnpm db:migrate      # against a copy of production, not production
-pnpm test            # unit + integration, real PostgreSQL
+pnpm test            # unit + integration, real local D1
 pnpm build
 pnpm test:e2e        # production build, real browser
 ```
@@ -57,20 +57,14 @@ says anything about a deployed origin, because nothing has been deployed.
       forward migrations only.
 - [ ] **Decide on field-level encryption at rest** (D-10) — much harder to
       retrofit once real data exists.
-- [ ] **Set `TRUST_PROXY_HEADERS=true`** and put a proxy in front that rewrites
-      `X-Forwarded-For`, or accept that per-IP rate limiting does not work.
 
 ### Configuration
 
-Deploying to Vercel specifically: follow `docs/DEPLOY-VERCEL.md`, which covers
-the serverless connection-pool trap, `TRUST_PROXY_HEADERS`, and why migrations
-are not run from the build.
+Follow `docs/DEPLOY-CLOUDFLARE.md`.
 
 - [ ] Generate a fresh `AUTH_SECRET` (`openssl rand -base64 48`). Never reuse
       the development value.
 - [ ] Separate databases and separate credentials for staging and production.
-- [ ] Database role limited to `SELECT/INSERT/UPDATE/DELETE` on the application
-      schema — not a superuser, and not the migration role.
 - [ ] `APP_URL` set to the real HTTPS origin, so the `__Host-` cookie prefix and
       HSTS activate.
 - [ ] TLS terminated, HTTP redirected to HTTPS.
