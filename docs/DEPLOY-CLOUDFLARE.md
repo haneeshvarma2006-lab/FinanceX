@@ -16,18 +16,22 @@ photos (optional) are in R2, and the daily reminders are a cron trigger.
 
 ## Deploying
 
-From GitHub (every push to the chosen branch goes live): Workers & Pages →
-Create → import this repository, with
+From GitHub (every push to the chosen branch goes live): open the Worker
+`nested-flow` → Settings → Builds → Connect, choose this repository, with
 
-| Setting        | Value                                                 |
-| -------------- | ----------------------------------------------------- |
-| Build command  | `pnpm cf:build`                                       |
-| Deploy command | `pnpm db:migrate && npx opennextjs-cloudflare deploy` |
+| Setting        | Value                              |
+| -------------- | ---------------------------------- |
+| Build command  | `pnpm cf:build`                    |
+| Deploy command | `npx opennextjs-cloudflare deploy` |
 
-From a computer signed in with `wrangler login`: `pnpm cf:deploy`.
+The key Cloudflare makes for these builds may not change the database. When a
+push adds a file to `db/migrations`, run `pnpm db:migrate` first, or give that
+key D1 edit rights and put `pnpm db:migrate &&` before the deploy command.
 
-Both apply new database migrations before the new code goes live, so a
-migration must also work with the code that is still running.
+From a computer signed in with `wrangler login`: `pnpm cf:deploy` does it all.
+
+The database changes before the new code goes live, so a migration must also
+work with the code that is still running.
 
 ## Secrets
 
