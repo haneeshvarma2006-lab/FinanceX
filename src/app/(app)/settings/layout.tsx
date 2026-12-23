@@ -1,4 +1,3 @@
-import { Settings } from 'lucide-react';
 import { PageHeader } from '@/components/ui/money';
 import { SettingsTabs } from './tabs';
 
@@ -9,12 +8,7 @@ import { SettingsTabs } from './tabs';
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   return (
     <div>
-      <PageHeader
-        eyebrow="Account"
-        icon={<Settings />}
-        title="Settings"
-        description="Your account, your data, your choices."
-      />
+      <PageHeader title="Settings" description="Your account, your data, your choices." />
 
       <div className="mt-8 flex flex-col gap-6 lg:mt-10 lg:flex-row lg:items-start lg:gap-10">
         <SettingsTabs />

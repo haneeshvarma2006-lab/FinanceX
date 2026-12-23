@@ -87,7 +87,7 @@ const schema = z
     /**
      * Where bill photos are kept.
      *
-     * "auto" uses Vercel Blob when BLOB_READ_WRITE_TOKEN is set (Vercel adds
+     * "auto" uses the R2 bucket on Cloudflare, or Vercel Blob when BLOB_READ_WRITE_TOKEN is set (Vercel adds
      * it when a Blob store is connected to the project) and otherwise keeps
      * no photos. "local" writes to BILL_STORAGE_DIR on this machine — for
      * development and the end-to-end tests only; a serverless host has no
@@ -129,7 +129,7 @@ const schema = z
       .optional()
       .catch(undefined),
     /**
-     * The shared secret Vercel Cron sends as "Authorization: Bearer …" to
+     * The shared secret the host's cron sends as "Authorization: Bearer …" to
      * the daily reminders job. Unset, the job refuses every call. A
      * credential: never logged.
      */

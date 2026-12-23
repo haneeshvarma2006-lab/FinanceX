@@ -5,17 +5,12 @@ const config: NextConfig = {
   poweredByHeader: false,
   typedRoutes: true,
   /**
-   * argon2 is a native addon. Bundling it breaks the `.node` binary, and a
-   * password hash that cannot run is a sign-in outage, so it stays external
-   * and is traced into the deployment as a real file.
-   */
-  serverExternalPackages: ['@node-rs/argon2'],
-  /**
    * The bill reader's engine (Tesseract, compiled to WebAssembly) runs in a
    * worker loaded from /ocr. That worker gets its own policy: it may load its
    * own scripts, compile WebAssembly and fetch its language data from this
    * origin — and nothing else. The app's pages never get 'wasm-unsafe-eval'.
    */
+  // Cloudflare serves these files before the app runs: keep public/_headers in step.
   async headers() {
     return [
       {

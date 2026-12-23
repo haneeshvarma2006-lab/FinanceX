@@ -10,7 +10,7 @@ import { brand } from '@/lib/brand';
 export const metadata: Metadata = { title: 'Privacy & data' };
 
 const NOTICE_LINK =
-  'group flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/60';
+  'group flex items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/60';
 
 export default async function PrivacySettingsPage() {
   const user = await requireUser();
@@ -85,7 +85,7 @@ export default async function PrivacySettingsPage() {
               <a
                 href="/api/account/export"
                 download
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm font-medium text-text-primary shadow-(--shadow-edge) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
               >
                 <Download aria-hidden className="size-4 text-text-secondary" />
                 Download export

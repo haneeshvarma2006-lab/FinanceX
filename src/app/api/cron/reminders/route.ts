@@ -9,8 +9,8 @@ import { remindDueBills, usersWithBillsDueBy } from '@/modules/finance/service';
  * The daily reminders job: every bill due within three days gets its
  * notification and email, even for someone who has not opened the app.
  *
- * Vercel Cron calls it once a day (vercel.json) with the project's
- * CRON_SECRET as a bearer token. Without that secret configured it refuses
+ * The host's cron calls it once a day (cloudflare/worker.ts, or vercel.json)
+ * with CRON_SECRET as a bearer token. Without that secret configured it refuses
  * every call, so it can never be triggered by anyone on the internet.
  * Running it twice sends nothing twice: each reminder is once per due date.
  */

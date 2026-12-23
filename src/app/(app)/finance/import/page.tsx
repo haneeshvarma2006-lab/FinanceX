@@ -21,9 +21,6 @@ export default async function ImportPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Money"
-        accent="finance"
-        icon={<FileUp />}
         title="Import a statement"
         description="Upload the PDF statement your bank sends each month, or a CSV. It's read on this device, with no bank login, ever."
       />
@@ -45,10 +42,9 @@ export default async function ImportPage() {
           />
         </Card>
       ) : (
-        <Card accent="finance">
+        <Card>
           <CardHeader
             title="Statement"
-            accent="finance"
             icon={<FileUp className="size-4" />}
             description="PDF e-statements, password-locked ones too, or CSV. Scanned paper statements can't be read."
           />

@@ -2,15 +2,10 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { CardGlow } from './card-glow';
 
 /**
- * The card is the product's primary container.
- *
- * It sits one step above the page surface and carries a hairline border, a
- * contact shadow, and a one-pixel lit top edge. That edge is the whole trick:
- * it is what makes a dark panel read as a raised material rather than a
- * rectangle of lighter paint, and it costs no gradient and no glow to say it.
+ * The card: a white sheet on the page, a hairline border, nothing else. No
+ * shadow, glow or coloured edge, so the figures inside are what stands out.
  */
 
 /** Which domain a card belongs to. Colour is never the only signal. */
@@ -18,34 +13,11 @@ export type Accent = 'tasks' | 'goals' | 'habits' | 'finance' | 'trading' | 'acc
 
 export const ACCENT_CHIP: Record<Accent, string> = {
   tasks: 'bg-tasks/12 text-tasks ring-tasks/25',
-  goals: 'bg-warning/12 text-warning ring-warning/25',
+  goals: 'bg-tasks/12 text-tasks ring-tasks/25',
   habits: 'bg-habits/12 text-habits ring-habits/25',
   finance: 'bg-finance/12 text-finance ring-finance/25',
   trading: 'bg-trading/12 text-trading ring-trading/25',
   accent: 'bg-surface-overlay text-text-secondary ring-border-subtle',
-};
-
-/**
- * A lit top edge in the domain's colour, fading out at both ends — the same
- * treatment the landing page gives its connected steps. It says which part of
- * the product a card belongs to before a word of it is read.
- */
-export const AREA_COLOR: Record<Accent, string> = {
-  tasks: 'var(--accent-tasks)',
-  goals: 'var(--warning)',
-  habits: 'var(--accent-habits)',
-  finance: 'var(--accent-finance)',
-  trading: 'var(--accent-trading)',
-  accent: 'var(--text-primary)',
-};
-
-const ACCENT_EDGE: Record<Accent, string> = {
-  tasks: 'before:via-tasks/70',
-  goals: 'before:via-warning/70',
-  habits: 'before:via-habits/70',
-  finance: 'before:via-finance/70',
-  trading: 'before:via-trading/70',
-  accent: 'before:via-accent/70',
 };
 
 export function Card({
@@ -53,7 +25,6 @@ export function Card({
   className,
   as: Tag = 'section',
   tone,
-  accent,
   labelledBy,
 }: {
   children: ReactNode;
@@ -63,43 +34,22 @@ export function Card({
   labelledBy?: string;
   /** Tints the border only. The card surface never changes colour. */
   tone?: 'warning' | 'negative' | 'accent';
-  /** Lights the top edge in a domain colour. */
-  accent?: Accent;
 }) {
-  // Flat, honest surfaces: one step above the canvas, a hairline border and
-  // a lit top edge. A toned card tints only its border, so a warning reads
-  // at once without the surface changing colour.
-  const surface = tone
-    ? cn(
-        'border bg-surface-raised',
-        {
-          warning: 'border-warning/40',
-          negative: 'border-negative/40',
-          accent: 'border-accent/40',
-        }[tone],
-      )
-    : 'ui-card';
-
   return (
     <Tag
       aria-labelledby={labelledBy}
       className={cn(
-        'group/card relative isolate overflow-clip rounded-[var(--radius-card)]',
-        'shadow-[var(--shadow-raised),var(--shadow-edge)]',
-        'transition-[border-color,box-shadow] duration-[var(--duration-base)] ease-(--ease-out-soft)',
-        'hover:border-border-strong',
-        accent &&
-          accent !== 'accent' &&
-          cn(
-            'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-0.5',
-            'before:bg-linear-to-r before:from-transparent before:to-transparent',
-            ACCENT_EDGE[accent],
-          ),
-        surface,
+        'relative isolate overflow-clip rounded-[var(--radius-card)] border bg-surface-raised',
+        tone
+          ? {
+              warning: 'border-warning/50',
+              negative: 'border-negative/50',
+              accent: 'border-accent/50',
+            }[tone]
+          : 'border-border-subtle',
         className,
       )}
     >
-      <CardGlow color={AREA_COLOR[accent ?? 'accent']} />
       {children}
     </Tag>
   );
@@ -110,32 +60,19 @@ export function CardHeader({
   description,
   action,
   icon,
-  accent = 'accent',
   id,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
-  /**
-   * A small tinted chip carrying the domain's accent. It is what connects a
-   * card on the dashboard to its section in the navigation without either one
-   * relying on colour alone — the label says the same thing.
-   */
   icon?: ReactNode;
-  accent?: Accent;
   id?: string;
 }) {
   return (
     <div className="flex items-center justify-between gap-4 px-5 pt-5 pb-3">
       <div className="flex min-w-0 items-center gap-3">
         {icon && (
-          <span
-            aria-hidden
-            className={cn(
-              'inline-flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset [&>svg]:size-4',
-              ACCENT_CHIP[accent],
-            )}
-          >
+          <span aria-hidden className="shrink-0 text-text-muted [&>svg]:size-4.5">
             {icon}
           </span>
         )}
@@ -166,17 +103,16 @@ export function CardAction({ href, children }: { href: string; children: ReactNo
     <Link
       href={href as '/tasks'}
       className={cn(
-        'group inline-flex items-center gap-0.5 rounded-full bg-surface-overlay/60',
-        'py-1 pr-1.5 pl-3 text-xs font-medium text-text-secondary',
+        'group inline-flex items-center gap-0.5 text-sm font-medium text-accent',
         'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-        'hover:bg-surface-overlay hover:text-accent',
+        'hover:underline',
       )}
     >
       {children}
       <ChevronRight
         aria-hidden
         className={cn(
-          'size-3.5 text-text-muted',
+          'size-3.5',
           'transition-transform duration-[var(--duration-fast)] ease-(--ease-out-soft)',
           'group-hover:translate-x-0.5',
         )}
@@ -246,7 +182,7 @@ export function Stat({
 
   return (
     <div className="min-w-0">
-      <dt className="text-2xs font-medium tracking-wide text-text-muted uppercase">{label}</dt>
+      <dt className="text-xs font-medium text-text-muted">{label}</dt>
       <dd
         className={cn(
           // Never truncated: an elided figure is worse than a wrapped one,

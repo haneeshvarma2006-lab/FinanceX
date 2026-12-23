@@ -319,12 +319,12 @@ export function GoalCard({
   const openCount = tasks.open.length;
 
   return (
-    <Card as="article" accent="goals" className="flex flex-col">
+    <Card as="article" className="flex flex-col">
       <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6">
         <div className="flex min-w-0 items-start gap-3">
           <span
             aria-hidden
-            className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning/12 text-warning ring-1 ring-warning/25 ring-inset"
+            className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-warning/12 text-warning ring-1 ring-warning/25 ring-inset"
           >
             <Target className="size-4" />
           </span>
@@ -351,7 +351,7 @@ export function GoalCard({
 
       <div className="flex flex-1 flex-col gap-5 px-5 pt-6 pb-5 sm:px-6">
         <div>
-          <span className="numeric block font-serif text-5xl leading-none font-normal tracking-display text-text-primary">
+          <span className="numeric block font-display text-5xl leading-none font-bold tracking-display text-text-primary">
             {progress.percent}%
           </span>
           <div className="mt-4">
@@ -368,8 +368,8 @@ export function GoalCard({
         )}
 
         {/* The tasks that serve this goal: how it actually gets done. */}
-        <div className="rounded-2xl border border-border-subtle/70 bg-surface-inset/50 px-4 py-3.5">
-          <p className="flex items-center justify-between gap-3 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+        <div className="rounded-[var(--radius-card)] border border-border-subtle/70 bg-surface-inset/50 px-4 py-3.5">
+          <p className="flex items-center justify-between gap-3 text-xs font-medium text-text-muted">
             <span>Tasks for this goal</span>
             <span className="numeric font-medium tracking-normal normal-case">
               {openCount} open · {tasks.done} done

@@ -166,8 +166,8 @@ export default async function InsightsPage({
     <nav
       aria-label="Month"
       className={cn(
-        'flex w-full items-center justify-between gap-1 rounded-full border border-border-subtle bg-surface-raised p-1',
-        'shadow-[var(--shadow-raised),var(--shadow-edge)] sm:w-auto',
+        'flex w-full items-center justify-between gap-1 rounded-[var(--radius-control)] border border-border-subtle bg-surface-raised p-1',
+        'sm:w-auto',
       )}
     >
       <Link
@@ -200,9 +200,6 @@ export default async function InsightsPage({
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
-        eyebrow="Money"
-        accent="finance"
-        icon={<PieChart />}
         title="Where your money went"
         description="Your spending by category, who you paid most and what changed, from what you recorded or imported."
         action={monthNav}
@@ -218,7 +215,7 @@ export default async function InsightsPage({
               <Link
                 href="/finance/import"
                 className={cn(
-                  'inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4.5',
+                  'inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] bg-accent px-4.5',
                   'text-sm font-semibold text-accent-contrast hover:bg-accent/90',
                   'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                 )}
@@ -240,26 +237,21 @@ export default async function InsightsPage({
                 aria-label={`${label} in numbers`}
                 className={cn(
                   'ui-card relative isolate overflow-clip rounded-[var(--radius-card)] max-lg:order-1',
-                  'shadow-[var(--shadow-raised),var(--shadow-edge)]',
-                  'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-0.5',
-                  'before:bg-linear-to-r before:from-transparent before:via-finance/70 before:to-transparent',
                   'px-5 py-6 sm:px-7 sm:py-8',
                 )}
               >
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-                        Spent
-                      </p>
+                      <p className="text-xs font-medium text-text-muted">Spent</p>
                       {overall !== null && (
-                        <p className="numeric inline-flex items-center rounded-full bg-surface-overlay/60 px-2 py-0.5 text-2xs font-medium text-text-secondary ring-1 ring-border-subtle/70 ring-inset">
+                        <p className="numeric inline-flex items-center rounded-[var(--radius-control)] bg-surface-overlay/60 px-2 py-0.5 text-2xs font-medium text-text-secondary ring-1 ring-border-subtle/70 ring-inset">
                           {overall >= 0 ? '▲' : '▼'} {Math.abs(Math.round(overall))}% vs{' '}
                           {previousLabel}
                         </p>
                       )}
                     </div>
-                    <p className="mt-3 font-serif text-5xl leading-[1.05] font-normal tracking-display break-words text-text-primary sm:text-6xl xl:text-7xl">
+                    <p className="mt-3 font-display text-5xl leading-[1.05] font-bold tracking-display break-words text-text-primary sm:text-6xl xl:text-7xl">
                       {money(spent)}
                     </p>
                   </div>
@@ -283,7 +275,6 @@ export default async function InsightsPage({
                   <CardHeader
                     id="insights-categories"
                     title="By category"
-                    accent="finance"
                     icon={<PieChart className="size-4" />}
                     description={`${rows.length} categor${rows.length === 1 ? 'y' : 'ies'} · ${money(spent)}`}
                   />
@@ -364,7 +355,6 @@ export default async function InsightsPage({
                   <CardHeader
                     id="insights-sort"
                     title="Sort your payments"
-                    accent="finance"
                     icon={<Tags className="size-4" />}
                     description="One choice files every payment to that place, in every month, and is remembered for your next statement."
                   />
@@ -377,7 +367,6 @@ export default async function InsightsPage({
                   <CardHeader
                     id="insights-monthly"
                     title="Paid every month"
-                    accent="finance"
                     icon={<CalendarClock className="size-4" />}
                     description="Found in your last six months. Track one as a bill and you get a reminder three days before it is due."
                   />
@@ -389,11 +378,7 @@ export default async function InsightsPage({
             <div className="flex flex-col gap-4 max-lg:contents sm:gap-5">
               {notes.length > 0 && (
                 <Card className="max-lg:order-2">
-                  <CardHeader
-                    title="In short"
-                    accent="finance"
-                    icon={<Sparkles className="size-4" />}
-                  />
+                  <CardHeader title="In short" icon={<Sparkles className="size-4" />} />
                   <CardBody>
                     <ul className="flex flex-col gap-3">
                       {notes.map((note) => (
@@ -417,7 +402,6 @@ export default async function InsightsPage({
                 <CardHeader
                   id="insights-trend"
                   title="Last 6 months"
-                  accent="finance"
                   icon={<BarChart3 className="size-4" />}
                 />
                 <CardBody className="pt-3">
@@ -431,7 +415,7 @@ export default async function InsightsPage({
                             href={`/finance/insights?month=${t.month}`}
                             aria-label={`${monthLabel(t.month, locale)}: ${money(t.spentMinor)} spent`}
                             aria-current={current ? 'page' : undefined}
-                            className="group flex h-full flex-col rounded-xl"
+                            className="group flex h-full flex-col rounded-[var(--radius-control)]"
                           >
                             <span className="flex min-h-0 flex-1 flex-col items-center justify-end gap-1.5 px-1 sm:px-2">
                               <span
@@ -477,7 +461,6 @@ export default async function InsightsPage({
                   <CardHeader
                     id="insights-payees"
                     title="Where you spent most"
-                    accent="finance"
                     icon={<Store className="size-4" />}
                   />
                   <ol className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
@@ -506,7 +489,6 @@ export default async function InsightsPage({
                   <CardHeader
                     id="insights-largest"
                     title="Biggest payments"
-                    accent="finance"
                     icon={<Trophy className="size-4" />}
                   />
                   <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
@@ -561,7 +543,7 @@ function Figure({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">{label}</p>
+      <p className="text-xs font-medium text-text-muted">{label}</p>
       <p
         className={cn(
           'numeric text-lg leading-tight font-semibold tracking-tight break-words sm:text-xl',

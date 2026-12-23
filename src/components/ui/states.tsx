@@ -23,15 +23,15 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-5 rounded-2xl border border-dashed border-border-strong bg-surface-inset/60 p-1.5">
-        <div className="rounded-xl bg-surface-overlay p-3 text-text-secondary shadow-(--shadow-edge) [&>svg]:size-5">
-          {icon ?? <Inbox aria-hidden className="size-5" />}
-        </div>
+    <div className="flex flex-col items-start gap-1 px-5 py-6 sm:flex-row sm:items-center sm:gap-4">
+      <span aria-hidden className="text-text-muted [&>svg]:size-5">
+        {icon ?? <Inbox />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-base font-semibold text-text-primary">{title}</p>
+        <p className="mt-0.5 max-w-prose text-sm text-pretty text-text-secondary">{description}</p>
       </div>
-      <p className="font-serif text-2xl leading-tight font-normal text-text-primary">{title}</p>
-      <p className="mt-2 max-w-sm text-sm text-pretty text-text-secondary">{description}</p>
-      {action && <div className="mt-6">{action}</div>}
+      {action && <div className="shrink-0 max-sm:mt-3">{action}</div>}
     </div>
   );
 }

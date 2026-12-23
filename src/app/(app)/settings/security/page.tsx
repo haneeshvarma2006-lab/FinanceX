@@ -64,7 +64,7 @@ export default async function SecuritySettingsPage() {
                   <div className="flex min-w-0 items-center gap-3">
                     <span
                       aria-hidden
-                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay text-text-secondary"
+                      className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-overlay text-text-secondary"
                     >
                       {session.client === 'web' ? (
                         <Monitor className="size-4" />
@@ -136,10 +136,10 @@ export default async function SecuritySettingsPage() {
       <Card>
         <CardHeader title="Sign-in method" />
         <CardBody className="flex flex-col gap-4">
-          <div className="flex items-center gap-3 rounded-2xl border border-border-subtle bg-surface-inset px-4 py-3">
+          <div className="flex items-center gap-3 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset px-4 py-3">
             <span
               aria-hidden
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay text-text-secondary"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-overlay text-text-secondary"
             >
               <KeyRound className="size-4" />
             </span>

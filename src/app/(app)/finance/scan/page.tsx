@@ -24,9 +24,6 @@ export default async function ScanBillPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Money"
-        accent="finance"
-        icon={<ScanLine />}
         title="Scan a bill"
         description="Snap a bill. The total, date and shop are read on your phone; you check them and it's added."
       />
@@ -46,10 +43,9 @@ export default async function ScanBillPage() {
           />
         </Card>
       ) : (
-        <Card accent="finance" className="w-full max-w-4xl">
+        <Card className="w-full max-w-4xl">
           <CardHeader
             title="Bill"
-            accent="finance"
             icon={<ScanLine className="size-4" />}
             description="Printed bills read best: flat, well lit, the whole bill in frame."
           />

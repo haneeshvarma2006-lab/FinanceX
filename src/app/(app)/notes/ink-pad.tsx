@@ -305,7 +305,7 @@ export function InkPad({
   const gap = INK_LINE_GAP * scale;
   const toolButton = (active: boolean) =>
     cn(
-      'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs transition-colors duration-[var(--duration-fast)]',
+      'inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs transition-colors duration-[var(--duration-fast)]',
       active
         ? 'bg-text-primary font-medium text-surface-sunken'
         : 'text-text-secondary hover:bg-surface-overlay hover:text-text-primary',
@@ -318,7 +318,7 @@ export function InkPad({
       <div
         role="toolbar"
         aria-label="Writing tools"
-        className="ui-card flex flex-wrap items-center gap-1 self-start rounded-full p-1 shadow-(--shadow-edge)"
+        className="ui-card flex flex-wrap items-center gap-1 self-start rounded-[var(--radius-control)] p-1 "
       >
         <button
           type="button"
@@ -396,7 +396,7 @@ export function InkPad({
 
       <div
         ref={wrapRef}
-        className="relative w-full overflow-hidden rounded-2xl border border-border-subtle bg-surface-raised text-text-primary shadow-(--shadow-edge)"
+        className="relative w-full overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-surface-raised text-text-primary "
         style={{
           height: height * scale || INK_SHEET / 2,
           backgroundImage: gap
@@ -436,7 +436,7 @@ export function InkPad({
         <button
           type="button"
           onClick={() => setHeight((h) => Math.min(INK_MAX_HEIGHT, h + INK_SHEET))}
-          className="inline-flex items-center gap-1.5 self-start rounded-full px-2 py-1 text-xs font-medium text-text-secondary transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/70 hover:text-text-primary"
+          className="inline-flex items-center gap-1.5 self-start rounded-[var(--radius-control)] px-2 py-1 text-xs font-medium text-text-secondary transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/70 hover:text-text-primary"
         >
           <Plus aria-hidden className="size-3.5" />
           More paper

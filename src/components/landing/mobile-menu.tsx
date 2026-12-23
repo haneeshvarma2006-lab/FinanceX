@@ -20,10 +20,9 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const noop = () => () => {};
 
 /**
- * The phone's menu: a full-screen sheet of glass that the section links rise
- * into, one after another, set large. Rendered into <body> through a portal
- * because the nav bar it opens from is a blurred surface, and a blurred
- * surface traps anything `position: fixed` inside it.
+ * The phone's menu: a full-screen sheet with the section links set large.
+ * Rendered into <body> through a portal so the sticky bar it opens from
+ * cannot sit above it.
  */
 export function MobileMenu({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
@@ -71,17 +70,12 @@ export function MobileMenu({ signedIn }: { signedIn: boolean }) {
                 role="dialog"
                 aria-modal="true"
                 aria-label="Menu"
-                className="fixed inset-0 z-90 flex flex-col bg-brand-canvas/96 px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-2xl md:hidden"
+                className="fixed inset-0 z-90 flex flex-col bg-brand-canvas px-6 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:hidden"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3, ease: EASE }}
               >
-                <div
-                  aria-hidden
-                  className="lp-dots pointer-events-none absolute inset-x-0 top-0 h-96"
-                />
-
                 <div className="relative flex h-14 items-center justify-between">
                   <Link href="/" onClick={close} aria-label="Home">
                     <Wordmark className="text-lg text-brand-ink" />
@@ -105,7 +99,7 @@ export function MobileMenu({ signedIn }: { signedIn: boolean }) {
                       key={link.href}
                       href={link.href}
                       onClick={close}
-                      className="group flex items-center justify-between border-b border-brand-line/70 py-5 font-serif text-4xl font-normal tracking-display text-brand-ink"
+                      className="group flex items-center justify-between border-b border-brand-line/70 py-5 font-display text-4xl font-bold tracking-display text-brand-ink"
                       initial={{ opacity: 0, y: 16 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.5, ease: EASE, delay: 0.06 + i * 0.06 }}
@@ -165,10 +159,8 @@ function MenuButton({
       href={href}
       onClick={onClick}
       className={cn(
-        'inline-flex h-13 items-center justify-center gap-2 rounded-full text-base font-semibold',
-        primary
-          ? 'bg-brand-signal text-accent-contrast'
-          : 'border border-brand-line bg-brand-card text-brand-ink',
+        'inline-flex h-13 items-center justify-center gap-2 rounded-[var(--radius-control)] text-base font-semibold',
+        primary ? 'bg-slab text-slab-ink' : 'border border-brand-line bg-brand-card text-brand-ink',
       )}
     >
       {children}

@@ -114,7 +114,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-2 py-0.5',
+        'inline-flex items-center rounded-[var(--radius-control)] border px-2 py-0.5',
         'text-2xs leading-4 font-medium whitespace-nowrap',
         tones,
       )}
@@ -124,86 +124,32 @@ export function Badge({
   );
 }
 
-const EYEBROW_TEXT = {
-  tasks: 'text-tasks',
-  goals: 'text-warning',
-  habits: 'text-habits',
-  finance: 'text-finance',
-  trading: 'text-trading',
-  accent: 'text-text-muted',
-} as const;
-
-const DOT = {
-  tasks: 'bg-tasks',
-  goals: 'bg-warning',
-  habits: 'bg-habits',
-  finance: 'bg-finance',
-  trading: 'bg-trading',
-  accent: 'bg-accent',
-} as const;
-
-/**
- * The top of every screen, and the clearest signal of where you are.
- *
- * Editorial rather than decorated: the area's label in a small chip with its
- * icon and colour dot, then the title set large in the serif. Each area still
- * owns a colour — Tasks blue, Goals amber, Finance green, Trading violet — but
- * it lives in the chip, not in a glow, and the label always says the same
- * thing, so colour is never the only signal.
- */
+/** The top of every screen: a title, one line, the main action. Never taller. */
 export function PageHeader({
   title,
   description,
   action,
   eyebrow,
-  icon,
-  accent = 'accent',
 }: {
-  /** An <em> inside is set in italic, softer ink. */
+  /** An <em> inside is set in softer ink. */
   title: React.ReactNode;
   description?: string;
   action?: React.ReactNode;
+  /** A line above the title, such as today's date. */
   eyebrow?: string;
-  /** The area's icon, shown in the eyebrow chip. */
-  icon?: React.ReactNode;
-  accent?: keyof typeof EYEBROW_TEXT;
 }) {
   return (
-    <header className="relative pb-2">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
-        <div className="min-w-0">
-          {(eyebrow || icon) && (
-            <p
-              className={cn(
-                'mb-4 inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-raised/70 py-1 pr-3 pl-1.5',
-                'text-2xs font-semibold tracking-eyebrow uppercase shadow-(--shadow-edge)',
-                EYEBROW_TEXT[accent],
-              )}
-            >
-              {icon ? (
-                <span
-                  aria-hidden
-                  className="inline-flex size-5 items-center justify-center rounded-full bg-current/12 [&>svg]:size-3"
-                >
-                  {icon}
-                </span>
-              ) : (
-                <span aria-hidden className={cn('ml-1 size-1.5 rounded-full', DOT[accent])} />
-              )}
-              {eyebrow}
-            </p>
-          )}
-          <h1 className="ui-ink font-serif text-display font-normal tracking-display text-balance sm:text-6xl">
-            {title}
-          </h1>
-          {description && (
-            <p className="mt-4 max-w-prose text-sm text-pretty text-text-secondary sm:text-base">
-              {description}
-            </p>
-          )}
-        </div>
-        {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
+    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="min-w-0">
+        {eyebrow && <p className="mb-1 text-sm text-text-muted">{eyebrow}</p>}
+        <h1 className="ui-ink font-display text-3xl leading-none font-bold tracking-display">
+          {title}
+        </h1>
+        {description && (
+          <p className="mt-2 max-w-prose text-sm text-pretty text-text-muted">{description}</p>
+        )}
       </div>
+      {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
     </header>
   );
 }

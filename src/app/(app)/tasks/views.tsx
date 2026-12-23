@@ -114,9 +114,7 @@ export function AddTaskForm({
       />
 
       <fieldset>
-        <legend className="mb-2.5 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-          Quick add
-        </legend>
+        <legend className="mb-2.5 text-xs font-medium text-text-muted">Quick add</legend>
         <input type="hidden" name="category" value={category} />
         <div className="flex flex-wrap gap-2">
           {TASK_CATEGORIES.map((key) => {
@@ -129,7 +127,7 @@ export function AddTaskForm({
                 aria-pressed={selected}
                 onClick={() => pick(selected ? '' : key)}
                 className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-full border pr-3.5 pl-2 text-xs',
+                  'inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border pr-3.5 pl-2 text-xs',
                   'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   selected
                     ? 'border-tasks/40 bg-tasks/14 font-medium text-tasks'
@@ -482,7 +480,7 @@ export function TaskList({
               </p>
 
               {task.goalId && goalName.get(task.goalId) && (
-                <p className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-subtle bg-surface-overlay/50 py-0.5 pr-2.5 pl-2 text-2xs text-text-secondary">
+                <p className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/50 py-0.5 pr-2.5 pl-2 text-2xs text-text-secondary">
                   <Target aria-hidden className="size-3 shrink-0 text-warning" />
                   <span className="truncate">{goalName.get(task.goalId)}</span>
                 </p>

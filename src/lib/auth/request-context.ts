@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { cloudflare } from '@/lib/cloudflare';
 import { getEnv } from '@/lib/env';
 import type { RequestContext } from '@/modules/identity/service';
 
@@ -19,8 +20,11 @@ export async function getRequestContext(): Promise<RequestContext> {
     return { ip: null, userAgent };
   }
 
-  const forwarded = h.get('x-forwarded-for');
-  const ip = forwarded?.split(',')[0]?.trim() ?? h.get('x-real-ip')?.trim() ?? null;
+  // Cloudflare appends to X-Forwarded-For, so its left-most entry is whatever
+  // the caller typed; CF-Connecting-IP is the address Cloudflare itself saw.
+  const ip = cloudflare()
+    ? h.get('cf-connecting-ip')
+    : (h.get('x-forwarded-for')?.split(',')[0]?.trim() ?? h.get('x-real-ip')?.trim() ?? null);
 
   return { ip: ip && ip.length <= 45 ? ip : null, userAgent };
 }

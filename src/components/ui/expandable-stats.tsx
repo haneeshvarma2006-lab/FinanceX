@@ -21,6 +21,9 @@ export type ExpandableStat = {
  * behind it — the accounts behind a balance, the payments behind an income,
  * the categories and purchases behind a month's spending. One opens at a
  * time, in a panel that grows under the row.
+ *
+ * The first figure is the page's slab: the one solid block of cobalt on the
+ * screen, so the number that matters is found before anything is read.
  */
 export function ExpandableStats({ stats }: { stats: readonly ExpandableStat[] }) {
   const [open, setOpen] = useState<string | null>(null);
@@ -29,12 +32,7 @@ export function ExpandableStats({ stats }: { stats: readonly ExpandableStat[] })
 
   return (
     <MotionConfig reducedMotion="user">
-      <div
-        className={cn(
-          'grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border-subtle',
-          'max-sm:[&>*:first-child]:col-span-2',
-        )}
-      >
+      <div className="grid grid-cols-2 gap-3">
         {stats.map((stat, i) => {
           const expanded = open === stat.key;
           return (
@@ -43,24 +41,19 @@ export function ExpandableStats({ stats }: { stats: readonly ExpandableStat[] })
             <div
               key={stat.key}
               className={cn(
-                'relative min-w-0 sm:px-5',
-                i === 0 && 'sm:pl-0',
-                i === stats.length - 1 && 'sm:pr-0',
+                'relative min-w-0 rounded-[var(--radius-control)] p-4',
+                i === 0 ? 'col-span-2 bg-slab pt-5 pb-6 text-slab-ink sm:px-5' : 'bg-surface-inset',
               )}
             >
-              <p className="pr-9 text-2xs font-medium tracking-wide text-text-muted uppercase">
+              <p className={cn('pr-9 text-sm', i === 0 ? 'opacity-85' : 'text-text-muted')}>
                 {stat.label}
               </p>
               <p
                 className={cn(
-                  'numeric mt-2 overflow-hidden leading-tight tracking-tight break-words',
-                  // The first figure is the headline: set large in the serif.
-                  i === 0
-                    ? 'font-serif text-4xl leading-none font-normal sm:text-display sm:leading-none'
-                    : 'text-xl font-semibold sm:text-2xl',
+                  'numeric mt-1 overflow-hidden font-display font-bold tracking-display break-words',
+                  i === 0 ? 'text-5xl leading-tight sm:text-6xl' : 'text-2xl',
                   stat.tone === 'positive' && 'text-positive',
                   stat.tone === 'negative' && 'text-negative',
-                  !stat.tone && 'text-text-primary',
                 )}
               >
                 <span className="stat-roll max-w-full">{stat.value}</span>
@@ -73,12 +66,11 @@ export function ExpandableStats({ stats }: { stats: readonly ExpandableStat[] })
                 aria-label={stat.action}
                 title={stat.action}
                 className={cn(
-                  'absolute -top-1 right-0 inline-flex size-7 items-center justify-center rounded-full border',
+                  'absolute top-3 right-3 inline-flex size-8 items-center justify-center rounded-[var(--radius-control)]',
                   'transition-colors duration-[var(--duration-fast)]',
-                  i !== stats.length - 1 && 'sm:right-5',
-                  expanded
-                    ? 'border-border-strong bg-surface-overlay text-text-primary'
-                    : 'border-border-subtle text-text-muted hover:border-border-strong hover:text-text-primary',
+                  i === 0
+                    ? 'hover:bg-slab-ink/15'
+                    : 'text-text-muted hover:bg-surface-overlay hover:text-text-primary',
                 )}
               >
                 <ChevronDown

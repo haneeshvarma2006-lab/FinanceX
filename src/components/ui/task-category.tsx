@@ -25,7 +25,7 @@ export function TaskCategoryTag({ category }: { category: string | null }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-inset px-2 py-0.5',
+        'inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-border-subtle bg-surface-inset px-2 py-0.5',
         'text-2xs leading-4 font-medium whitespace-nowrap text-text-secondary',
       )}
     >

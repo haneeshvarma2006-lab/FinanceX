@@ -53,14 +53,12 @@ function Panel({
   return (
     <section
       className={cn(
-        'flex min-w-0 flex-col gap-3 rounded-2xl border border-brand-line/70 bg-brand-card p-4',
+        'flex min-w-0 flex-col gap-3 rounded-[var(--radius-card)] border border-brand-line/70 bg-brand-card p-4',
         className,
       )}
     >
       <header className="flex items-center justify-between gap-2">
-        <h3 className="text-3xs font-semibold tracking-eyebrow text-brand-ink-subtle uppercase">
-          {title}
-        </h3>
+        <h3 className="text-3xs font-medium text-brand-ink-subtle">{title}</h3>
         {aside}
       </header>
       {children}
@@ -80,7 +78,7 @@ function NetWorth() {
           <Counter
             value={netWorthStats.current}
             format="inr"
-            className="font-serif font-normal tracking-display"
+            className="font-display font-bold tracking-display"
           />
         </p>
         <p className="font-figures text-xs text-brand-finance tabular-nums">
@@ -107,7 +105,7 @@ function NetWorth() {
 function Portfolio() {
   return (
     <Panel title="Portfolio" className="col-span-6 hidden sm:col-span-2 sm:flex">
-      <p className="font-serif text-2xl leading-none text-brand-ink">4 assets</p>
+      <p className="font-display text-2xl leading-none text-brand-ink">4 assets</p>
       <AllocationBar parts={allocation} columns={1} />
     </Panel>
   );
@@ -209,7 +207,7 @@ function Insights() {
         {insights.slice(0, 2).map((insight) => (
           <li
             key={insight.title}
-            className="relative rounded-xl border border-brand-line/70 bg-brand-canvas/60 py-2.5 pr-3 pl-4"
+            className="relative rounded-[var(--radius-control)] border border-brand-line/70 bg-brand-canvas/60 py-2.5 pr-3 pl-4"
           >
             <span
               aria-hidden
@@ -236,7 +234,7 @@ export function DashboardMockup() {
       aria-label="The Today dashboard, shown with example data"
       className={cn(
         'relative overflow-hidden rounded-[var(--radius-card)] border border-brand-line bg-brand-canvas',
-        'shadow-[var(--shadow-raised),var(--shadow-edge)]',
+        'shadow-(--shadow-overlay)',
       )}
     >
       <div className="flex items-center gap-3 border-b border-brand-line/70 px-4 py-2.5">
@@ -248,7 +246,7 @@ export function DashboardMockup() {
         <span className="flex-1 truncate text-center text-2xs text-brand-ink-subtle">
           Today · Thursday
         </span>
-        <span className="rounded-full border border-brand-line bg-brand-card px-2 py-0.5 text-3xs text-brand-ink-subtle">
+        <span className="rounded-[var(--radius-control)] border border-brand-line bg-brand-card px-2 py-0.5 text-3xs text-brand-ink-subtle">
           {EXAMPLE_NOTE.replace(' for illustration', '')}
         </span>
       </div>
@@ -262,8 +260,8 @@ export function DashboardMockup() {
             <span
               key={i}
               className={cn(
-                'inline-flex size-8 items-center justify-center rounded-xl',
-                i === 0 ? 'bg-brand-signal/12 text-brand-signal' : 'text-brand-ink-subtle',
+                'inline-flex size-8 items-center justify-center rounded-[var(--radius-control)]',
+                i === 0 ? 'bg-accent-soft text-accent' : 'text-brand-ink-subtle',
               )}
             >
               <Icon className="size-4" strokeWidth={1.75} />

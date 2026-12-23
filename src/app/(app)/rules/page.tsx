@@ -61,9 +61,6 @@ export default async function RulesPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Automation"
-        accent="accent"
-        icon={<Workflow />}
         title="Rules"
         description={`What ${brand.name} watches for, and what it does about it.`}
         action={
@@ -92,7 +89,7 @@ export default async function RulesPage() {
 
       <div className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4 px-1">
-          <h2 className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary">
+          <h2 className="font-display text-xl leading-tight font-bold tracking-display text-text-primary">
             Your rules
           </h2>
           <p className="numeric shrink-0 text-xs text-text-muted">
@@ -171,7 +168,7 @@ export default async function RulesPage() {
           </CardBody>
         </Card>
 
-        <details className="group ui-card rounded-[var(--radius-card)] px-5 py-5 text-sm shadow-[var(--shadow-raised),var(--shadow-edge)] sm:px-6">
+        <details className="group ui-card rounded-[var(--radius-card)] px-5 py-5 text-sm sm:px-6">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg text-base font-semibold tracking-tight text-text-primary [&::-webkit-details-marker]:hidden">
             How rules work
             <ChevronDown

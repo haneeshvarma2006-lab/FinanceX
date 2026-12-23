@@ -21,8 +21,11 @@
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
 
 /* ============================================================== 3. BASE */
-* {
-  border-color: var(--border-subtle);
+/* In the base layer, or it would outrank every `border-*` colour utility. */
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+  }
 }
 
 html {
@@ -103,15 +106,6 @@ p {
 
 .enter {
   animation: nestedflow-enter var(--duration-base) var(--ease-out-soft) both;
-}
-
-/**
- * The application chrome. A hairline of lit edge under the blur, so the
- * header reads as a pane in front of the page rather than a strip of the
- * same colour that happens not to scroll.
- */
-.chrome {
-  box-shadow: var(--shadow-edge);
 }
 
 /* ============================================================== MOTION */
@@ -304,48 +298,6 @@ p {
 /* ======================================================== LANDING PAGE */
 
 /**
- * A faint engineering grid behind the landing hero — the texture of a tool,
- * not a decoration — fading out towards the edges so it never frames content.
- */
-.lp-grid {
-  background-image:
-    linear-gradient(
-      to right,
-      color-mix(in oklch, var(--brand-line) 55%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in oklch, var(--brand-line) 55%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 3.5rem 3.5rem;
-  mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, black 30%, transparent 75%);
-}
-
-/**
- * The dot grid: the app canvas's texture, carried onto the landing page. In
- * the hero it fades out from the top centre; a band variant fades it at both
- * edges, and a panel variant keeps it to the top of a card.
- */
-.lp-dots {
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in oklch, var(--brand-ink) 12%, transparent) 1px,
-    transparent 1.2px
-  );
-  background-size: 22px 22px;
-  mask-image: radial-gradient(ellipse 62% 72% at 50% 0%, black 15%, transparent 72%);
-}
-.lp-dots-band {
-  opacity: 0.55;
-  mask-image: linear-gradient(to bottom, transparent, black 35%, black 65%, transparent);
-}
-.lp-dots-panel {
-  mask-image: radial-gradient(ellipse 70% 85% at 50% 0%, black 5%, transparent 70%);
-}
-
-/**
  * Charts that draw themselves when scrolled into view. A region is marked by
  * the InView component; the line is revealed left to right, the area fades
  * up behind it, the end point pops, bars rise from the baseline, meters fill.
@@ -422,160 +374,35 @@ p {
   }
 }
 
-/* The landing nav drops into place on load. */
-@keyframes lp-nav-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, -100%, 0);
-  }
-}
-.lp-nav-in {
-  animation: lp-nav-in 700ms var(--ease-out-soft) both;
-}
-
-/* ============================================= LANDING ART DIRECTION */
-
-/**
- * Film grain over the whole page: the difference between a flat digital
- * black and a surface with depth. Fixed and inert, far below the level where
- * it reads as texture rather than as quality.
- */
-.lp-noise {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-[data-theme='light'] .lp-noise {
-  opacity: 0.035;
-  mix-blend-mode: multiply;
-}
-
-/**
- * One light source, and only one: a restrained pool of Signal lime falling
- * from the top centre of the hero. It is the page's accent, not a wash —
- * every ellipse is fully transparent well before the box edge.
- */
-.lp-horizon {
-  background: radial-gradient(
-    38% 46% at 50% 0%,
-    color-mix(in oklch, var(--brand-signal) 14%, transparent),
-    transparent 100%
-  );
-}
-[data-theme='light'] .lp-horizon {
-  background: radial-gradient(
-    38% 46% at 50% 0%,
-    color-mix(in oklch, var(--brand-signal) 9%, transparent),
-    transparent 100%
-  );
-}
-
-/* The light comes up once, slowly, on load, and then holds still. */
-.lp-breathe {
-  animation: lp-fade-in 1.8s var(--ease-out-soft) 0.15s both;
-}
-
-/* Display ink: solid. An <em> inside, or a word given the soft class, turns
-   italic and quieter — the second voice of a two-tone serif headline. */
-.lp-ink {
-  color: var(--brand-ink);
-}
-.lp-ink-soft,
+/* Display titles: an <em> inside is upright and softer. */
 .lp-ink em {
-  font-style: italic;
+  font-style: normal;
   color: var(--brand-ink-muted);
-}
-
-/* The hero's one lime word. */
-.lp-signal {
-  font-style: italic;
-  color: var(--brand-signal);
-}
-
-/* The footer's giant wordmark: barely-there ink, gone by the baseline. */
-.lp-footer-mark {
-  color: color-mix(in oklch, var(--brand-ink) 9%, transparent);
-  mask-image: linear-gradient(to bottom, black 35%, transparent 95%);
-}
-
-/* Product shots fade into the page instead of ending at a hard edge. */
-.lp-fade-bottom {
-  mask-image: linear-gradient(to bottom, black 72%, transparent 100%);
 }
 
 /* ======================================================== APP SURFACES */
 
-/**
- * The app's cards and floating bar share the landing page's gradient
- * hairline, built from the app's own tokens so both themes get it.
- * Registered as utilities so they take responsive variants.
- */
+/** The card surface, as a utility so it takes responsive variants. */
 @utility ui-card {
   border: 1px solid var(--border-subtle);
   background-color: var(--surface-raised);
 }
 
-/**
- * Glass, for the chrome that floats over content (the phone dock, the top
- * bar once the page scrolls under it). Never for a card: content sits on
- * solid surfaces so it stays legible.
- */
-@utility ui-glass {
-  border: 1px solid color-mix(in oklch, var(--border-subtle) 80%, transparent);
-  background-color: color-mix(in oklch, var(--surface-base) 78%, transparent);
-  backdrop-filter: blur(24px) saturate(1.5);
-}
-
-/* Page titles: solid ink; an <em> inside turns italic and softer. */
+/* Page titles: solid ink; an <em> inside is upright and softer. */
 .ui-ink {
   color: var(--text-primary);
 }
 .ui-ink em {
-  font-style: italic;
+  font-style: normal;
   color: var(--text-muted);
 }
 
-/* Serif display type has one weight; never let the browser fake a bold. */
-.font-serif {
-  font-synthesis: none;
-}
-
-/**
- * The app canvas: a faint dot grid that fades out down the first screen, so
- * the top of every page has texture and the reading area below is quiet.
- */
-.nf-canvas {
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in oklch, var(--text-primary) 9%, transparent) 1px,
-    transparent 1.2px
-  );
-  background-size: 22px 22px;
-  mask-image: linear-gradient(to bottom, black, transparent 520px);
-}
-.nf-canvas-glow {
-  background: radial-gradient(
-    60rem 28rem at 12% -10%,
-    color-mix(in oklch, var(--accent-brand) 9%, transparent),
-    transparent 70%
-  );
+/* Titles and headline figures are set wide. */
+.font-display {
+  font-stretch: 112%;
 }
 
 /* ================================================================ APP MOTION */
-
-/* Cards catch a faint neutral sheen under the pointer: a material catching
-   light, not a coloured wash. */
-.card-glow {
-  background: radial-gradient(
-    20rem circle at var(--x, 50%) var(--y, 0%),
-    color-mix(in oklch, var(--text-primary) 3.5%, transparent),
-    transparent 60%
-  );
-}
 
 /* Headline figures slide up into place from under a clip, once. */
 @keyframes stat-roll {
@@ -655,9 +482,8 @@ p {
 /**
  * Opening splash (src/components/splash.tsx).
  *
- * About two seconds, once per browser session, and calm: the dot grid comes
- * up on the canvas, the tile settles, the mark draws itself in ink (outer
- * square, inner square) and then the flow line in Signal lime, the name and
+ * About two seconds, once per browser session, and calm: the tile settles, the mark draws itself in ink (outer
+ * square, inner square) and then the flow line in cobalt, the name and
  * tagline rise into place, and the layer fades away. No glow, no blur.
  * Pointer events pass through the whole time, so a quick tap is never
  * swallowed. With reduced motion nothing draws or moves — the finished mark
@@ -676,21 +502,6 @@ p {
 }
 [data-splash='seen'] .nf-splash {
   display: none;
-}
-/* The app canvas's dot grid, pooled around the mark. */
-.nf-splash::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in oklch, var(--brand-ink) 12%, transparent) 1px,
-    transparent 1.2px
-  );
-  background-size: 22px 22px;
-  background-position: center;
-  mask-image: radial-gradient(circle 22rem at 50% 46%, black, transparent 75%);
-  animation: nf-splash-fade 0.9s ease both;
 }
 .nf-splash-stack {
   position: relative;
@@ -751,17 +562,15 @@ p {
 .nf-splash-tagline {
   margin-top: 0.85rem;
   font-family: var(--font-display);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--brand-ink-subtle);
   animation: nf-splash-rise 0.6s var(--ease-out-soft) 0.95s both;
 }
 .nf-splash-tagline::before {
   content: attr(data-text);
 }
-/* A Signal hairline under the tagline that fills once: the page is coming. */
+/* A cobalt hairline under the tagline that fills once: the page is coming. */
 .nf-splash-stack::after {
   content: '';
   width: 2.5rem;

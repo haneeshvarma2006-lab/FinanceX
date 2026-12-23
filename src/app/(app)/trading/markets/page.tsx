@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Activity } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { marketProvider } from '@/modules/markets/service';
 import { listAlerts } from '@/modules/markets/repository';
@@ -17,9 +16,6 @@ export default async function MarketsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Markets"
-        accent="trading"
-        icon={<Activity />}
         title="Live markets"
         description="Crypto ticking live, plus gold, forex and stocks. Prices to watch, not to trade on here."
       />

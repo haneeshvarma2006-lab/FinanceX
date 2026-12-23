@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <>
-      <h1 className="font-serif text-4xl leading-[1.05] font-normal tracking-display text-text-primary">
+      <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary">
         Reset your password
       </h1>
 
@@ -27,7 +27,7 @@ export default function ForgotPasswordPage() {
           <ForgotPasswordForm />
         </>
       ) : (
-        <p className="mt-6 rounded-2xl border border-border-subtle bg-surface-inset px-4 py-3.5 text-sm text-pretty text-text-secondary">
+        <p className="mt-6 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset px-4 py-3.5 text-sm text-pretty text-text-secondary">
           Password reset needs email, and this deployment cannot send email yet. Nothing you entered
           would reach you, so the form is switched off rather than pretending otherwise.
         </p>

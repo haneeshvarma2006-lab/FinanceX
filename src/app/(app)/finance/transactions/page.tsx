@@ -8,7 +8,6 @@ import {
   Download,
   ListFilter,
   Receipt,
-  Rows3,
   Search,
 } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
@@ -85,9 +84,6 @@ export default async function TransactionsPage({
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
       <PageHeader
-        eyebrow="Money"
-        accent="finance"
-        icon={<Rows3 />}
         title="All transactions"
         description="Search, filter and fix any payment. Download what you see as a spreadsheet."
         action={
@@ -95,8 +91,8 @@ export default async function TransactionsPage({
             href={`/finance/transactions/export${ledgerQuery(params)}`}
             download
             className={cn(
-              'inline-flex h-10 w-full items-center justify-center gap-2 rounded-full px-4.5 sm:w-auto',
-              'border border-border-subtle bg-surface-overlay/70 shadow-(--shadow-edge)',
+              'inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] px-4.5 sm:w-auto',
+              'border border-border-subtle bg-surface-overlay/70 ',
               'text-sm font-medium text-text-primary',
               'transition-[background-color,border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
               'hover:border-border-strong hover:bg-surface-overlay',
@@ -169,9 +165,9 @@ export default async function TransactionsPage({
               <button
                 type="submit"
                 className={cn(
-                  'inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4.5',
+                  'inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] bg-accent px-4.5',
                   'text-sm font-semibold text-accent-contrast',
-                  'shadow-(--shadow-raised) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   'hover:bg-accent/90',
                 )}
               >
@@ -182,7 +178,7 @@ export default async function TransactionsPage({
                 <Link
                   href="/finance/transactions"
                   className={cn(
-                    'inline-flex h-10 items-center rounded-full px-4 text-sm font-medium whitespace-nowrap text-text-secondary',
+                    'inline-flex h-10 items-center rounded-[var(--radius-control)] px-4 text-sm font-medium whitespace-nowrap text-text-secondary',
                     'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                     'hover:bg-surface-overlay/70 hover:text-text-primary',
                   )}
@@ -199,7 +195,6 @@ export default async function TransactionsPage({
         <CardHeader
           id="ledger-results"
           title={filtered ? 'Matching transactions' : 'Every transaction'}
-          accent="finance"
           icon={<ListFilter className="size-4" />}
           description={[
             `${summary.count} transaction${summary.count === 1 ? '' : 's'}`,
@@ -231,7 +226,7 @@ export default async function TransactionsPage({
                     className={cn(
                       'flex items-center gap-3 px-5 pb-2 sm:px-6',
                       i === 0 ? 'pt-4' : 'pt-7',
-                      'text-2xs font-semibold tracking-eyebrow text-text-muted uppercase',
+                      'text-xs font-medium text-text-muted',
                     )}
                   >
                     <span className="size-1.5 shrink-0 rounded-full bg-finance" />
@@ -249,7 +244,7 @@ export default async function TransactionsPage({
                   <span
                     aria-hidden
                     className={cn(
-                      'hidden size-9 items-center justify-center rounded-xl sm:inline-flex',
+                      'hidden size-9 items-center justify-center rounded-[var(--radius-control)] sm:inline-flex',
                       'bg-surface-overlay/60 ring-1 ring-border-subtle/70 ring-inset [&>svg]:size-4',
                       tx.kind === 'income' ? 'text-positive' : 'text-text-muted',
                     )}

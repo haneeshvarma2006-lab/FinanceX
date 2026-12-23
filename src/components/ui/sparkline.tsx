@@ -4,6 +4,8 @@ const ACCENT_DOT = {
   finance: 'bg-finance',
   trading: 'bg-trading',
   tasks: 'bg-tasks',
+  /** On the solid slab: everything in the slab's own ink. */
+  slab: 'bg-current',
 } as const;
 
 /**
@@ -51,14 +53,14 @@ export function Sparkline({
         aria-hidden
         viewBox="-10 -60 1020 1120"
         preserveAspectRatio="none"
-        className="size-full overflow-visible text-text-muted"
+        className={cn('size-full overflow-visible', accent !== 'slab' && 'text-text-muted')}
       >
         <polyline
           points={points}
           pathLength={1}
           fill="none"
           stroke="currentColor"
-          strokeWidth={1.5}
+          strokeWidth={2}
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
@@ -69,7 +71,7 @@ export function Sparkline({
       <span
         aria-hidden
         className={cn(
-          'absolute right-0 size-2 translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-surface-raised',
+          'absolute right-0 size-2 translate-x-1/2 translate-y-1/2 rounded-full',
           ACCENT_DOT[accent],
         )}
         style={{ bottom: `${(span === 0n ? 500 : y(last)) / 10}%` }}

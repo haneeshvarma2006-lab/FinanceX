@@ -182,7 +182,7 @@ export function DevicePush({
       {/* ------------------------------------------------------- install */}
       <section aria-labelledby="device-install" className="flex flex-col gap-3 px-5 py-4 sm:px-6">
         <div className="flex items-start gap-3">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay text-text-secondary">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-overlay text-text-secondary">
             <Smartphone aria-hidden className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
@@ -222,7 +222,7 @@ export function DevicePush({
       {/* ------------------------------------------------------- push */}
       <section aria-labelledby="device-push" className="flex flex-col gap-3 px-5 py-4 sm:px-6">
         <div className="flex items-start gap-3">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay text-text-secondary">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-overlay text-text-secondary">
             <BellRing aria-hidden className="size-4" />
           </span>
           <div className="min-w-0 flex-1">

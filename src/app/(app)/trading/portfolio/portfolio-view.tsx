@@ -112,23 +112,21 @@ export function PortfolioView({
       <section
         aria-label="Portfolio total"
         className={cn(
-          'ui-card relative isolate overflow-clip rounded-[var(--radius-card)] shadow-[var(--shadow-raised),var(--shadow-edge)]',
-          'before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-0.5',
-          'before:bg-linear-to-r before:from-transparent before:via-trading/70 before:to-transparent',
+          'ui-card relative isolate overflow-clip rounded-[var(--radius-card)] ',
           'flex flex-col gap-6 px-5 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-7 sm:py-7',
         )}
       >
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+          <p className="flex items-center gap-2 text-xs font-medium text-text-muted">
             <span aria-hidden className="size-1.5 rounded-full bg-trading" />
             Total value
           </p>
           {holdings.length === 0 ? (
-            <p className="mt-4 font-serif text-5xl leading-[1.05] font-normal tracking-display text-text-muted sm:text-6xl">
+            <p className="mt-4 font-display text-5xl leading-[1.05] font-bold tracking-display text-text-muted sm:text-6xl">
               —
             </p>
           ) : sum.inHome !== null && sum.byCurrency.size > 0 ? (
-            <p className="numeric mt-4 font-serif text-5xl leading-[1.05] font-normal tracking-display break-words text-text-primary sm:text-6xl">
+            <p className="numeric mt-4 font-display text-5xl leading-[1.05] font-bold tracking-display break-words text-text-primary sm:text-6xl">
               {formatValue(sum.inHome, home, locale)}
             </p>
           ) : (
@@ -136,13 +134,13 @@ export function PortfolioView({
               {[...sum.byCurrency].map(([currency, t]) => (
                 <p
                   key={currency}
-                  className="numeric font-serif text-4xl leading-[1.05] font-normal tracking-display break-words text-text-primary sm:text-5xl"
+                  className="numeric font-display text-4xl leading-[1.05] font-bold tracking-display break-words text-text-primary sm:text-5xl"
                 >
                   {formatValue(t.value, currency, locale)}
                 </p>
               ))}
               {sum.byCurrency.size === 0 && (
-                <p className="font-serif text-5xl leading-[1.05] font-normal tracking-display text-text-muted sm:text-6xl">
+                <p className="font-display text-5xl leading-[1.05] font-bold tracking-display text-text-muted sm:text-6xl">
                   —
                 </p>
               )}
@@ -169,7 +167,7 @@ export function PortfolioView({
 
       {/* --------------------------------------------------------- holdings */}
       {holdings.length === 0 ? (
-        <Card as="div" accent="trading">
+        <Card as="div">
           <EmptyState
             icon={<Briefcase aria-hidden className="size-5" />}
             title="No holdings yet"
@@ -177,7 +175,7 @@ export function PortfolioView({
           />
         </Card>
       ) : (
-        <Card as="div" accent="trading">
+        <Card as="div">
           <ul className="divide-y divide-border-subtle/70">
             {rows.map(({ h, instrument, price, quantity, valuation }) => {
               const name = instrument?.label ?? h.instrumentId.slice(3);

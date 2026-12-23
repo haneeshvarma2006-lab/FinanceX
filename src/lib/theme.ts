@@ -9,7 +9,7 @@ export const THEME_COOKIE = 'nestedflow_theme';
 
 export type Theme = 'dark' | 'light';
 
-/** Anything but an explicit "light" is Black, the default. */
+/** Anything but an explicit "dark" is White, the default. */
 export function parseTheme(value: string | undefined): Theme {
-  return value === 'light' ? 'light' : 'dark';
+  return value === 'dark' ? 'dark' : 'light';
 }

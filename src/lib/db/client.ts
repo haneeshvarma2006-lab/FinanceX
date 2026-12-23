@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
+import { cloudflare } from '@/lib/cloudflare';
 import { getEnv } from '@/lib/env';
 import * as finance from '@/modules/finance/schema';
 import * as identity from '@/modules/identity/schema';
@@ -44,7 +45,23 @@ function createPool(): Pool {
   return pool;
 }
 
+/**
+ * On Cloudflare Workers a socket belongs to the request that opened it, so a
+ * shared pool would hand one request another's dead connection. There, each
+ * request gets its own pool and client, dropped with the request.
+ */
+const requestPools = new WeakMap<object, Pool>();
+const requestClients = new WeakMap<object, Database>();
+
+function perRequest<T>(cache: WeakMap<object, T>, request: object, create: () => T): T {
+  const value = cache.get(request) ?? create();
+  cache.set(request, value);
+  return value;
+}
+
 export function getPool(): Pool {
+  const request = cloudflare()?.ctx;
+  if (request) return perRequest(requestPools, request, createPool);
   poolInstance ??= globalThis.__nestedFlowPool ?? createPool();
   return poolInstance;
 }
@@ -58,6 +75,8 @@ export type Database = ReturnType<typeof createClient>;
 let clientInstance: Database | undefined;
 
 function getClient(): Database {
+  const request = cloudflare()?.ctx;
+  if (request) return perRequest(requestClients, request, createClient);
   clientInstance ??= createClient();
   return clientInstance;
 }

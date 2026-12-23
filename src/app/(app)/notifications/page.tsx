@@ -23,15 +23,12 @@ export default async function NotificationsPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Inbox"
-        accent="accent"
-        icon={<Bell />}
         title="Notifications"
         description="Alerts raised from your own data."
         action={
           <Link
             href="/settings/notifications"
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm text-text-primary shadow-(--shadow-edge) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay sm:w-auto"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay sm:w-auto"
           >
             <SlidersHorizontal aria-hidden className="size-4 text-text-muted" />
             Preferences
@@ -65,7 +62,7 @@ export default async function NotificationsPage() {
                   <span
                     aria-hidden
                     className={cn(
-                      'relative mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+                      'relative mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] ring-1 ring-inset',
                       item.readAt
                         ? 'bg-surface-inset text-text-muted ring-border-subtle'
                         : 'bg-surface-overlay text-text-primary ring-border-strong',

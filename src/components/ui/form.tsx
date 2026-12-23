@@ -17,7 +17,7 @@ import { cn } from '@/lib/cn';
  * beside it align without per-page correction.
  */
 const CONTROL = [
-  'w-full rounded-[var(--radius-control)] border bg-surface-inset shadow-(--shadow-edge)',
+  'w-full rounded-[var(--radius-control)] border bg-surface-inset ',
   'px-3.5 py-2 text-sm text-text-primary placeholder:text-text-muted',
   'transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)]',
   // A soft ring in the accent when a field takes focus, on top of the

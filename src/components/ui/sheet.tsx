@@ -29,10 +29,9 @@ export function useSheet() {
 }
 
 const TRIGGER = {
-  primary:
-    'bg-accent text-accent-contrast font-semibold shadow-(--shadow-raised) hover:bg-accent/90',
+  primary: 'bg-accent text-accent-contrast font-semibold hover:bg-accent/90',
   secondary:
-    'border border-border-subtle bg-surface-overlay/70 text-text-primary shadow-(--shadow-edge) hover:border-border-strong hover:bg-surface-overlay',
+    'border border-border-subtle bg-surface-overlay/70 text-text-primary hover:border-border-strong hover:bg-surface-overlay',
   ghost: 'text-text-secondary hover:bg-surface-overlay/70 hover:text-text-primary',
 } as const;
 
@@ -96,7 +95,7 @@ export function Sheet({
         aria-label={iconOnly ? label : undefined}
         title={iconOnly ? label : undefined}
         className={cn(
-          'inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm whitespace-nowrap',
+          'inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm whitespace-nowrap',
           iconOnly && 'size-8 px-0',
           'transition-[background-color,border-color,scale] duration-[var(--duration-fast)] ease-(--ease-out-soft) active:scale-97',
           TRIGGER[variant],
@@ -124,7 +123,7 @@ export function Sheet({
             <div aria-hidden className="nf-sheet-handle" />
             <header className="flex items-start justify-between gap-4 px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
               <div className="min-w-0">
-                <h2 className="font-serif text-2xl leading-tight font-normal tracking-normal text-text-primary">
+                <h2 className="font-display text-2xl leading-tight font-bold tracking-normal text-text-primary">
                   {title ?? label}
                 </h2>
                 {description && (
@@ -159,7 +158,7 @@ export function Toast({ message, icon }: { message: string; icon?: ReactNode }) 
       role="status"
       className="nf-toast fixed inset-x-0 bottom-28 z-[60] flex justify-center px-4 sm:bottom-8"
     >
-      <p className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-overlay py-2 pr-4 pl-2 text-sm text-text-primary shadow-(--shadow-sheet)">
+      <p className="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay py-2 pr-4 pl-2 text-sm text-text-primary shadow-(--shadow-sheet)">
         <span className="inline-flex size-6 items-center justify-center rounded-full bg-positive text-surface-sunken [&>svg]:size-3.5">
           {icon ?? <Check aria-hidden />}
         </span>

@@ -65,7 +65,7 @@ const STATUS: Record<ImportRowStatus, { label: string; tone: 'neutral' | 'warnin
 /**
  * One step of the import on a rail: a marker and a hairline down to the next
  * step. The marker shows the step's icon, a tick once it is behind you, and a
- * lime tint on the step in hand. Decorative: each step's own heading and
+ * tint on the step in hand. Decorative: each step's own heading and
  * fields say what it is. On a phone the rail gives way to hairlines, so the
  * rows keep their width.
  */
@@ -416,7 +416,7 @@ export function ImportWizard({
 
   if (done) {
     return (
-      <div className="flex flex-col items-start gap-4 rounded-2xl border border-border-subtle px-5 py-6 sm:px-6">
+      <div className="flex flex-col items-start gap-4 rounded-[var(--radius-card)] border border-border-subtle px-5 py-6 sm:px-6">
         <p
           role="status"
           className="inline-flex items-center gap-3 text-base font-semibold text-text-primary"
@@ -436,13 +436,13 @@ export function ImportWizard({
         <div className="flex flex-wrap gap-2">
           <Link
             href={done.month ? `/finance/insights?month=${done.month}` : '/finance/insights'}
-            className="inline-flex h-10 items-center rounded-full bg-accent px-4.5 text-sm font-semibold text-accent-contrast shadow-(--shadow-raised) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-accent/90"
+            className="inline-flex h-10 items-center rounded-[var(--radius-control)] bg-accent px-4.5 text-sm font-semibold text-accent-contrast transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-accent/90"
           >
             See where it went
           </Link>
           <Link
             href="/finance"
-            className="inline-flex h-10 items-center rounded-full px-4.5 text-sm text-text-secondary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/70 hover:text-text-primary"
+            className="inline-flex h-10 items-center rounded-[var(--radius-control)] px-4.5 text-sm text-text-secondary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/70 hover:text-text-primary"
           >
             Back to Finance
           </Link>
@@ -509,7 +509,7 @@ export function ImportWizard({
 
           {locked && (
             <form
-              className="flex flex-col gap-4 rounded-2xl border border-border-subtle p-4 sm:p-5"
+              className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-subtle p-4 sm:p-5"
               onSubmit={(e) => {
                 e.preventDefault();
                 void openPdf(locked, password);
@@ -665,7 +665,7 @@ export function ImportWizard({
             />
 
             {invalid.length > 0 && (
-              <details className="rounded-2xl border border-warning/40 px-4 py-3 text-sm sm:px-5">
+              <details className="rounded-[var(--radius-card)] border border-warning/40 px-4 py-3 text-sm sm:px-5">
                 <summary className="cursor-pointer text-warning">
                   {invalid.length} row{invalid.length === 1 ? '' : 's'} will be left out
                 </summary>
@@ -703,7 +703,7 @@ export function ImportWizard({
             {(byCategory.length > 0 || places.length > 0) && (
               <div className="grid items-start gap-4 lg:grid-cols-2 lg:[&>*:only-child]:col-span-2">
                 {byCategory.length > 0 && (
-                  <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle p-4 sm:p-5">
+                  <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border-subtle p-4 sm:p-5">
                     <p className="text-sm font-semibold text-text-primary">
                       Where the money went ·{' '}
                       <span className="numeric font-normal text-text-secondary">
@@ -737,7 +737,7 @@ export function ImportWizard({
                 {places.length > 0 && (
                   <section
                     aria-labelledby="import-places"
-                    className="flex flex-col gap-3 rounded-2xl border border-border-subtle p-4 sm:p-5"
+                    className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border-subtle p-4 sm:p-5"
                   >
                     <div>
                       <h3 id="import-places" className="text-sm font-semibold text-text-primary">
@@ -768,7 +768,7 @@ export function ImportWizard({
                             value={place.category ?? ''}
                             onChange={(e) => choose(place.key, e.target.value || null)}
                             className={cn(
-                              'h-8 max-w-40 shrink-0 rounded-full border px-3 text-xs',
+                              'h-8 max-w-40 shrink-0 rounded-[var(--radius-control)] border px-3 text-xs',
                               place.category === null
                                 ? 'border-warning/50 bg-warning-soft/30 text-text-primary'
                                 : 'border-border-subtle bg-surface-raised text-text-secondary',
@@ -813,7 +813,7 @@ export function ImportWizard({
               </p>
             </div>
 
-            <ul className="max-h-120 divide-y divide-border-subtle/70 overflow-y-auto rounded-2xl border border-border-subtle">
+            <ul className="max-h-120 divide-y divide-border-subtle/70 overflow-y-auto rounded-[var(--radius-card)] border border-border-subtle">
               {valid.map((row, i) => {
                 const status = statuses[i] ?? 'new';
                 const imported = status === 'already-imported';
@@ -853,7 +853,7 @@ export function ImportWizard({
                             aria-label={`Category for ${row.name}`}
                             value={row.category ?? ''}
                             onChange={(e) => choose(row.key, e.target.value || null)}
-                            className="h-6 max-w-36 rounded-full border border-border-subtle bg-surface-overlay px-2 text-xs text-text-secondary"
+                            className="h-6 max-w-36 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay px-2 text-xs text-text-secondary"
                           >
                             <option value="">Not sorted</option>
                             {categoryOptions.map((c) => (

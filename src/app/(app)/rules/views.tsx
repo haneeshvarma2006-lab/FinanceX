@@ -55,8 +55,8 @@ export function AddRuleForm({
         error={state.fieldErrors?.name}
       />
 
-      <fieldset className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-inset/30 p-4">
-        <legend className="rounded-full border border-border-subtle bg-surface-overlay px-2.5 py-0.5 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+      <fieldset className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset/30 p-4">
+        <legend className="rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay px-2.5 py-0.5 text-xs font-medium text-text-muted">
           When
         </legend>
 
@@ -99,8 +99,8 @@ export function AddRuleForm({
         )}
       </fieldset>
 
-      <fieldset className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-inset/30 p-4">
-        <legend className="rounded-full border border-border-subtle bg-surface-overlay px-2.5 py-0.5 text-2xs font-semibold tracking-eyebrow text-text-primary uppercase">
+      <fieldset className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset/30 p-4">
+        <legend className="rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay px-2.5 py-0.5 text-xs font-medium text-text-primary">
           Then
         </legend>
 
@@ -174,7 +174,6 @@ export function RuleRow({
     <li
       className={cn(
         'ui-card group/rule relative flex flex-col overflow-clip rounded-[var(--radius-card)]',
-        'shadow-[var(--shadow-raised),var(--shadow-edge)]',
         'transition-[border-color] duration-[var(--duration-base)] ease-(--ease-out-soft) hover:border-border-strong',
       )}
     >
@@ -197,7 +196,7 @@ export function RuleRow({
             rule.enabled ? 'text-text-primary' : 'text-text-secondary',
           )}
         >
-          <span className="inline-flex h-6 w-14 items-center justify-center rounded-full bg-surface-overlay text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
+          <span className="inline-flex h-6 w-14 items-center justify-center rounded-full bg-surface-overlay text-xs font-medium text-text-muted">
             When
           </span>{' '}
           <span className="min-w-0">{rule.condition}</span>{' '}
@@ -215,7 +214,7 @@ export function RuleRow({
           <p
             role="status"
             className={cn(
-              'mt-3 rounded-xl border px-3 py-2 text-xs',
+              'mt-3 rounded-[var(--radius-control)] border px-3 py-2 text-xs',
               previewState.tone === 'success'
                 ? 'border-positive/30 bg-positive-soft text-positive'
                 : 'border-border-subtle bg-surface-inset/60 text-text-muted',

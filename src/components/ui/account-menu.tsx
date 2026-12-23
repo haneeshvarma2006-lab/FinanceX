@@ -60,7 +60,7 @@ export function AccountMenu({
         aria-haspopup="menu"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'inline-flex h-9 items-center gap-2 rounded-full p-0.5 text-sm text-text-secondary sm:pr-2.5',
+          'inline-flex h-9 items-center gap-2 rounded-[var(--radius-control)] p-0.5 text-sm text-text-secondary sm:pr-2.5',
           'transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay hover:text-text-primary',
           open && 'bg-surface-overlay text-text-primary',
         )}
@@ -80,8 +80,8 @@ export function AccountMenu({
         <div
           role="menu"
           className={cn(
-            'absolute top-full right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl p-1.5',
-            'shadow-(--shadow-sheet) ui-glass',
+            'absolute top-full right-0 z-50 mt-2 w-64 overflow-hidden rounded-[var(--radius-card)] p-1.5',
+            'border border-border-subtle bg-surface-raised shadow-(--shadow-overlay)',
             'origin-top-right animate-[nestedflow-enter_160ms_var(--ease-out-soft)]',
           )}
         >
@@ -123,7 +123,7 @@ function MenuLink({
     <Link
       href={href}
       role="menuitem"
-      className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
+      className="flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
     >
       <span aria-hidden className="text-text-muted">
         {icon}

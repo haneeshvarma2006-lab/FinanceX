@@ -1,19 +1,32 @@
-import { hash, verify } from '@node-rs/argon2';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { argon2idAsync } from '@noble/hashes/argon2.js';
 
 /**
  * argon2id parameters. OWASP's current floor is 19 MiB with t=2, p=1; this
  * doubles the memory cost, which is the parameter that actually hurts GPU
  * attackers.
+ *
+ * Plain JavaScript rather than a native addon, because Cloudflare Workers can
+ * load neither a `.node` binary nor WebAssembly compiled at run time.
  */
-const OPTIONS = {
-  memoryCost: 39_936, // KiB (39 MiB)
-  timeCost: 3,
-  parallelism: 1,
-} as const;
+const MEMORY_KIB = 39_936; // 39 MiB
+const PASSES = 3;
+const LANES = 1;
 
-/** Argon2 handles its own per-hash salt; the salt travels inside the digest. */
-export function hashPassword(plaintext: string): Promise<string> {
-  return hash(plaintext, OPTIONS);
+/** The standard digest format, so hashes written by any argon2 library verify. */
+const DIGEST = /^\$argon2id\$v=19\$m=(\d+),t=(\d+),p=(\d+)\$([A-Za-z0-9+/]+)\$([A-Za-z0-9+/]+)$/;
+
+const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64').replace(/=+$/, '');
+
+export async function hashPassword(plaintext: string): Promise<string> {
+  const salt = randomBytes(16);
+  const key = await argon2idAsync(plaintext, salt, {
+    m: MEMORY_KIB,
+    t: PASSES,
+    p: LANES,
+    dkLen: 32,
+  });
+  return `$argon2id$v=19$m=${MEMORY_KIB},t=${PASSES},p=${LANES}$${base64(salt)}$${base64(key)}`;
 }
 
 /**
@@ -22,8 +35,17 @@ export function hashPassword(plaintext: string): Promise<string> {
  * exists and is broken.
  */
 export async function verifyPassword(digest: string, plaintext: string): Promise<boolean> {
+  const [, m, t, p, salt, key] = DIGEST.exec(digest) ?? [];
+  if (!salt || !key) return false;
   try {
-    return await verify(digest, plaintext, OPTIONS);
+    const expected = Buffer.from(key, 'base64');
+    const actual = await argon2idAsync(plaintext, Buffer.from(salt, 'base64'), {
+      m: Number(m),
+      t: Number(t),
+      p: Number(p),
+      dkLen: expected.length,
+    });
+    return timingSafeEqual(actual, expected);
   } catch {
     return false;
   }

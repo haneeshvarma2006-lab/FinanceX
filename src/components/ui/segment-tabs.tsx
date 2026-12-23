@@ -31,7 +31,7 @@ export function SegmentTabs({
         aria-label={label}
         className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        <ul className="inline-flex gap-1 rounded-full border border-border-subtle bg-surface-raised/80 p-1 shadow-(--shadow-edge)">
+        <ul className="flex gap-6 border-b border-border-subtle">
           {tabs.map((tab) => {
             const active = pathname === tab.href;
             return (
@@ -40,18 +40,18 @@ export function SegmentTabs({
                   href={tab.href as '/'}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative isolate inline-flex h-9 items-center rounded-full px-4 text-sm whitespace-nowrap',
+                    'relative inline-flex h-10 items-center text-sm whitespace-nowrap',
                     'transition-colors duration-[var(--duration-fast)]',
                     active
-                      ? 'font-medium text-surface-sunken'
-                      : 'text-text-secondary hover:text-text-primary',
+                      ? 'font-semibold text-text-primary'
+                      : 'text-text-muted hover:text-text-primary',
                   )}
                 >
                   {active && (
                     <motion.span
                       layoutId={pillId}
                       aria-hidden
-                      className="absolute inset-0 -z-10 rounded-full bg-text-primary"
+                      className="absolute inset-x-0 -bottom-px h-0.5 bg-accent"
                       transition={{ type: 'spring', stiffness: 520, damping: 40 }}
                     />
                   )}

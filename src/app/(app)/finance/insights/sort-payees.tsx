@@ -98,7 +98,7 @@ function PayeeRow({
           aria-label={`Category for ${payee.name}`}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="h-8 min-w-0 flex-1 rounded-full border border-border-subtle bg-surface-inset px-3 text-xs font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong sm:w-44 sm:flex-none"
+          className="h-8 min-w-0 flex-1 rounded-[var(--radius-control)] border border-border-subtle bg-surface-inset px-3 text-xs font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong sm:w-44 sm:flex-none"
         >
           <option value="">Pick a category</option>
           {categories.map((c) => (

@@ -75,9 +75,6 @@ export default async function TradingPage({
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-6">
         <PageHeader
-          eyebrow="Markets"
-          accent="trading"
-          icon={<LineChart />}
           title="Trading journal"
           description="Journal the trades you place with your broker, and learn what actually pays."
           action={
@@ -111,7 +108,7 @@ export default async function TradingPage({
 
       {/* Required disclosure, not a footnote: a slim flat strip rather than a
           wall of text, every clause still there. */}
-      <aside className="flex items-start gap-3 rounded-2xl border border-border-subtle bg-surface-raised px-4 py-3.5 text-xs text-pretty text-text-secondary shadow-(--shadow-edge) sm:items-center sm:px-5 sm:text-sm">
+      <aside className="flex items-start gap-3 rounded-[var(--radius-card)] border border-border-subtle bg-surface-raised px-4 py-3.5 text-xs text-pretty text-text-secondary sm:items-center sm:px-5 sm:text-sm">
         <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-warning/12 text-warning ring-1 ring-warning/25 ring-inset">
           <Info aria-hidden className="size-3.5" />
         </span>
@@ -123,7 +120,7 @@ export default async function TradingPage({
       </aside>
 
       {performance && primary && (
-        <Card accent="trading">
+        <Card>
           <div className="flex flex-wrap items-center gap-2.5 px-5 pt-5 sm:px-6">
             <span aria-hidden className="size-1.5 rounded-full bg-trading" />
             <h2 className="text-base leading-6 font-semibold tracking-tight text-text-primary">
@@ -138,10 +135,8 @@ export default async function TradingPage({
             {/* The headline: what the journal has actually made, set as a
                 standalone serif figure. */}
             <div className="min-w-0 lg:col-span-2">
-              <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-                Realised P&amp;L
-              </p>
-              <p className="mt-3 font-serif text-4xl leading-[1.05] font-normal tracking-display break-words text-text-primary sm:text-5xl xl:text-6xl">
+              <p className="text-xs font-medium text-text-muted">Realised P&amp;L</p>
+              <p className="mt-3 font-display text-4xl leading-[1.05] font-bold tracking-display break-words text-text-primary sm:text-5xl xl:text-6xl">
                 <Money
                   minor={performance.stats.netPnlMinor}
                   currency={primary.currency as Currency}
@@ -176,12 +171,11 @@ export default async function TradingPage({
         </Card>
       )}
 
-      <Card accent="trading">
+      <Card>
         <CardHeader
           title="Trades"
           description="Prices come from the buys and sells you add to each trade."
           icon={<ScrollText />}
-          accent="trading"
         />
         <CardBody className="px-0 pt-2 pb-2 sm:px-0">
           {trades.length === 0 ? (
@@ -210,7 +204,7 @@ export default async function TradingPage({
                         <span
                           aria-hidden
                           className={cn(
-                            'mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-inset ring-1 ring-border-subtle ring-inset',
+                            'mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-inset ring-1 ring-border-subtle ring-inset',
                             long ? 'text-positive' : 'text-negative',
                           )}
                         >
@@ -275,7 +269,7 @@ export default async function TradingPage({
                             href={trade.chartUrl}
                             target="_blank"
                             rel="noopener noreferrer nofollow"
-                            className="inline-flex h-8 items-center gap-1 rounded-full border border-border-subtle px-3 text-xs text-text-secondary transition-colors duration-[var(--duration-fast)] hover:border-border-strong hover:text-text-primary"
+                            className="inline-flex h-8 items-center gap-1 rounded-[var(--radius-control)] border border-border-subtle px-3 text-xs text-text-secondary transition-colors duration-[var(--duration-fast)] hover:border-border-strong hover:text-text-primary"
                           >
                             Chart <ExternalLink aria-hidden className="size-3" />
                           </a>
@@ -292,7 +286,7 @@ export default async function TradingPage({
                     </div>
 
                     <details className="group/journal mt-3">
-                      <summary className="-mx-3 flex cursor-pointer list-none items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-text-secondary transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/50 hover:text-text-primary [&::-webkit-details-marker]:hidden">
+                      <summary className="-mx-3 flex cursor-pointer list-none items-center gap-1.5 rounded-[var(--radius-control)] px-3 py-2 text-xs font-medium text-text-secondary transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/50 hover:text-text-primary [&::-webkit-details-marker]:hidden">
                         <ChevronRight
                           aria-hidden
                           className="size-3.5 text-text-muted transition-transform duration-[var(--duration-fast)] ease-(--ease-out-soft) group-open/journal:rotate-90"
@@ -306,7 +300,7 @@ export default async function TradingPage({
                         </span>
                       </summary>
                       <div className="mt-3 grid gap-4 lg:grid-cols-2 lg:gap-6">
-                        <div className="flex flex-col gap-5 rounded-2xl border border-border-subtle/70 p-4 sm:p-5">
+                        <div className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-border-subtle/70 p-4 sm:p-5">
                           {notes.length > 0 && (
                             <ol className="flex flex-col gap-4">
                               {notes.map((note) => (
@@ -315,9 +309,7 @@ export default async function TradingPage({
                                   className="border-l-2 border-trading/40 py-0.5 pl-3.5"
                                 >
                                   <p className="flex flex-wrap items-center gap-2 text-2xs text-text-muted">
-                                    <span className="font-semibold tracking-eyebrow uppercase">
-                                      {note.kind}
-                                    </span>
+                                    <span className="font-medium">{note.kind}</span>
                                     {note.emotionTag && (
                                       <Badge
                                         tone={
@@ -346,10 +338,8 @@ export default async function TradingPage({
                           <AddNoteForm tradeId={trade.id} />
                         </div>
                         {trade.status !== 'cancelled' && (
-                          <div className="self-start rounded-2xl border border-border-subtle/70 p-4 sm:p-5">
-                            <p className="mb-3 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-                              Add a fill
-                            </p>
+                          <div className="self-start rounded-[var(--radius-card)] border border-border-subtle/70 p-4 sm:p-5">
+                            <p className="mb-3 text-xs font-medium text-text-muted">Add a fill</p>
                             <AddExecutionForm tradeId={trade.id} />
                           </div>
                         )}
@@ -365,16 +355,15 @@ export default async function TradingPage({
 
       {/* ------------------------------------------------ what the journal shows */}
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card accent="trading">
+        <Card>
           <CardHeader
             title="Psychology"
             description="What each feeling you tagged has cost or earned."
             icon={<Brain />}
-            accent="trading"
           />
           <CardBody className="flex flex-col gap-4">
             {journal.afterLoss.trades > 0 && (
-              <p className="flex items-start gap-2.5 rounded-xl border border-warning/35 px-3.5 py-3 text-xs text-pretty text-text-primary">
+              <p className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-warning/35 px-3.5 py-3 text-xs text-pretty text-text-primary">
                 <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0 text-warning" />
                 <span>
                   {journal.afterLoss.trades} trade{journal.afterLoss.trades === 1 ? '' : 's'} opened
@@ -395,7 +384,7 @@ export default async function TradingPage({
               </p>
             )}
             {journal.emotions.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-border-subtle px-4 py-5 text-sm text-pretty text-text-muted">
+              <p className="rounded-[var(--radius-card)] border border-dashed border-border-subtle px-4 py-5 text-sm text-pretty text-text-muted">
                 Tag how you felt in each trade’s journal — fear, greed, FOMO, revenge, or calm and
                 disciplined — and this shows what each one does to your results.
               </p>
@@ -432,12 +421,11 @@ export default async function TradingPage({
           </CardBody>
         </Card>
 
-        <Card accent="trading">
+        <Card>
           <CardHeader
             title="Setups"
             description="Which of your setups actually pay."
             icon={<Crosshair />}
-            accent="trading"
             action={
               <Sheet
                 label="New setup"
@@ -481,7 +469,7 @@ export default async function TradingPage({
               </ul>
             )}
             {journal.setups.length === 0 && (
-              <p className="rounded-2xl border border-dashed border-border-subtle px-4 py-5 text-sm text-pretty text-text-muted">
+              <p className="rounded-[var(--radius-card)] border border-dashed border-border-subtle px-4 py-5 text-sm text-pretty text-text-muted">
                 Name the setups you trade, then pick one when you log a trade.
               </p>
             )}

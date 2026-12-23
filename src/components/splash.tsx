@@ -8,9 +8,9 @@ import { brand } from '@/lib/brand';
 const ONCE_PER_SESSION = `try{var s=sessionStorage;if(s.getItem('nf-splash'))document.documentElement.dataset.splash='seen';else s.setItem('nf-splash','1')}catch(e){}`;
 
 /**
- * The opening splash, on the Midnight / Paper canvas: the mark draws itself
+ * The opening splash, on the theme's canvas: the mark draws itself
  * in ink — the outer square, then the inner one — and the flow line through
- * both in Signal lime; the name and tagline rise in beneath it, a lime
+ * both in cobalt; the name and tagline rise in beneath it, a cobalt
  * hairline fills, and the whole layer fades away. Calm, and about two
  * seconds.
  *

@@ -1,107 +1,45 @@
 import type { ReactNode } from 'react';
-import {
-  BarChart3,
-  CandlestickChart,
-  Check,
-  Lightbulb,
-  ListChecks,
-  ShieldAlert,
-  Target,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { AreaChart, Meter, Sparkline, type Tone } from './charts';
-import { monthlySavings, tradeResults, tradeStats } from './data';
-import { FadeUp, Surface } from './motion';
-import { Container, SectionHeader, TONE_DOT, TONE_SOFT } from './primitives';
-import { Rail } from './rail';
+import { AreaChart, Meter } from './charts';
+import { tradeResults, tradeStats } from './data';
+import { InView } from './motion';
+import { Container, TONE_DOT } from './primitives';
 
 /**
- * The feature grid.
+ * The three tools, one ruled row each: what it does on the left, the thing
+ * itself on the right.
  *
- * Every benefit line is something the product does today, checked against the
- * code rather than written as aspiration: P&L is derived from fills, money is
+ * Every line is something the product does today, checked against the code
+ * rather than written as aspiration: P&L is derived from fills, money is
  * stored in integer minor units, recurring tasks schedule their successor,
  * budgets and losing streaks fire rules, accounts are tagged live, paper or
  * backtest.
  */
-
-function Card({
-  tone,
-  icon: Icon,
+function Feature({
   title,
   benefits,
-  visual,
-  className,
-  large = false,
-  display = false,
+  children,
 }: {
-  tone: Tone | 'neutral';
-  icon: LucideIcon;
   title: string;
   benefits: readonly string[];
-  visual: ReactNode;
-  className?: string;
-  large?: boolean;
-  /** Set the title in the serif display face: the three main tools. */
-  display?: boolean;
+  children: ReactNode;
 }) {
-  const chip =
-    tone === 'neutral' ? 'bg-brand-ink/5 text-brand-ink-muted ring-brand-line' : TONE_SOFT[tone];
-
   return (
-    <Surface
-      edge={tone === 'neutral' ? undefined : tone}
-      className={cn('flex flex-col hover:border-brand-ink-subtle/40', className)}
-    >
-      <div className={cn('relative flex flex-col gap-4', large ? 'p-7 sm:p-9' : 'p-6')}>
-        <span
-          aria-hidden
-          className={cn(
-            'inline-flex size-9 items-center justify-center rounded-xl ring-1 ring-inset',
-            chip,
-          )}
-        >
-          <Icon className="size-4" strokeWidth={1.75} />
-        </span>
-        <h3
-          className={cn(
-            'text-brand-ink',
-            display
-              ? cn(
-                  'mt-1 font-serif leading-[1.05] font-normal tracking-display',
-                  large ? 'text-4xl sm:text-5xl' : 'text-4xl',
-                )
-              : 'text-base font-semibold tracking-tight',
-          )}
-        >
-          {title}
-        </h3>
-        <ul className="flex flex-col gap-2">
-          {benefits.map((benefit) => (
-            <li key={benefit} className="flex items-start gap-2 text-sm text-brand-ink-muted">
-              <Check
-                aria-hidden
-                className="mt-0.5 size-3.5 shrink-0 text-brand-ink-subtle"
-                strokeWidth={2.5}
-              />
-              {benefit}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div
-        className={cn(
-          'relative mt-auto',
-          // The large card's visual grows to fill the card, so a tall row
-          // shows more chart rather than an empty band.
-          large ? 'flex flex-1 flex-col px-7 pb-7 sm:px-8 sm:pb-8' : 'px-6 pb-6',
-        )}
-      >
-        {visual}
-      </div>
-    </Surface>
+    <div className="border-t border-brand-line py-12 sm:py-16">
+      <InView className="grid gap-8 lg:grid-cols-2 lg:gap-16">
+        <div>
+          <h2 className="font-display text-4xl leading-none font-bold tracking-display sm:text-5xl">
+            {title}
+          </h2>
+          <ul className="mt-6 flex max-w-md flex-col gap-3 text-base text-pretty text-brand-ink-muted">
+            {benefits.map((benefit) => (
+              <li key={benefit}>{benefit}</li>
+            ))}
+          </ul>
+        </div>
+        {children}
+      </InView>
+    </div>
   );
 }
 
@@ -119,7 +57,7 @@ const JOURNAL_ROWS = [
 
 function JournalVisual() {
   return (
-    <div className="flex flex-1 flex-col rounded-2xl border border-brand-line/70 bg-brand-canvas/60 p-4 sm:p-5">
+    <div className="flex flex-col rounded-[var(--radius-card)] border border-brand-line/70 bg-brand-card p-4 sm:p-5">
       <div className="mb-3 flex items-center justify-between text-2xs text-brand-ink-subtle">
         <span>Equity curve · last 12 trades</span>
         <span className="font-figures tabular-nums">Example</span>
@@ -148,7 +86,7 @@ function JournalVisual() {
       <table className="mt-3 w-full text-left text-xs">
         <caption className="sr-only">Recent example trades</caption>
         <thead>
-          <tr className="text-3xs tracking-wide text-brand-ink-subtle uppercase">
+          <tr className="text-3xs text-brand-ink-subtle">
             <th className="pb-2 font-medium">Instrument</th>
             <th className="pb-2 font-medium">Side</th>
             <th className="pb-2 text-right font-medium">R</th>
@@ -187,14 +125,14 @@ const BUDGETS = [
 
 function BudgetVisual() {
   return (
-    <ul className="flex flex-col gap-3.5 rounded-2xl border border-brand-line/70 bg-brand-canvas/60 p-4">
+    <ul className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-brand-line/70 bg-brand-card p-5 sm:p-6">
       {BUDGETS.map((b) => (
         <li key={b.label} className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center justify-between text-sm">
             <span className="text-brand-ink">{b.label}</span>
             <span
               className={cn(
-                'font-figures text-2xs tabular-nums',
+                'font-figures text-xs tabular-nums',
                 b.used > 100 ? 'text-warning' : 'text-brand-ink-subtle',
               )}
             >
@@ -221,15 +159,15 @@ const TASKS = [
 
 function TaskVisual() {
   return (
-    <ul className="flex flex-col divide-y divide-brand-line/60 rounded-2xl border border-brand-line/70 bg-brand-canvas/60 px-4">
+    <ul className="flex flex-col divide-y divide-brand-line/60 rounded-[var(--radius-card)] border border-brand-line/70 bg-brand-card px-4">
       {TASKS.map((t) => (
-        <li key={t.title} className="flex items-center gap-3 py-2.5">
+        <li key={t.title} className="flex items-center gap-3 py-4">
           <span
             aria-hidden
             className="size-3.5 shrink-0 rounded-full border border-brand-ink-subtle"
           />
-          <span className="min-w-0 flex-1 truncate text-xs text-brand-ink">{t.title}</span>
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-3xs text-brand-ink-subtle">
+          <span className="min-w-0 flex-1 truncate text-sm text-brand-ink">{t.title}</span>
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-brand-ink-subtle">
             <span aria-hidden className={cn('size-1.5 rounded-full', TONE_DOT[t.tone])} />
             {t.tag}
           </span>
@@ -239,162 +177,40 @@ function TaskVisual() {
   );
 }
 
-function SmallVisual({ children }: { children: ReactNode }) {
-  return (
-    <div className="rounded-xl border border-brand-line/70 bg-brand-canvas/60 p-3">{children}</div>
-  );
-}
-
 export function FeatureBento() {
   return (
-    <section id="features" className="scroll-mt-20 py-20 sm:py-28">
-      <Container className="flex flex-col gap-12 sm:gap-16">
-        <FadeUp>
-          <SectionHeader
-            align="left"
-            eyebrow="The product"
-            title={
-              <>
-                Three tools. <em>One mind.</em>
-              </>
-            }
-            body="A trading journal, a finance tracker and a task manager — built as one system, so each makes the others smarter."
-          />
-        </FadeUp>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
-          <FadeUp className="md:col-span-2 lg:col-span-7 lg:row-span-2">
-            <Card
-              large
-              display
-              tone="trading"
-              icon={CandlestickChart}
-              title="Trading Journal"
-              className="h-full"
-              benefits={[
-                'P&L derived from your fills, fees included — never typed in',
-                'Win rate, profit factor and drawdown, by strategy',
-                'Live, paper and backtest accounts kept strictly apart',
-              ]}
-              visual={<JournalVisual />}
-            />
-          </FadeUp>
-
-          <FadeUp delay={0.05} className="lg:col-span-5">
-            <Card
-              display
-              tone="finance"
-              icon={Wallet}
-              title="Finance Tracker"
-              className="h-full"
-              benefits={[
-                'Every account in one ledger, transfers that always balance',
-                'Budgets that tell you the moment you pass them',
-                'Exact to the paisa — money is never rounded',
-              ]}
-              visual={<BudgetVisual />}
-            />
-          </FadeUp>
-
-          <FadeUp delay={0.1} className="lg:col-span-5">
-            <Card
-              display
-              tone="tasks"
-              icon={ListChecks}
-              title="Task Manager"
-              className="h-full"
-              benefits={[
-                'Recurring tasks that schedule their own next one',
-                'Priorities you can scan without reading',
-                'Tasks raised by your money and your trades',
-              ]}
-              visual={<TaskVisual />}
-            />
-          </FadeUp>
-
-          <div className="md:col-span-2 lg:col-span-12">
-            <Rail label="More of the product" gridClassName="md:grid-cols-2 lg:grid-cols-4">
-              {(
-                [
-                  {
-                    tone: 'tasks',
-                    icon: Lightbulb,
-                    title: 'Insights',
-                    benefits: ['Signals from your own records', 'Never an invented number'],
-                    visual: (
-                      <SmallVisual>
-                        <p className="text-2xs text-brand-ink">Dining is 18% over budget</p>
-                        <p className="mt-0.5 text-3xs text-brand-ink-subtle">
-                          Nine days left this month
-                        </p>
-                      </SmallVisual>
-                    ),
-                  },
-                  {
-                    tone: 'trading',
-                    icon: ShieldAlert,
-                    title: 'Risk Tracking',
-                    benefits: [
-                      'Risk per trade, set per account',
-                      'Drawdown measured from your fills',
-                    ],
-                    visual: (
-                      <SmallVisual>
-                        <div className="mb-1.5 flex justify-between text-3xs text-brand-ink-subtle">
-                          <span>Risk per trade</span>
-                          <span className="font-figures tabular-nums">1.0%</span>
-                        </div>
-                        <Meter
-                          value={33}
-                          tone="trading"
-                          label="Risk per trade at one percent of a three percent ceiling"
-                        />
-                      </SmallVisual>
-                    ),
-                  },
-                  {
-                    tone: 'finance',
-                    icon: Target,
-                    title: 'Goal System',
-                    benefits: ['Savings, numeric and trading goals', 'Told when you fall off pace'],
-                    visual: (
-                      <SmallVisual>
-                        <div className="mb-1.5 flex justify-between text-3xs text-brand-ink-subtle">
-                          <span>Emergency fund</span>
-                          <span className="font-figures tabular-nums">74%</span>
-                        </div>
-                        <Meter
-                          value={74}
-                          tone="finance"
-                          label="Emergency fund goal 74 percent complete"
-                        />
-                      </SmallVisual>
-                    ),
-                  },
-                  {
-                    tone: 'neutral',
-                    icon: BarChart3,
-                    title: 'Analytics',
-                    benefits: ['Net worth across every account', 'Performance by strategy'],
-                    visual: (
-                      <SmallVisual>
-                        <Sparkline
-                          values={monthlySavings}
-                          tone="finance"
-                          label="Monthly savings trending upward"
-                        />
-                      </SmallVisual>
-                    ),
-                  },
-                ] as const
-              ).map((card, i) => (
-                <FadeUp key={card.title} delay={0.05 * i} className="h-full">
-                  <Card {...card} className="h-full" />
-                </FadeUp>
-              ))}
-            </Rail>
-          </div>
-        </div>
+    <section id="features" className="scroll-mt-14 pt-20 sm:pt-28">
+      <Container>
+        <Feature
+          title="Money"
+          benefits={[
+            'Every account in one ledger, with transfers that always balance.',
+            'Budgets that tell you the moment you pass them.',
+            'Import a bank statement or photograph a bill. No bank login, ever.',
+          ]}
+        >
+          <BudgetVisual />
+        </Feature>
+        <Feature
+          title="Trading"
+          benefits={[
+            'Profit and loss worked out from your fills, fees included.',
+            'Win rate, profit factor and drawdown, by strategy.',
+            'Live, paper and backtest accounts kept strictly apart.',
+          ]}
+        >
+          <JournalVisual />
+        </Feature>
+        <Feature
+          title="Tasks"
+          benefits={[
+            'Recurring tasks that schedule their own next one.',
+            'Goals that say when you fall behind.',
+            'Tasks raised by your money and your trades.',
+          ]}
+        >
+          <TaskVisual />
+        </Feature>
       </Container>
     </section>
   );

@@ -1,15 +1,16 @@
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import { del, get, put } from '@vercel/blob';
+import { cloudflare, type BillsBucket } from '@/lib/cloudflare';
 import { getEnv } from '@/lib/env';
 
 /**
  * Where bill photos live.
  *
- * One small interface so the rest of the app never names a provider: Vercel
- * Blob in production (a private store — nothing in it has a public URL, and
- * every read goes through the app, which checks the photo is yours), a
- * folder on disk for development and the end-to-end tests. Moving to another
+ * One small interface so the rest of the app never names a provider: R2 on
+ * Cloudflare or Vercel Blob on Vercel (both private — nothing in them has a
+ * public URL, and every read goes through the app, which checks the photo is
+ * yours), a folder on disk for development and the end-to-end tests. Moving to another
  * provider later means adding one more implementation here.
  */
 export type BillStore = {
@@ -18,6 +19,20 @@ export type BillStore = {
   get(key: string): Promise<{ body: ReadableStream<Uint8Array>; contentType: string } | null>;
   delete(keys: readonly string[]): Promise<void>;
 };
+
+const r2 = (bucket: BillsBucket): BillStore => ({
+  async put(key, bytes, contentType) {
+    await bucket.put(key, bytes, { httpMetadata: { contentType } });
+  },
+  async get(key) {
+    const object = await bucket.get(key);
+    if (!object) return null;
+    return { body: object.body, contentType: object.httpMetadata?.contentType ?? 'image/jpeg' };
+  },
+  async delete(keys) {
+    if (keys.length > 0) await bucket.delete([...keys]);
+  },
+});
 
 const vercelBlob = (token: string): BillStore => ({
   async put(key, bytes, contentType) {
@@ -71,6 +86,8 @@ const localDisk = (root: string): BillStore => {
 /** The configured store, or null when bill photos are not kept. */
 export function billStore(): BillStore | null {
   const env = getEnv();
+  const bucket = cloudflare()?.env.BILLS;
+  if (env.BILL_STORAGE === 'auto' && bucket) return r2(bucket);
   const mode =
     env.BILL_STORAGE === 'auto'
       ? env.BLOB_READ_WRITE_TOKEN

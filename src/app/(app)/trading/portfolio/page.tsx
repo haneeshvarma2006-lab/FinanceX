@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Briefcase } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { PageHeader } from '@/components/ui/money';
 import { listHoldings } from '@/modules/markets/repository';
@@ -16,9 +15,6 @@ export default async function PortfolioPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Markets"
-        accent="trading"
-        icon={<Briefcase />}
         title="Portfolio"
         description="What you hold, valued at live prices. Crypto moves every second; the rest with each refresh."
       />

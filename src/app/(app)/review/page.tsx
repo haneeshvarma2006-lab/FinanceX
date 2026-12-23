@@ -3,7 +3,6 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarRange,
   CheckSquare,
   LineChart,
   NotebookPen,
@@ -30,9 +29,9 @@ const AREA: Record<Finding['area'], { accent: Accent; icon: LucideIcon; label: s
   tasks: { accent: 'tasks', icon: CheckSquare, label: 'Tasks' },
 };
 
-/** The week links: quiet secondary pills, so the page's one lime action stays the rule. */
+/** The week links: quiet secondary buttons. */
 const WEEK_LINK =
-  'inline-flex h-9 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-overlay/60 px-3.5 text-sm text-text-secondary shadow-(--shadow-edge) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary';
+  'inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/60 px-3.5 text-sm text-text-secondary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary';
 
 function rangeLabel(start: string, end: string, locale: string): string {
   const fmt = (iso: string, withMonth: boolean) =>
@@ -75,9 +74,6 @@ export default async function ReviewPage({
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Weekly review"
-        accent="tasks"
-        icon={<CalendarRange />}
         title={
           <>
             Week of <em>{rangeLabel(week.start, week.end, locale)}</em>
@@ -104,7 +100,7 @@ export default async function ReviewPage({
             </Link>
             <Link
               href="/review"
-              className="inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium text-text-secondary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/70 hover:text-text-primary"
+              className="inline-flex h-9 items-center rounded-[var(--radius-control)] px-3.5 text-sm font-medium text-text-secondary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/70 hover:text-text-primary"
             >
               This week
             </Link>
@@ -117,7 +113,6 @@ export default async function ReviewPage({
         <Card
           className={review.wins.length > 0 ? 'lg:col-span-2' : 'lg:col-span-3'}
           tone={mistake ? 'warning' : undefined}
-          accent={mistake ? AREA[mistake.area].accent : 'accent'}
         >
           <CardHeader
             title={mistake ? 'The one thing to fix' : 'Nothing costly stood out'}
@@ -127,7 +122,6 @@ export default async function ReviewPage({
                 : undefined
             }
             icon={<MistakeIcon className="size-4" />}
-            accent={mistake ? AREA[mistake.area].accent : 'accent'}
           />
           {!mistake && (
             <CardBody>
@@ -140,7 +134,7 @@ export default async function ReviewPage({
           {mistake && (
             <CardBody className="flex flex-col gap-5">
               <div>
-                <p className="max-w-3xl font-serif text-3xl leading-[1.1] font-normal tracking-display text-pretty text-text-primary sm:text-4xl">
+                <p className="max-w-3xl font-display text-3xl leading-[1.1] font-bold tracking-display text-pretty text-text-primary sm:text-4xl">
                   {mistake.title}
                 </p>
                 <p className="mt-3 max-w-prose text-sm leading-6 text-pretty text-text-secondary">
@@ -160,7 +154,7 @@ export default async function ReviewPage({
               ) : (
                 <Link
                   href={mistake.suggestion.href}
-                  className="inline-flex h-10 items-center gap-2 self-start rounded-full border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm text-text-primary shadow-(--shadow-edge) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
+                  className="inline-flex h-10 items-center gap-2 self-start rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
                 >
                   {mistake.suggestion.label}
                   <ArrowRight aria-hidden className="size-3.5" />
@@ -195,8 +189,8 @@ export default async function ReviewPage({
 
       <div className="cascade-grid grid items-stretch gap-4 lg:grid-cols-2">
         {/* --------------------------------------------------------- tasks */}
-        <Card accent="tasks">
-          <CardHeader title="Tasks" accent="tasks" icon={<CheckSquare className="size-4" />} />
+        <Card>
+          <CardHeader title="Tasks" icon={<CheckSquare className="size-4" />} />
           <CardBody className="flex flex-col gap-4">
             <StatGrid>
               <Stat label="Done" value={tasks.completed} />
@@ -224,10 +218,9 @@ export default async function ReviewPage({
         </Card>
 
         {/* --------------------------------------------------------- money */}
-        <Card accent="finance">
+        <Card>
           <CardHeader
             title="Money"
-            accent="finance"
             icon={<Wallet className="size-4" />}
             description={money ? `In ${money.currency}, transfers excluded` : undefined}
           />
@@ -282,8 +275,8 @@ export default async function ReviewPage({
         </Card>
 
         {/* ------------------------------------------------------- trading */}
-        <Card accent="trading">
-          <CardHeader title="Trading" accent="trading" icon={<LineChart className="size-4" />} />
+        <Card>
+          <CardHeader title="Trading" icon={<LineChart className="size-4" />} />
           <CardBody className="flex flex-col gap-4">
             {!trading || trading.closed === 0 ? (
               <p className="text-sm text-text-secondary">No trades closed this week.</p>

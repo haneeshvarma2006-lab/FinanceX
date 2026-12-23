@@ -58,7 +58,7 @@ function MoodPicker({ value, onChange }: { value: string; onChange: (mood: strin
               aria-pressed={selected}
               onClick={() => onChange(selected ? '' : mood)}
               className={cn(
-                'inline-flex h-8 items-center rounded-full border px-3.5 text-xs',
+                'inline-flex h-8 items-center rounded-[var(--radius-control)] border px-3.5 text-xs',
                 'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                 selected
                   ? cn('font-medium', MOOD_SELECTED[mood])
@@ -134,7 +134,7 @@ export function NoteComposer() {
         value={title.value}
         onChange={title.onChange}
         error={state.fieldErrors?.title}
-        className="h-12 px-4 font-serif text-2xl tracking-display placeholder:font-sans placeholder:text-sm placeholder:tracking-normal"
+        className="h-12 px-4 font-display text-2xl tracking-display placeholder:font-sans placeholder:text-sm placeholder:tracking-normal"
       />
 
       <TextareaField
@@ -153,18 +153,16 @@ export function NoteComposer() {
       />
 
       {drawing && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-border-subtle/70 bg-surface-inset/30 p-3 sm:p-4">
+        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border-subtle/70 bg-surface-inset/30 p-3 sm:p-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-              Drawing
-            </p>
+            <p className="text-xs font-medium text-text-muted">Drawing</p>
             <button
               type="button"
               onClick={() => {
                 setDrawing(false);
                 setInk(null);
               }}
-              className="rounded-full px-2 py-1 text-xs text-text-muted underline-offset-4 transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/70 hover:text-text-primary"
+              className="rounded-[var(--radius-control)] px-2 py-1 text-xs text-text-muted underline-offset-4 transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/70 hover:text-text-primary"
             >
               Remove drawing
             </button>
@@ -232,14 +230,14 @@ export function NoteEntry({ note }: { note: NoteView }) {
             {note.edited && <span>· edited</span>}
             {note.mood && <Badge tone={MOOD_TONE[note.mood]}>{NOTE_MOOD_LABELS[note.mood]}</Badge>}
             {note.pinned && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-overlay/60 px-2 py-0.5 text-2xs leading-4 font-medium text-text-secondary">
+              <span className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/60 px-2 py-0.5 text-2xs leading-4 font-medium text-text-secondary">
                 <Pin aria-hidden className="size-3" />
                 Pinned
               </span>
             )}
           </p>
           {note.title && (
-            <h3 className="mt-2 font-serif text-2xl leading-tight font-normal tracking-display text-pretty break-words text-text-primary sm:text-3xl">
+            <h3 className="mt-2 font-display text-2xl leading-tight font-bold tracking-display text-pretty break-words text-text-primary sm:text-3xl">
               {note.title}
             </h3>
           )}
@@ -305,7 +303,7 @@ function InkPage({ id, label }: { id: string; label: string }) {
   return (
     <div
       ref={ref}
-      className="mt-4 max-w-3xl overflow-hidden rounded-2xl border border-border-subtle/70 bg-surface-inset/40"
+      className="mt-4 max-w-3xl overflow-hidden rounded-[var(--radius-card)] border border-border-subtle/70 bg-surface-inset/40"
     >
       {page === null ? (
         <div className="h-40 animate-pulse" aria-label="Loading the page" />

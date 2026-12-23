@@ -8,10 +8,9 @@ import '@fontsource-variable/inter';
 // root; declared any lower, the token sees nothing and falls back to Inter.
 import { GeistMono } from 'geist/font/mono';
 import { GeistSans } from 'geist/font/sans';
-// Instrument Serif (SIL OFL-1.1), self-hosted from @fontsource: page titles
-// and headline figures. Bundled as local woff2 — no request leaves the origin.
-import '@fontsource/instrument-serif/400.css';
-import '@fontsource/instrument-serif/400-italic.css';
+// Anek Latin (SIL OFL-1.1), self-hosted from @fontsource: titles and headline
+// figures. The width axis is what sets it wide.
+import '@fontsource-variable/anek-latin/wdth.css';
 import './globals.css';
 import { Splash } from '@/components/splash';
 import { brand } from '@/lib/brand';
@@ -35,7 +34,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Black unless the visitor chose White; rendered on the server so the
+  // White unless the visitor chose Black; rendered on the server so the
   // first paint is already the right theme.
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   // The proxy's per-request CSP nonce, which the splash's one inline script needs.

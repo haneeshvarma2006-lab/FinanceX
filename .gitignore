@@ -19,3 +19,8 @@ test-results/
 
 # Local bill photos (BILL_STORAGE=local) for development and tests.
 /.data
+
+# Cloudflare build output and local state
+.open-next/
+.wrangler/
+.dev.vars

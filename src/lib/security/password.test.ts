@@ -22,6 +22,13 @@ describe('password hashing', () => {
     expect(await verifyPassword(b, 'same password')).toBe(true);
   });
 
+  it('still verifies a digest written by the old native library', async () => {
+    const digest =
+      '$argon2id$v=19$m=39936,t=3,p=1$+7cArYhXqo5jL6D1JQ+d1w$nVcsrg5gU2eaHGyj1QTfqBvocfd5aX5DP5naUqTFdbA';
+    expect(await verifyPassword(digest, 'correct horse battery staple')).toBe(true);
+    expect(await verifyPassword(digest, 'wrong')).toBe(false);
+  });
+
   it('never embeds the plaintext', async () => {
     const digest = await hashPassword('hunter2');
     expect(digest).not.toContain('hunter2');

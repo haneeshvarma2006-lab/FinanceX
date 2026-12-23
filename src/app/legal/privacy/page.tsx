@@ -6,15 +6,15 @@ export const metadata: Metadata = { title: 'Privacy notice' };
 export default function PrivacyPage() {
   return (
     <>
-      <h1 className="font-serif text-5xl leading-[1.05] font-normal tracking-display text-balance text-text-primary sm:text-6xl">
+      <h1 className="font-display text-5xl leading-[1.05] font-bold tracking-display text-balance text-text-primary sm:text-6xl">
         Privacy notice
       </h1>
-      <p className="numeric order-first inline-flex w-fit items-center gap-2 rounded-full border border-border-subtle bg-surface-raised/70 py-1 pr-3 pl-2.5 text-xs text-text-muted shadow-(--shadow-edge)">
+      <p className="numeric order-first inline-flex w-fit items-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-raised py-1 pr-3 pl-2.5 text-xs text-text-muted ">
         <span aria-hidden className="size-1.5 rounded-full bg-warning" />
         Version 2026-10-18 · Draft
       </p>
 
-      <p className="mt-2 rounded-2xl border border-l-2 border-border-subtle border-l-warning bg-surface-raised px-5 py-4 text-sm leading-relaxed sm:px-6">
+      <p className="mt-2 rounded-[var(--radius-card)] border border-l-2 border-border-subtle border-l-warning bg-surface-raised px-5 py-4 text-sm leading-relaxed sm:px-6">
         <strong>This is a draft, not reviewed by a lawyer.</strong> It accurately describes what the
         software does today. It has not been assessed against the DPDP Act, the GDPR, or any other
         regime, and no such compliance is claimed.

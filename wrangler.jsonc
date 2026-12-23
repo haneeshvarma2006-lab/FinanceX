@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nested-flow",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Run near the database, not near the visitor: a page makes many queries.
+  "placement": { "mode": "smart" },
+  // Exact file names: the default redirects /offline.html, and a browser will
+  // not show a redirected page as the offline fallback.
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "nested-flow" }],
+  // Bill photos. Private: reads go through the app, which checks the owner.
+  "r2_buckets": [{ "binding": "BILLS", "bucket_name": "nested-flow-bills" }],
+  "triggers": { "crons": ["30 2 * * *"] },
+  "observability": { "enabled": true },
+  // Secrets (DATABASE_URL, AUTH_SECRET, …) are set with `wrangler secret put`.
+  "vars": {
+    "TRUST_PROXY_HEADERS": "true",
+    // One request, one pool; Workers allow six open connections per request.
+    "DATABASE_MAX_CONNECTIONS": "4",
+  },
+}

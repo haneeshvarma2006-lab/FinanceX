@@ -21,24 +21,12 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANTS: Record<Variant, string> = {
-  // Signal lime: the one saturated surface on screen, so the primary action
-  // is found first without competing with the three domain accents.
-  primary: cn(
-    'bg-accent text-accent-contrast font-semibold',
-    'shadow-[var(--shadow-raised),inset_0_1px_0_oklch(1_0_0/0.25)]',
-    'hover:bg-accent/90 hover:shadow-(--shadow-overlay) active:brightness-95',
-  ),
-  secondary: cn(
-    'bg-surface-overlay/70 text-text-primary border border-border-subtle shadow-(--shadow-edge)',
-    'hover:border-border-strong hover:bg-surface-overlay active:brightness-95',
-  ),
+  primary: 'bg-accent text-accent-contrast font-semibold hover:brightness-110 active:brightness-95',
+  secondary:
+    'border border-border-strong bg-surface-raised font-medium text-text-primary hover:bg-surface-overlay',
   ghost:
     'text-text-secondary hover:bg-surface-overlay/70 hover:text-text-primary active:brightness-95',
-  danger: cn(
-    'bg-negative text-white font-semibold',
-    'shadow-[var(--shadow-raised),var(--shadow-edge)]',
-    'hover:brightness-110 active:brightness-95',
-  ),
+  danger: 'bg-negative font-semibold text-surface-raised hover:brightness-110 active:brightness-95',
 };
 
 const SIZES: Record<Size, string> = {
@@ -65,7 +53,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full',
+        'inline-flex shrink-0 items-center justify-center rounded-[var(--radius-control)]',
         'whitespace-nowrap select-none',
         'transition-[background-color,border-color,box-shadow,filter,opacity,scale]',
         'duration-[var(--duration-fast)] ease-(--ease-out-soft)',

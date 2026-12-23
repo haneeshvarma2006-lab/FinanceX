@@ -9,6 +9,9 @@
   "scripts": {
     "dev": "node scripts/copy-ocr-assets.mjs && next dev",
     "build": "node scripts/copy-ocr-assets.mjs && next build",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "start": "next start -p ${PORT:-3000}",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -26,11 +29,14 @@
     "tokens:build": "pnpm --filter @nestedflow/tokens build:css"
   },
   "dependencies": {
+    "@fontsource-variable/anek-latin": "5.3.1",
     "@fontsource-variable/inter": "5.3.0",
     "@fontsource/instrument-serif": "5.3.0",
     "@nestedflow/domain": "workspace:*",
     "@nestedflow/tokens": "workspace:*",
+    "@noble/hashes": "2.5.1",
     "@node-rs/argon2": "2.2.1",
+    "@opennextjs/cloudflare": "1.21.2",
     "@tesseract.js-data/eng": "1.0.0",
     "@vercel/blob": "^2.8.1",
     "arctic": "3.7.0",
@@ -41,7 +47,7 @@
     "geist": "1.7.2",
     "jose": "6.2.12",
     "lucide-react": "1.47.0",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "pdfjs-dist": "6.4.299",
     "perfect-freehand": "^1.2.3",
     "pg": "8.23.0",
@@ -65,19 +71,20 @@
     "dotenv": "18.0.1",
     "drizzle-kit": "0.31.10",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.3",
     "postcss": "8.5.28",
     "prettier": "3.9.8",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "5.9.3",
     "vite": "8.3.8",
-    "vitest": "5.0.5"
+    "vitest": "5.0.5",
+    "wrangler": "4.177.0"
   },
   "pnpm": {
     "overrides": {
       "esbuild": ">=0.25.0",
-      "undici": "^6.29.1",
+      "@vercel/blob>undici": "^6.29.1",
       "cross-spawn": "^7.1.1",
       "source-map-js": "^1.2.2",
       "@vercel/cli-config>zod": "^4.6.7"

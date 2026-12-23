@@ -143,7 +143,7 @@ export function LiveMarkets({
       </div>
 
       {crypto.length > 0 && (
-        <Card as="section" labelledBy="markets-crypto" accent="trading">
+        <Card as="section" labelledBy="markets-crypto">
           <PanelHead>
             <h2
               id="markets-crypto"
@@ -170,7 +170,7 @@ export function LiveMarkets({
       )}
 
       {keyed.length > 0 && (
-        <Card as="section" labelledBy="markets-keyed" accent="trading">
+        <Card as="section" labelledBy="markets-keyed">
           <PanelHead>
             <h2
               id="markets-keyed"
@@ -234,7 +234,7 @@ export function LiveMarkets({
         <div className="flex flex-col items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-border-subtle px-6 py-14 text-center">
           <span
             aria-hidden
-            className="inline-flex size-11 items-center justify-center rounded-2xl bg-trading/12 text-trading ring-1 ring-trading/25 ring-inset"
+            className="inline-flex size-11 items-center justify-center rounded-[var(--radius-card)] bg-trading/12 text-trading ring-1 ring-trading/25 ring-inset"
           >
             <Activity className="size-5" />
           </span>
@@ -281,10 +281,10 @@ function StreamBadge({ state }: { state: StreamState | null }) {
     <span
       role="status"
       className={cn(
-        'inline-flex h-8 items-center gap-2 rounded-full border px-3 text-xs font-medium',
+        'inline-flex h-8 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-xs font-medium',
         live
           ? 'border-positive/30 bg-positive-soft text-positive'
-          : 'border-border-subtle bg-surface-raised text-text-secondary shadow-(--shadow-edge)',
+          : 'border-border-subtle bg-surface-raised text-text-secondary ',
       )}
     >
       <span
@@ -413,7 +413,7 @@ function Tile({
           {alerts.map((a) => (
             <li
               key={a.id}
-              className="numeric inline-flex items-center gap-1 rounded-full border border-border-subtle bg-surface-inset px-2 py-0.5 text-2xs font-medium text-text-secondary"
+              className="numeric inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-border-subtle bg-surface-inset px-2 py-0.5 text-2xs font-medium text-text-secondary"
             >
               <BellRing aria-hidden className="size-3 text-warning" />
               {a.direction === 'above' ? 'Above' : 'Below'} {formatPrice(Number(a.target), locale)}
@@ -466,7 +466,7 @@ function TileChip({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-2xs font-medium whitespace-nowrap',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-0.5 text-2xs font-medium whitespace-nowrap',
         tone === 'live' && 'border-positive/30 bg-positive-soft text-positive',
         tone === 'warn' && 'border-warning/30 bg-warning-soft text-warning',
         tone === 'muted' && 'border-border-subtle bg-surface-inset/60 text-text-muted',
@@ -571,9 +571,7 @@ function Picker({
     <div className="flex flex-col gap-6">
       {KIND_ORDER.map((kind) => (
         <fieldset key={kind} className="flex flex-col gap-2">
-          <legend className="mb-2.5 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-            {KIND_LABEL[kind]}
-          </legend>
+          <legend className="mb-2.5 text-xs font-medium text-text-muted">{KIND_LABEL[kind]}</legend>
           <div className="flex flex-wrap gap-2">
             {[
               ...CATALOG.filter((c) => c.kind === kind),
@@ -589,7 +587,7 @@ function Picker({
                   disabled={blocked}
                   onClick={() => toggle(i.id)}
                   className={cn(
-                    'inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm',
+                    'inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 text-sm',
                     'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                     on
                       ? 'border-accent/50 bg-accent-soft text-text-primary'
@@ -696,7 +694,7 @@ function AlertList({ alerts, locale }: { alerts: AlertView[]; locale: string }) 
                 <span
                   aria-hidden
                   className={cn(
-                    'inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface-inset ring-1 ring-border-subtle ring-inset',
+                    'inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-inset ring-1 ring-border-subtle ring-inset',
                     a.active ? 'text-warning' : 'text-text-muted',
                   )}
                 >

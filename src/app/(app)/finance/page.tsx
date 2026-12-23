@@ -53,49 +53,14 @@ export const metadata: Metadata = { title: 'Finance' };
 
 /**
  * The quiet tools beside "Add transaction": tiles with the icon over the
- * label on a phone, secondary pills from `sm` up. Lime stays on the one
+ * label on a phone, secondary pills from `sm` up. Solid cobalt stays on the one
  * primary action.
  */
 const TOOL_LINK = [
-  'flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-border-subtle bg-surface-raised py-3.5 text-xs font-medium text-text-primary shadow-(--shadow-edge)',
+  'flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-card)] border border-border-subtle bg-surface-raised py-3.5 text-xs font-medium text-text-primary',
   'transition-[background-color,border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
   'hover:border-border-strong hover:bg-surface-overlay',
-  'sm:h-10 sm:flex-row sm:gap-2 sm:rounded-full sm:bg-surface-overlay/70 sm:px-4 sm:py-0 sm:text-sm',
-].join(' ');
-
-/**
- * The hero. ExpandableStats is shared and lays its figures out in one row;
- * here the row becomes a ledger head: the total balance across the top as a
- * serif display figure, and income and spending side by side beneath a
- * hairline. Written out in full so Tailwind finds every class.
- */
-const HERO_STATS = [
-  // Two columns: the balance spans both, income and spent share the second row.
-  '[&>div:first-child]:gap-y-0',
-  'sm:[&>div:first-child]:grid-cols-2',
-  // Every label reads as an eyebrow.
-  '[&>div:first-child>div>p:first-child]:font-semibold',
-  '[&>div:first-child>div>p:first-child]:tracking-eyebrow',
-  // The balance: the one number the page is about.
-  '[&>div:first-child>div:first-child]:col-span-2',
-  '[&>div:first-child>div:first-child]:border-b',
-  '[&>div:first-child>div:first-child]:border-border-subtle',
-  '[&>div:first-child>div:first-child]:pb-6',
-  'sm:[&>div:first-child>div:first-child]:border-e-0',
-  'sm:[&>div:first-child>div:first-child]:pr-0',
-  'sm:[&>div:first-child>div:first-child>button]:right-0',
-  '[&>div:first-child>div:first-child>p:nth-child(2)]:mt-4',
-  '[&>div:first-child>div:first-child>p:nth-child(2)]:font-serif',
-  '[&>div:first-child>div:first-child>p:nth-child(2)]:font-normal',
-  '[&>div:first-child>div:first-child>p:nth-child(2)]:text-5xl',
-  'sm:[&>div:first-child>div:first-child>p:nth-child(2)]:text-6xl',
-  '[&>div:first-child>div:first-child>p:nth-child(2)]:leading-[1.05]',
-  '[&>div:first-child>div:first-child>p:nth-child(2)]:tracking-display',
-  // Income and spent: secondary figures under the hairline.
-  '[&>div:first-child>div:not(:first-child)]:pt-5',
-  '[&>div:first-child>div:not(:first-child)>button]:top-4',
-  'sm:[&>div:first-child>div:nth-child(2)]:pl-0',
-  'sm:[&>div:first-child>div:not(:first-child)>p:nth-child(2)]:text-2xl',
+  'sm:h-10 sm:flex-row sm:gap-2 sm:rounded-[var(--radius-control)] sm:px-4 sm:py-0 sm:text-sm',
 ].join(' ');
 
 /** A small neutral chip per account kind; the kind is also written beside it. */
@@ -169,9 +134,6 @@ export default async function FinancePage({
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Money"
-        accent="finance"
-        icon={<Wallet />}
         title="Finance"
         description="Accounts, spending and bills. Entered by you, never linked to a bank."
         action={
@@ -210,78 +172,76 @@ export default async function FinancePage({
       {/* A bento: the balance and the accounts behind it, then the month's
           limits and bills, then the ledger itself. */}
       <div className="grid gap-4 xl:grid-cols-12">
-        <Card accent="finance" className="xl:col-span-7">
-          <CardBody className="pt-6 pb-6 sm:pt-7">
-            <div className={HERO_STATS}>
-              <ExpandableStats
-                stats={[
-                  {
-                    key: 'balance',
-                    label: 'Total balance',
-                    action: 'Show the accounts behind your balance',
-                    value: <Money minor={totalBalance} currency={currency} />,
-                    detail: (
-                      <BalanceDetail
-                        rows={accounts.map((a) => ({
-                          id: a.id,
-                          name: a.name,
-                          kind: a.kind,
-                          minor: balances.get(a.id) ?? 0n,
-                          currency: a.currency as Currency,
-                        }))}
-                        total={totalBalance}
-                      />
-                    ),
-                  },
-                  {
-                    key: 'income',
-                    label: 'Income this month',
-                    tone: 'positive',
-                    action: 'Show your income this month',
-                    value: <Money minor={totals.incomeMinor} currency={currency} />,
-                    detail: (
-                      <TransactionHistory
-                        rows={monthTx.filter((tx) => tx.kind === 'income')}
-                        accountName={accountName}
-                        categoryName={categoryName}
-                        billFor={billFor}
-                        today={today}
-                        empty="No income recorded this month yet."
-                      />
-                    ),
-                  },
-                  {
-                    key: 'spent',
-                    label: 'Spent this month',
-                    tone: 'negative',
-                    action: 'Show what you spent this month',
-                    value: <Money minor={totals.expenseMinor} currency={currency} />,
-                    detail: (
-                      <SpendDetail
-                        byCategory={byCategory.map((row) => ({
-                          name: row.categoryId
-                            ? (categoryName.get(row.categoryId) ?? 'Category')
-                            : 'Uncategorised',
-                          minor: row.spentMinor,
-                        }))}
-                        total={totals.expenseMinor}
-                        currency={currency}
-                        history={
-                          <TransactionHistory
-                            rows={monthTx.filter((tx) => tx.kind === 'expense')}
-                            accountName={accountName}
-                            categoryName={categoryName}
-                            billFor={billFor}
-                            today={today}
-                            empty="Nothing spent this month yet."
-                          />
-                        }
-                      />
-                    ),
-                  },
-                ]}
-              />
-            </div>
+        <Card className="xl:col-span-7">
+          <CardBody className="p-3 sm:p-3">
+            <ExpandableStats
+              stats={[
+                {
+                  key: 'balance',
+                  label: 'Total balance',
+                  action: 'Show the accounts behind your balance',
+                  value: <Money minor={totalBalance} currency={currency} />,
+                  detail: (
+                    <BalanceDetail
+                      rows={accounts.map((a) => ({
+                        id: a.id,
+                        name: a.name,
+                        kind: a.kind,
+                        minor: balances.get(a.id) ?? 0n,
+                        currency: a.currency as Currency,
+                      }))}
+                      total={totalBalance}
+                    />
+                  ),
+                },
+                {
+                  key: 'income',
+                  label: 'Income this month',
+                  tone: 'positive',
+                  action: 'Show your income this month',
+                  value: <Money minor={totals.incomeMinor} currency={currency} />,
+                  detail: (
+                    <TransactionHistory
+                      rows={monthTx.filter((tx) => tx.kind === 'income')}
+                      accountName={accountName}
+                      categoryName={categoryName}
+                      billFor={billFor}
+                      today={today}
+                      empty="No income recorded this month yet."
+                    />
+                  ),
+                },
+                {
+                  key: 'spent',
+                  label: 'Spent this month',
+                  tone: 'negative',
+                  action: 'Show what you spent this month',
+                  value: <Money minor={totals.expenseMinor} currency={currency} />,
+                  detail: (
+                    <SpendDetail
+                      byCategory={byCategory.map((row) => ({
+                        name: row.categoryId
+                          ? (categoryName.get(row.categoryId) ?? 'Category')
+                          : 'Uncategorised',
+                        minor: row.spentMinor,
+                      }))}
+                      total={totals.expenseMinor}
+                      currency={currency}
+                      history={
+                        <TransactionHistory
+                          rows={monthTx.filter((tx) => tx.kind === 'expense')}
+                          accountName={accountName}
+                          categoryName={categoryName}
+                          billFor={billFor}
+                          today={today}
+                          empty="Nothing spent this month yet."
+                        />
+                      }
+                    />
+                  ),
+                },
+              ]}
+            />
           </CardBody>
         </Card>
 
@@ -289,7 +249,6 @@ export default async function FinancePage({
           <CardHeader
             title="Accounts"
             icon={<Wallet />}
-            accent="finance"
             description={accounts.length === 0 ? 'Where your money lives' : undefined}
             action={
               // One stable spot for "New account", empty or not: the sheet has
@@ -338,7 +297,7 @@ export default async function FinancePage({
                       <span className="flex min-w-0 items-center gap-3">
                         <span
                           aria-hidden
-                          className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-overlay/60 text-text-secondary ring-1 ring-border-subtle ring-inset"
+                          className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-overlay/60 text-text-secondary ring-1 ring-border-subtle ring-inset"
                         >
                           <KindIcon className="size-4" />
                         </span>
@@ -368,7 +327,6 @@ export default async function FinancePage({
             id="finance-budgets"
             title="Budgets"
             icon={<PieChart className="size-4" />}
-            accent="finance"
             description={
               budgets.length === 0
                 ? 'A monthly limit per category'
@@ -446,7 +404,6 @@ export default async function FinancePage({
             id="finance-recurring"
             title="Recurring bills"
             icon={<CalendarClock className="size-4" />}
-            accent="finance"
             description={
               recurring.length === 0
                 ? 'Subscriptions, rent, EMIs'
@@ -530,7 +487,6 @@ export default async function FinancePage({
             id="finance-recent"
             title="Recent transactions"
             icon={<History />}
-            accent="finance"
             action={
               transactions.length > 0 ? (
                 <CardAction href="/finance/transactions">See all</CardAction>
@@ -653,9 +609,7 @@ function SpendDetail({
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div>
-        <p className="mb-3 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-          Where it went
-        </p>
+        <p className="mb-3 text-xs font-medium text-text-muted">Where it went</p>
         {sorted.length === 0 ? (
           <p className="text-sm text-text-muted">Nothing spent this month yet.</p>
         ) : (
@@ -682,9 +636,7 @@ function SpendDetail({
         )}
       </div>
       <div>
-        <p className="mb-3 text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-          Every purchase
-        </p>
+        <p className="mb-3 text-xs font-medium text-text-muted">Every purchase</p>
         {history}
       </div>
     </div>

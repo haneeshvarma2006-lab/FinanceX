@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { NotebookPen, Scale } from 'lucide-react';
+import { Scale } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardBody, Stat, StatGrid } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/money';
@@ -64,8 +64,6 @@ export default async function DecisionsPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Diary"
-        icon={<NotebookPen />}
         title="Notes"
         description="Write a decision down now. Judge it later against what you wrote, not memory."
       />
@@ -94,7 +92,7 @@ export default async function DecisionsPage() {
           <div className="px-1">
             <h2
               id="decisions-due"
-              className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+              className="font-display text-xl leading-tight font-bold tracking-display text-text-primary"
             >
               Ready to review
             </h2>
@@ -117,12 +115,12 @@ export default async function DecisionsPage() {
           <div className="flex min-w-0 items-center gap-4">
             <span
               aria-hidden
-              className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface-overlay text-text-secondary ring-1 ring-border-subtle ring-inset"
+              className="inline-flex size-12 shrink-0 items-center justify-center rounded-[var(--radius-card)] bg-surface-overlay text-text-secondary ring-1 ring-border-subtle ring-inset"
             >
               <Scale className="size-5" />
             </span>
             <div className="min-w-0">
-              <p className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary">
+              <p className="font-display text-xl leading-tight font-bold tracking-display text-text-primary">
                 Made a call?
               </p>
               <p className="mt-1 text-sm text-text-secondary">
@@ -154,7 +152,7 @@ export default async function DecisionsPage() {
         <section aria-labelledby="decisions-open" className="flex flex-col gap-4">
           <h2
             id="decisions-open"
-            className="px-1 font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+            className="px-1 font-display text-xl leading-tight font-bold tracking-display text-text-primary"
           >
             Waiting on the outcome
           </h2>
@@ -172,7 +170,7 @@ export default async function DecisionsPage() {
         <section aria-labelledby="decisions-reviewed" className="flex flex-col gap-4">
           <h2
             id="decisions-reviewed"
-            className="px-1 font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+            className="px-1 font-display text-xl leading-tight font-bold tracking-display text-text-primary"
           >
             Reviewed
           </h2>

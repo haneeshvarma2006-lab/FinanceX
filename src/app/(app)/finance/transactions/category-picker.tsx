@@ -35,7 +35,7 @@ export function CategoryPicker({
         disabled={pending}
         onChange={() => form.current?.requestSubmit()}
         className={cn(
-          'h-8 w-40 max-w-full truncate rounded-full border pr-2 pl-3 text-xs font-medium',
+          'h-8 w-40 max-w-full truncate rounded-[var(--radius-control)] border pr-2 pl-3 text-xs font-medium',
           'transition-[background-color,border-color,color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
           'disabled:cursor-progress disabled:opacity-60',
           value

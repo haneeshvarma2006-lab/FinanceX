@@ -28,11 +28,6 @@ export default async function UnsubscribePage({
 
   return (
     <main className="relative isolate flex min-h-dvh flex-col items-center justify-center px-4 py-16 sm:px-6">
-      <div
-        aria-hidden
-        className="nf-canvas pointer-events-none absolute inset-x-0 top-0 -z-10 h-144"
-      />
-
       <div className="enter flex w-full max-w-md flex-col gap-8">
         <Link
           href="/"
@@ -42,10 +37,10 @@ export default async function UnsubscribePage({
           <Wordmark className="text-sm" />
         </Link>
 
-        <div className="flex flex-col gap-4 sm:ui-card sm:rounded-[var(--radius-card)] sm:px-8 sm:py-8 sm:shadow-[var(--shadow-raised),var(--shadow-edge)]">
+        <div className="flex flex-col gap-4 sm:ui-card sm:rounded-[var(--radius-card)] sm:px-8 sm:py-8 ">
           {label ? (
             <>
-              <h1 className="font-serif text-4xl leading-[1.05] font-normal tracking-display text-text-primary sm:text-5xl">
+              <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary sm:text-5xl">
                 You are unsubscribed
               </h1>
               <p className="text-sm text-pretty text-text-secondary">
@@ -57,7 +52,7 @@ export default async function UnsubscribePage({
             </>
           ) : (
             <>
-              <h1 className="font-serif text-4xl leading-[1.05] font-normal tracking-display text-text-primary sm:text-5xl">
+              <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary sm:text-5xl">
                 This link has expired
               </h1>
               <p className="text-sm text-pretty text-text-secondary">
@@ -70,7 +65,7 @@ export default async function UnsubscribePage({
           <p className="mt-4 border-t border-border-subtle pt-6 text-sm text-text-secondary">
             <Link
               href="/settings/email"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4.5 text-sm font-semibold text-accent-contrast transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-accent/90"
+              className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] bg-accent px-4.5 text-sm font-semibold text-accent-contrast transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-accent/90"
             >
               Manage all email preferences
             </Link>

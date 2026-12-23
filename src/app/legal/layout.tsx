@@ -11,7 +11,7 @@ const ARTICLE = cn(
   'flex max-w-prose flex-col gap-5 text-base leading-relaxed text-pretty text-text-secondary',
   // Section heads: serif, over a hairline, with room above.
   '[&_h2]:mt-8 [&_h2]:border-t [&_h2]:border-border-subtle [&_h2]:pt-10',
-  '[&_h2]:font-serif [&_h2]:text-3xl [&_h2]:leading-[1.1] [&_h2]:font-normal [&_h2]:tracking-display [&_h2]:text-text-primary',
+  '[&_h2]:font-display [&_h2]:text-3xl [&_h2]:leading-[1.1] [&_h2]:font-bold [&_h2]:tracking-display [&_h2]:text-text-primary',
   '[&_ul]:flex [&_ul]:flex-col [&_ul]:gap-2.5',
   '[&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_li]:marker:text-text-muted',
   '[&_strong]:font-semibold [&_strong]:text-text-primary',
@@ -21,12 +21,7 @@ const ARTICLE = cn(
 export default function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="relative isolate min-h-dvh">
-      <div
-        aria-hidden
-        className="nf-canvas pointer-events-none absolute inset-x-0 top-0 -z-10 h-144"
-      />
-
-      <header className="ui-glass sticky top-0 z-20 border-x-0 border-t-0">
+      <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface-raised">
         <div className="mx-auto flex h-16 max-w-3xl items-center px-4 sm:px-6">
           <Link
             href="/"

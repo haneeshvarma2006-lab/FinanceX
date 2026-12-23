@@ -35,9 +35,7 @@ export default async function NotificationSettingsPage() {
         <DevicePush publicKey={push.publicKey()} knownEndpoints={devices.map((d) => d.endpoint)} />
         {devices.length > 0 && (
           <div className="border-t border-border-subtle/70 px-5 py-4 sm:px-6">
-            <h3 className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-              Devices with notifications on
-            </h3>
+            <h3 className="text-xs font-medium text-text-muted">Devices with notifications on</h3>
             <ul className="mt-2 divide-y divide-border-subtle/70">
               {devices.map((d) => (
                 <li key={d.id} className="flex items-center justify-between gap-3 py-3">

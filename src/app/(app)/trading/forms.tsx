@@ -311,7 +311,7 @@ export function AddNoteForm({ tradeId }: { tradeId: string }) {
                 aria-pressed={selected}
                 onClick={() => setEmotion(selected ? '' : e)}
                 className={cn(
-                  'inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium',
+                  'inline-flex h-8 items-center rounded-[var(--radius-control)] border px-3 text-xs font-medium',
                   'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   selected
                     ? costly

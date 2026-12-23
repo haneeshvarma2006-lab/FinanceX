@@ -166,7 +166,7 @@ export function DecisionItem({ decision }: { decision: DecisionView }) {
               <span>review {decision.reviewOnLabel}</span>
             ) : null}
           </p>
-          <h3 className="mt-2 font-serif text-2xl leading-tight font-normal tracking-display text-pretty break-words text-text-primary">
+          <h3 className="mt-2 font-display text-2xl leading-tight font-bold tracking-display text-pretty break-words text-text-primary">
             {decision.title}
           </h3>
         </div>
@@ -177,9 +177,7 @@ export function DecisionItem({ decision }: { decision: DecisionView }) {
         <dl className="mt-4 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
           {decision.reasoning && (
             <div className="border-l border-border-subtle pl-3.5">
-              <dt className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-                Why
-              </dt>
+              <dt className="text-xs font-medium text-text-muted">Why</dt>
               <dd className="mt-1 leading-6 break-words whitespace-pre-wrap text-text-secondary">
                 {decision.reasoning}
               </dd>
@@ -187,9 +185,7 @@ export function DecisionItem({ decision }: { decision: DecisionView }) {
           )}
           {decision.expected && (
             <div className="border-l border-border-subtle pl-3.5">
-              <dt className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-                Expected
-              </dt>
+              <dt className="text-xs font-medium text-text-muted">Expected</dt>
               <dd className="mt-1 leading-6 break-words whitespace-pre-wrap text-text-secondary">
                 {decision.expected}
               </dd>
@@ -199,10 +195,8 @@ export function DecisionItem({ decision }: { decision: DecisionView }) {
       )}
 
       {decision.verdict && decision.outcome && (
-        <div className="mt-4 rounded-2xl border border-border-subtle/70 bg-surface-inset/50 px-4 py-3 text-sm">
-          <p className="text-2xs font-semibold tracking-eyebrow text-text-muted uppercase">
-            What happened
-          </p>
+        <div className="mt-4 rounded-[var(--radius-card)] border border-border-subtle/70 bg-surface-inset/50 px-4 py-3 text-sm">
+          <p className="text-xs font-medium text-text-muted">What happened</p>
           <p className="mt-1 leading-6 break-words whitespace-pre-wrap text-text-primary">
             {decision.outcome}
           </p>
@@ -307,7 +301,7 @@ function ReviewForm({ decision, onDone }: { decision: DecisionView; onDone: () =
   return (
     <form
       action={action}
-      className="mt-5 flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-inset/40 p-4 sm:p-5"
+      className="mt-5 flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset/40 p-4 sm:p-5"
       noValidate
     >
       <input type="hidden" name="id" value={decision.id} />
@@ -330,7 +324,7 @@ function ReviewForm({ decision, onDone }: { decision: DecisionView; onDone: () =
                 aria-pressed={selected}
                 onClick={() => setVerdict(v)}
                 className={cn(
-                  'inline-flex h-8 items-center rounded-full border px-3.5 text-xs',
+                  'inline-flex h-8 items-center rounded-[var(--radius-control)] border px-3.5 text-xs',
                   'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   selected
                     ? cn('font-medium', VERDICT_SELECTED[v])

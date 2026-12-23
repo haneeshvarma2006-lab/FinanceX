@@ -36,7 +36,7 @@ export function CompleteSignUpForm({ defaultName }: { defaultName: string }) {
         error={state.fieldErrors?.dateOfBirth}
       />
 
-      <div className="flex flex-col gap-4 rounded-2xl border border-border-subtle bg-surface-inset/60 px-4 py-4">
+      <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset/60 px-4 py-4">
         <CheckboxField
           name="acceptedTerms"
           label="I accept the terms and privacy notice"

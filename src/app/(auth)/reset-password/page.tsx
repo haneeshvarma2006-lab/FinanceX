@@ -22,10 +22,10 @@ export default async function ResetPasswordPage({
   if (!live) {
     return (
       <>
-        <h1 className="font-serif text-4xl leading-[1.05] font-normal tracking-display text-text-primary">
+        <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary">
           This link has expired
         </h1>
-        <p className="mt-6 rounded-2xl border border-border-subtle bg-surface-inset px-4 py-3.5 text-sm text-pretty text-text-secondary">
+        <p className="mt-6 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset px-4 py-3.5 text-sm text-pretty text-text-secondary">
           Reset links work once and only for a short time, and a newer request replaces an older
           one. Ask for a fresh link and use the most recent email.
         </p>
@@ -43,7 +43,7 @@ export default async function ResetPasswordPage({
 
   return (
     <>
-      <h1 className="font-serif text-4xl leading-[1.05] font-normal tracking-display text-text-primary">
+      <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary">
         Choose a new password
       </h1>
       <p className="mt-3 mb-8 text-sm text-pretty text-text-secondary">

@@ -255,12 +255,12 @@ export function BillScanner({
   const picker = (capture: boolean, label: string, Icon: typeof Camera, primary: boolean) => (
     <label
       className={cn(
-        'inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm',
+        'inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] px-5 text-sm',
         'transition-[background-color,border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
         'focus-within:ring-4 focus-within:ring-accent/25',
         primary
-          ? 'bg-accent font-semibold text-accent-contrast shadow-(--shadow-raised) hover:bg-accent/90'
-          : 'border border-border-subtle bg-surface-overlay/70 font-medium text-text-primary shadow-(--shadow-edge) hover:border-border-strong hover:bg-surface-overlay',
+          ? 'bg-accent font-semibold text-accent-contrast hover:bg-accent/90'
+          : 'border border-border-subtle bg-surface-overlay/70 font-medium text-text-primary hover:border-border-strong hover:bg-surface-overlay',
       )}
     >
       <Icon aria-hidden className="size-4" />
@@ -298,10 +298,10 @@ export function BillScanner({
       {saved && phase === 'idle' && <FormAlert tone="success">{saved}</FormAlert>}
 
       {phase === 'idle' && (
-        <div className="flex flex-col items-center gap-5 rounded-2xl border border-dashed border-border-strong bg-surface-inset/40 px-5 py-10 text-center sm:px-10 sm:py-12">
+        <div className="flex flex-col items-center gap-5 rounded-[var(--radius-card)] border border-dashed border-border-strong bg-surface-inset/40 px-5 py-10 text-center sm:px-10 sm:py-12">
           <span
             aria-hidden
-            className="inline-flex size-12 items-center justify-center rounded-2xl bg-surface-overlay text-text-secondary shadow-(--shadow-edge) ring-1 ring-border-subtle ring-inset"
+            className="inline-flex size-12 items-center justify-center rounded-[var(--radius-card)] bg-surface-overlay text-text-secondary ring-1 ring-border-subtle ring-inset"
           >
             <ScanLine className="size-5" />
           </span>
@@ -322,13 +322,13 @@ export function BillScanner({
 
       {preview && (
         <div className="grid items-start gap-5 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-6">
-          <div className="rounded-2xl border border-border-subtle bg-surface-inset p-2 sm:sticky sm:top-24">
+          <div className="rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset p-2 sm:sticky sm:top-24">
             {/* A local object URL of the user's own photo: next/image cannot optimise it. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={preview}
               alt="The bill you chose"
-              className="max-h-80 w-full rounded-xl object-contain"
+              className="max-h-80 w-full rounded-[var(--radius-control)] object-contain"
             />
           </div>
 
@@ -336,7 +336,7 @@ export function BillScanner({
             {phase === 'reading' && (
               <div
                 role="status"
-                className="flex flex-col gap-2 rounded-2xl border border-border-subtle px-4 py-4 sm:px-5"
+                className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-border-subtle px-4 py-4 sm:px-5"
               >
                 <p className="inline-flex items-center gap-2 text-sm text-text-primary">
                   <Loader2 aria-hidden className="size-4 animate-spin" />
@@ -383,7 +383,7 @@ export function BillScanner({
                 {matches.length > 0 && !addAnyway && (
                   <div
                     role="alert"
-                    className="rounded-2xl border border-warning/40 bg-surface-inset/50 px-4 py-3.5 text-sm sm:px-5"
+                    className="rounded-[var(--radius-card)] border border-warning/40 bg-surface-inset/50 px-4 py-3.5 text-sm sm:px-5"
                   >
                     <p className="font-medium text-warning">This looks already recorded</p>
                     <ul className="mt-1 text-text-secondary">
@@ -515,7 +515,7 @@ export function BillScanner({
                 {rawText && (
                   <details className="text-xs text-text-muted">
                     <summary className="cursor-pointer">What the reader saw</summary>
-                    <pre className="mt-2 max-h-48 overflow-auto rounded-xl border border-border-subtle bg-surface-inset p-3 whitespace-pre-wrap">
+                    <pre className="mt-2 max-h-48 overflow-auto rounded-[var(--radius-control)] border border-border-subtle bg-surface-inset p-3 whitespace-pre-wrap">
                       {rawText}
                     </pre>
                   </details>

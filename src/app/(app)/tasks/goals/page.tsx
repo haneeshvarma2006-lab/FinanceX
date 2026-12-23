@@ -64,9 +64,6 @@ export default async function GoalsPage({
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Work"
-        accent="goals"
-        icon={<Target />}
         title="Goals"
         description="What you're working toward. Tasks, money and trades all point here."
         action={
@@ -95,13 +92,13 @@ export default async function GoalsPage({
 
       <div className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4 px-1">
-          <h2 className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary">
+          <h2 className="font-display text-xl leading-tight font-bold tracking-display text-text-primary">
             Active
           </h2>
           <p className="numeric text-xs text-text-muted">{`${active.length} in progress`}</p>
         </div>
         {active.length === 0 ? (
-          <Card accent="goals">
+          <Card>
             <EmptyState
               icon={<Target aria-hidden className="size-5" />}
               title="No goals yet"
@@ -127,7 +124,6 @@ export default async function GoalsPage({
           <CardHeader
             title="Completed"
             description={`${closed.length} finished`}
-            accent="goals"
             icon={<Trophy />}
           />
           <CardBody className="p-0 pb-2 sm:p-0 sm:pb-2">

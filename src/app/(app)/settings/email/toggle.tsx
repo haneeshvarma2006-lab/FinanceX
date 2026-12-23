@@ -27,7 +27,7 @@ export function PreferenceToggle({
           <span className="text-sm text-text-primary">{label}</span>
           <p className="mt-0.5 text-xs text-pretty text-text-muted">{description}</p>
         </div>
-        <span className="inline-flex shrink-0 items-center rounded-full border border-border-subtle bg-surface-inset px-2.5 py-0.5 text-2xs font-medium text-text-secondary">
+        <span className="inline-flex shrink-0 items-center rounded-[var(--radius-control)] border border-border-subtle bg-surface-inset px-2.5 py-0.5 text-2xs font-medium text-text-secondary">
           Always on
         </span>
       </div>

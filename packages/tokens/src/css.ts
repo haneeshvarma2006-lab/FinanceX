@@ -46,7 +46,6 @@ export function primitivesCss(): string {
     declare('font-display', typography.fontDisplay),
     declare('font-figures', typography.fontFigures),
     declare('font-code', typography.fontCode),
-    declare('font-serif', typography.fontSerif),
     '',
     ...Object.entries(typography.size).flatMap(([key, { size, line }]) => [
       declare(`text-${key}`, size),
@@ -118,6 +117,8 @@ const UTILITY_COLORS: Record<string, string> = {
   accent: 'accent',
   'accent-contrast': 'accent-contrast',
   'accent-soft': 'accent-soft',
+  slab: 'slab',
+  'slab-ink': 'slab-ink',
   tasks: 'accent-tasks',
   habits: 'accent-habits',
   finance: 'accent-finance',

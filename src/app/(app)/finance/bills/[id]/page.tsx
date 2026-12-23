@@ -32,7 +32,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
     <div className="flex flex-col gap-6">
       <Link
         href="/finance/bills"
-        className="inline-flex h-8 items-center gap-1.5 self-start rounded-full pr-3 pl-2 text-sm text-text-secondary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/70 hover:text-text-primary"
+        className="inline-flex h-8 items-center gap-1.5 self-start rounded-[var(--radius-control)] pr-3 pl-2 text-sm text-text-secondary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/70 hover:text-text-primary"
       >
         <ArrowLeft aria-hidden className="size-4" />
         All bills
@@ -41,9 +41,9 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
       {/* Phone: the facts, then the photo. Wide: the photo large, the facts
           and actions in a flat side panel. */}
       <div className="grid items-start gap-4 lg:grid-cols-12">
-        <div className="flex flex-col gap-5 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:rounded-[var(--radius-card)] lg:border lg:border-border-subtle lg:bg-surface-raised lg:px-6 lg:py-6 lg:shadow-[var(--shadow-raised),var(--shadow-edge)]">
+        <div className="flex flex-col gap-5 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:rounded-[var(--radius-card)] lg:border lg:border-border-subtle lg:bg-surface-raised lg:px-6 lg:py-6 ">
           <div>
-            <h1 className="ui-ink font-serif text-display leading-[1.05] font-normal tracking-display text-balance sm:text-5xl">
+            <h1 className="ui-ink font-display text-display leading-[1.05] font-bold tracking-display text-balance sm:text-5xl">
               {bill.merchant ?? 'Bill'}
             </h1>
             <p className="numeric mt-3 text-sm text-text-secondary">
@@ -70,7 +70,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
           <div className="flex flex-wrap items-center gap-2 lg:border-t lg:border-border-subtle lg:pt-5">
             <a
               href={`/api/bills/${bill.id}?download=1`}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm text-text-primary shadow-(--shadow-edge) transition-[background-color,border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
+              className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm text-text-primary transition-[background-color,border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
             >
               <Download aria-hidden className="size-4" />
               Download
@@ -86,7 +86,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             <img
               src={`/api/bills/${bill.id}`}
               alt={`Bill${bill.merchant ? ` from ${bill.merchant}` : ''}`}
-              className="mx-auto max-h-[85dvh] w-auto rounded-xl object-contain"
+              className="mx-auto max-h-[85dvh] w-auto rounded-[var(--radius-control)] object-contain"
             />
           </CardBody>
         </Card>

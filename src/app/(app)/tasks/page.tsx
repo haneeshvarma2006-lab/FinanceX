@@ -63,20 +63,14 @@ export default async function TasksPage({
 
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader
-        eyebrow="Work"
-        accent="tasks"
-        icon={<CheckSquare />}
-        title="Tasks"
-        description="What you've decided to do, and when."
-      />
+      <PageHeader title="Tasks" description="What you've decided to do, and when." />
 
       <div className="-mt-2">
         <TasksTabs />
       </div>
 
-      <Card accent="tasks">
-        <CardHeader title="Add a task" accent="tasks" icon={<ListPlus />} />
+      <Card>
+        <CardHeader title="Add a task" icon={<ListPlus />} />
         <CardBody>
           <AddTaskForm
             projects={projects}
@@ -85,7 +79,7 @@ export default async function TasksPage({
         </CardBody>
       </Card>
 
-      <Card accent="tasks">
+      <Card>
         <CardHeader
           title={showDone ? 'Completed' : 'Open tasks'}
           description={`${total} ${total === 1 ? 'task' : 'tasks'}`}

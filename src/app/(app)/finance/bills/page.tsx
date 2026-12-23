@@ -37,15 +37,12 @@ export default async function BillsPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Money"
-        accent="finance"
-        icon={<Receipt />}
         title="Bills"
         description="Photos of your bills, kept privately with the expenses they belong to. Only you can open them."
         action={
           <Link
             href="/finance/scan"
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4.5 text-sm font-semibold text-accent-contrast shadow-(--shadow-raised) transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-accent/90"
+            className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] bg-accent px-4.5 text-sm font-semibold text-accent-contrast transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-accent/90"
           >
             <ScanLine aria-hidden className="size-4" />
             Scan a bill
@@ -73,7 +70,7 @@ export default async function BillsPage() {
             <div className="flex items-end justify-between gap-4 border-b border-border-subtle pb-3">
               <h2
                 id={`bills-${key}`}
-                className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary sm:text-4xl"
+                className="font-display text-xl leading-tight font-bold tracking-display text-text-primary"
               >
                 {monthOf.format(new Date(`${key}-15T12:00:00Z`))}
               </h2>
@@ -86,7 +83,7 @@ export default async function BillsPage() {
                 <li key={bill.id}>
                   <Link
                     href={`/finance/bills/${bill.id}`}
-                    className="group ui-card flex h-full flex-col overflow-hidden rounded-2xl shadow-[var(--shadow-raised),var(--shadow-edge)] transition-[border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong"
+                    className="group ui-card flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] transition-[border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong"
                   >
                     <span className="block border-b border-border-subtle bg-surface-inset p-2">
                       {/* Served through the app after an ownership check; not optimisable by next/image. */}

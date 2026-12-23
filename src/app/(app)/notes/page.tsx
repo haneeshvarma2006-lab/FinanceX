@@ -95,8 +95,6 @@ export default async function NotesPage({
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Diary"
-        icon={<NotebookPen />}
         title="Notes"
         description="What happened, what you decided and why. Private to you."
       />
@@ -167,7 +165,7 @@ export default async function NotesPage({
             <Pin aria-hidden className="size-4 text-text-muted" />
             <h2
               id="notes-pinned"
-              className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+              className="font-display text-xl leading-tight font-bold tracking-display text-text-primary"
             >
               Pinned
             </h2>
@@ -189,7 +187,7 @@ export default async function NotesPage({
             <div className="flex items-baseline justify-between gap-4 px-1">
               <h2
                 id={headingId}
-                className="font-serif text-3xl leading-[1.05] font-normal tracking-display text-text-primary"
+                className="font-display text-xl leading-tight font-bold tracking-display text-text-primary"
               >
                 {dayLabel(key, today, yesterday, locale)}
               </h2>
