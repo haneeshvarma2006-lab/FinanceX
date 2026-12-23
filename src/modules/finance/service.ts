@@ -3,14 +3,17 @@ import { conflict, invalid, notFound, ok, type Result } from '@/lib/result';
 import { formatMoney, parseAmount, toDecimalString, type Currency } from '@nestedflow/domain/money';
 import { brand } from '@/lib/brand';
 import { getEnv } from '@/lib/env';
-import { consume } from '@/lib/security/rate-limit';
+import { consume, RULES } from '@/lib/security/rate-limit';
+import { generateSessionToken, hashToken } from '@/lib/security/tokens';
+import { dayIn } from '@/lib/dates';
 import * as email from '@/modules/email/service';
 import * as identityRepo from '@/modules/identity/repository';
 import { notify } from '@/modules/productivity/notifications';
 import { daysUntil, dueLabel, monthStart, nextDue, type Cadence } from './recurring';
 import type { Budget, Category, Subscription, Transaction } from './schema';
 import * as repo from './repository';
-import { merchantKey, samePlace } from './categorize';
+import { readAlert } from './alert';
+import { merchantKey, samePlace, suggestCategory } from './categorize';
 import { detectMonthly, type MonthlyCandidate } from './detect-monthly';
 import { importKeys, type ImportRowStatus } from './statement';
 import type {
@@ -384,6 +387,96 @@ export async function importStatement(
   );
 
   return ok({ inserted, skipped: chosen.length - inserted });
+}
+
+/* ------------------------------------------------- payments from a phone --- */
+
+/**
+ * Turn on an account's private address and return its key, which is shown
+ * once and never again. Asking again replaces it.
+ */
+export async function turnOnCapture(userId: string, accountId: string): Promise<Result<string>> {
+  const account = await repo.findAccount(userId, accountId);
+  if (!account || account.archivedAt) return notFound();
+  // Messages are read for rupee amounts only.
+  if (account.currency !== 'INR') return invalid('accountId', 'This works for rupee accounts');
+  const key = generateSessionToken();
+  await repo.setCaptureKey(userId, account.id, hashToken(key));
+  return ok(key);
+}
+
+/**
+ * A bank message a phone passed on. The payment in it is saved to the key's
+ * account; the message itself is not kept. One that is no payment, or one
+ * already saved, is an ordinary answer, not an error: phones forward both.
+ */
+export async function captureAlert(
+  key: string,
+  message: string,
+  now = new Date(),
+): Promise<Result<'saved' | 'already saved' | 'not a payment'>> {
+  const owner = await repo.touchCaptureKey(hashToken(key), now);
+  if (!owner) return notFound();
+  const { userId } = owner;
+
+  const limit = await consume(`capture:${owner.accountId}`, RULES.capturePerHour, now);
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      error: {
+        kind: 'rate_limited',
+        message: 'Too many messages. Try again later.',
+        retryAfterSeconds: limit.retryAfterSeconds,
+      },
+    };
+  }
+
+  const alert = readAlert(message);
+  if (!alert) return ok('not a payment');
+
+  const [account, user] = await Promise.all([
+    repo.findAccount(userId, owner.accountId),
+    identityRepo.findUserById(userId),
+  ]);
+  if (!account || account.archivedAt || !user) return notFound();
+
+  const magnitude = parseAmount(alert.amount, account.currency as Currency);
+  if (magnitude === 0n) return ok('not a payment');
+
+  let categoryId: string | null = null;
+  if (alert.kind === 'expense' && alert.payee) {
+    const place = merchantKey(alert.payee);
+    const known = Object.entries(await knownCategories(userId)).find(([k]) => samePlace(k, place));
+    const category = known?.[1] ?? suggestCategory(alert.payee, -magnitude);
+    if (category) categoryId = (await ensureExpenseCategory(userId, category)).id;
+  }
+
+  const row = await repo.insertCapturedTransaction(
+    userId,
+    {
+      accountId: account.id,
+      categoryId,
+      // shortcut: the day the message arrived, read the date in it if phones send late.
+      occurredOn: dayIn(now, user.timezone),
+      amountMinor: alert.kind === 'expense' ? -magnitude : magnitude,
+      currency: account.currency,
+      kind: alert.kind,
+      description: alert.payee ?? (alert.kind === 'expense' ? 'Bank payment' : 'Money received'),
+      reference: alert.reference,
+    },
+    now,
+  );
+  if (!row) return ok('already saved');
+
+  await repo.insertRevision({
+    userId,
+    entityType: 'transaction',
+    entityId: row.id,
+    action: 'imported',
+    before: null,
+    after: snapshot(row),
+  });
+  return ok('saved');
 }
 
 /* ------------------------------------------------------------- sorting --- */

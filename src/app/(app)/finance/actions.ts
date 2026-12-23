@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/auth/current-user';
+import { getEnv } from '@/lib/env';
 import { fieldErrorsFrom, toFormState, type FormState } from '@/lib/result';
 
 export type { FormState };
@@ -131,6 +132,28 @@ export async function deleteTransaction(_prev: FormState, formData: FormData): P
   revalidatePath('/finance/transactions');
   revalidatePath('/finance/insights');
   return { message: 'Deleted', tone: 'success' };
+}
+
+/* ------------------------------------------------- payments from a phone --- */
+
+export type CaptureState = { address?: string; error?: string };
+
+export async function turnOnCapture(
+  _prev: CaptureState,
+  formData: FormData,
+): Promise<CaptureState> {
+  const user = await requireUser();
+  const result = await finance.turnOnCapture(user.id, String(formData.get('accountId') ?? ''));
+  if (!result.ok) return { error: result.error.message };
+
+  revalidatePath('/finance/auto');
+  return { address: `${getEnv().APP_URL}/api/capture/${result.value}` };
+}
+
+export async function turnOffCapture(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  await repo.deleteCaptureKey(user.id, String(formData.get('accountId') ?? ''));
+  revalidatePath('/finance/auto');
 }
 
 /* ------------------------------------------------------------- budgets --- */

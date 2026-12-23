@@ -7,6 +7,7 @@ import {
   PieChart,
   Receipt,
   ScanLine,
+  Smartphone,
   Wallet,
 } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
@@ -116,20 +117,22 @@ export default async function FinancePage({
         title="Finance"
         description="Accounts, spending and bills. Never linked to a bank."
         action={
-          <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap sm:items-center">
             {accounts.length > 0 && (
               <Sheet
                 label="Add transaction"
                 description="Money in or out of one of your accounts."
                 defaultOpen={opening === 'transaction'}
-                className="col-span-4 h-12 text-base sm:order-last sm:h-10 sm:px-4.5 sm:text-sm"
+                className="col-span-5 h-12 text-base sm:order-last sm:h-10 sm:px-4.5 sm:text-sm"
               >
                 <AddTransactionForm accounts={accounts} categories={categories} today={today} />
               </Sheet>
             )}
             <Link href="/finance/scan" className={TOOL_LINK}>
               <ScanLine aria-hidden className="size-4 text-text-secondary" />
-              Scan a bill
+              <span>
+                Scan<span className="max-sm:sr-only"> a bill</span>
+              </span>
             </Link>
             <Link href="/finance/import" className={TOOL_LINK}>
               <FileUp aria-hidden className="size-4 text-text-secondary" />
@@ -144,6 +147,12 @@ export default async function FinancePage({
             <Link href="/finance/insights" className={TOOL_LINK}>
               <PieChart aria-hidden className="size-4 text-text-secondary" />
               Insights
+            </Link>
+            <Link href="/finance/auto" className={TOOL_LINK}>
+              <Smartphone aria-hidden className="size-4 text-text-secondary" />
+              <span>
+                Auto<span className="max-sm:sr-only"> tracking</span>
+              </span>
             </Link>
           </div>
         }

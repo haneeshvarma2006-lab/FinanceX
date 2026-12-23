@@ -9,7 +9,7 @@ export default function PrivacyPage() {
       <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-balance text-text-primary sm:text-5xl">
         Privacy notice
       </h1>
-      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-10-18 · Draft</p>
+      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-12-23 · Draft</p>
 
       <p className="mt-2 border-y border-border-subtle py-4 text-sm leading-relaxed">
         <strong>This is a draft, not reviewed by a lawyer.</strong> It accurately describes what the
@@ -56,6 +56,15 @@ export default function PrivacyPage() {
         email provider, no payment provider. Handwritten pages are stored as you drew them and are
         never sent anywhere to be read. Bills you scan are read on your own device. If that changes,
         this notice changes with it and its version is bumped.
+      </p>
+
+      <h2>Automatic tracking</h2>
+      <p>
+        Off unless you turn it on. You choose which bank messages an app on your phone passes to{' '}
+        {brand.name}. We read the amount, the name, the reference number and whether money came in
+        or went out, save those as a payment, and do not keep the message. The phone app that
+        forwards them is made by someone else and has its own privacy terms. Turn it off at any time
+        from Finance → Auto tracking.
       </p>
 
       <h2>Bill photos</h2>

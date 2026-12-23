@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, like, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { containsText, exact, inList, toBigInt } from '@/lib/db/columns';
 import { newId } from '@/lib/db/id';
@@ -6,6 +6,7 @@ import {
   accounts,
   bills,
   budgets,
+  captureKeys,
   categories,
   netWorthSnapshots,
   recordRevisions,
@@ -935,7 +936,7 @@ export async function existingExternalIds(
 }
 
 /**
- * Entries typed by hand on this account between two days, as date and
+ * Entries typed by hand, or caught from a phone, on this account between two days, as date and
  * signed amount — what an imported row is compared with to spot a
  * transaction the user already recorded themselves.
  */
@@ -952,7 +953,7 @@ export async function manualEntriesBetween(
       and(
         eq(transactions.userId, userId),
         eq(transactions.accountId, accountId),
-        isNull(transactions.externalId),
+        or(isNull(transactions.externalId), like(transactions.externalId, 'alert:%')),
         gte(transactions.occurredOn, from),
         lte(transactions.occurredOn, to),
       ),
@@ -1014,6 +1015,89 @@ export async function insertImportedTransactions(
   if (!first) return 0;
   const written = await db.batch([first, ...rest, ...chunks.map(logChunk)]);
   return written.slice(0, chunks.length).flat().length;
+}
+
+/* ------------------------------------------------- payments from a phone --- */
+
+/** Turns an account's address on, or replaces it: the old one stops working. */
+export async function setCaptureKey(
+  userId: string,
+  accountId: string,
+  keyHash: string,
+): Promise<void> {
+  await db
+    .insert(captureKeys)
+    .values({ accountId, userId, keyHash })
+    .onConflictDoUpdate({
+      target: captureKeys.accountId,
+      set: { keyHash, createdAt: new Date(), lastUsedAt: null },
+      setWhere: eq(captureKeys.userId, userId),
+    });
+}
+
+export async function deleteCaptureKey(userId: string, accountId: string): Promise<void> {
+  await db
+    .delete(captureKeys)
+    .where(and(eq(captureKeys.accountId, accountId), eq(captureKeys.userId, userId)));
+}
+
+/** Accounts with an address, and when a phone last used each. */
+export async function listCaptureKeys(userId: string): Promise<Map<string, Date | null>> {
+  const rows = await db
+    .select({ accountId: captureKeys.accountId, lastUsedAt: captureKeys.lastUsedAt })
+    .from(captureKeys)
+    .where(eq(captureKeys.userId, userId));
+  return new Map(rows.map((r) => [r.accountId, r.lastUsedAt]));
+}
+
+/** Whose address this is. The key itself is the credential, so no `userId`. */
+export async function touchCaptureKey(
+  keyHash: string,
+  now: Date,
+): Promise<{ userId: string; accountId: string } | undefined> {
+  const [row] = await db
+    .update(captureKeys)
+    .set({ lastUsedAt: now })
+    .where(eq(captureKeys.keyHash, keyHash))
+    .returning({ userId: captureKeys.userId, accountId: captureKeys.accountId });
+  return row;
+}
+
+/** The bank's SMS and the UPI app's notification arrive minutes apart at most. */
+const SAME_PAYMENT_MS = 5 * 60_000;
+
+/**
+ * Saves a payment a phone reported, unless it is already there: the same bank
+ * reference, or the same amount moments ago with a reference missing on
+ * either side. One statement, because both messages can arrive at once.
+ * shortcut: two equal payments within five minutes count as one when a message
+ * has no reference, match on the payee too if that hides real payments.
+ */
+export async function insertCapturedTransaction(
+  userId: string,
+  input: Omit<NewTransaction, 'externalId'> & { reference: string | null },
+  now: Date,
+): Promise<Transaction | undefined> {
+  const id = newId();
+  const externalId = input.reference ? `alert:${input.reference}` : `alert:-${id}`;
+  const twin = input.reference ? 'alert:-%' : 'alert:%';
+  const at = now.getTime();
+  const [row] = await db
+    .insert(transactions)
+    .select(
+      sql`select ${id}, ${userId}, ${input.accountId}, ${input.categoryId}, ${input.occurredOn},
+          ${exact(input.amountMinor)}, ${input.currency}, ${input.kind}, ${input.description},
+          null, null, null, ${externalId}, ${at}, ${at}
+        where not exists (
+          select 1 from transactions twin
+          where twin.user_id = ${userId} and twin.account_id = ${input.accountId}
+            and twin.amount_minor = ${exact(input.amountMinor)}
+            and twin.external_id like ${twin} and twin.created_at > ${at - SAME_PAYMENT_MS}
+        )`,
+    )
+    .onConflictDoNothing()
+    .returning();
+  return row;
 }
 
 /* ---------------------------------------------------------------- bills --- */

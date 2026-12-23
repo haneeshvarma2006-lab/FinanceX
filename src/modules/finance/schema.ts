@@ -287,6 +287,31 @@ export const bills = sqliteTable(
 
 export type Bill = typeof bills.$inferSelect;
 
+/**
+ * A private address a phone sends its bank messages to, one per account. It
+ * can add payments to that account and do nothing else. Only the hash is
+ * kept, as for sessions.
+ */
+export const captureKeys = sqliteTable(
+  'capture_keys',
+  {
+    accountId: text({ length: 36 })
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    userId: text({ length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    keyHash: text({ length: 64 }).notNull(),
+    createdAt: timestamp().notNull().defaultNow(),
+    /** The last message to arrive, read or not: proof the phone is connected. */
+    lastUsedAt: timestamp(),
+  },
+  (t) => [
+    uniqueIndex('capture_keys_hash_key').on(t.keyHash),
+    index('capture_keys_user_id_idx').on(t.userId),
+  ],
+);
+
 export const accountsRelations = relations(accounts, ({ many }) => ({
   transactions: many(transactions),
 }));
