@@ -4,9 +4,9 @@ import { cn } from '@/lib/cn';
 
 /** The bar and the phone menu link to the same three sections. */
 export const SECTIONS = [
-  { href: '#features', label: 'Product' },
-  { href: '#connected', label: 'How it connects' },
-  { href: '#analytics', label: 'Analytics' },
+  { href: '/#features', label: 'Product' },
+  { href: '/#connected', label: 'How it connects' },
+  { href: '/#analytics', label: 'Analytics' },
 ] as const;
 
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
