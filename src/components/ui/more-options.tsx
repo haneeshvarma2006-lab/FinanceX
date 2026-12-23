@@ -15,7 +15,7 @@ export function MoreOptions({ children }: { children: React.ReactNode }) {
     <details className="group">
       <summary
         className={cn(
-          'inline-flex cursor-pointer list-none items-center gap-1',
+          'inline-flex max-sm:min-h-10 cursor-pointer list-none items-center gap-1',
           'rounded-[var(--radius-control)] py-1 pr-2 pl-1.5',
           'text-xs text-text-secondary select-none',
           'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { isoDay, openTaskOptions, resetRateLimits } from './fixtures';
+import { dayIn, shortDay } from '../../src/lib/dates';
 
 /**
  * Acceptance tests for the productivity modules, driven through the real UI
@@ -101,7 +102,9 @@ test('a repeating task schedules exactly one successor on completion', async ({ 
    */
   await expect(page.getByText('1 task')).toBeVisible();
   await expect(page.getByText('Daily review')).toHaveCount(1);
-  await expect(page.getByText(`for ${isoDay(1)}`)).toBeVisible();
+  // The list says "for 24 Dec", counted from today in the account's own zone.
+  const today = dayIn(new Date(), 'Asia/Kolkata');
+  await expect(page.getByText(`for ${shortDay(isoDay(1), today)}`)).toBeVisible();
   await expect(page.getByText('repeats')).toBeVisible();
 
   // And the completed one is in the done list, so nothing was lost.
@@ -157,7 +160,7 @@ test('tracks a goal to completion with exact progress', async ({ page }) => {
    */
   await expect(page.getByText('0 in progress')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Completed' })).toBeVisible();
-  await expect(page.getByText(/achieved 2026-/)).toBeVisible();
+  await expect(page.getByText('Achieved today')).toBeVisible();
 });
 
 test('a money goal keeps exact precision', async ({ page }) => {

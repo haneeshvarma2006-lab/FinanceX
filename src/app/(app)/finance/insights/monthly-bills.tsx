@@ -34,11 +34,11 @@ export function MonthlyBills({ items }: { items: MonthlyView[] }) {
   return (
     <>
       {items.length === 0 && (
-        <p className="border-t border-border-subtle/70 px-5 py-4 text-sm text-text-secondary sm:px-6">
+        <p className="border-t border-border-subtle px-5 py-4 text-sm text-text-secondary">
           Everything that repeats monthly is tracked as a bill.
         </p>
       )}
-      <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70 empty:hidden">
+      <ul className="divide-y divide-border-subtle border-t border-border-subtle empty:hidden">
         {items.map((item) => (
           <MonthlyRow key={item.key} item={item} onDone={setToast} />
         ))}
@@ -56,11 +56,12 @@ function MonthlyRow({ item, onDone }: { item: MonthlyView; onDone: (message: str
   }, {});
 
   return (
-    <li className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40 sm:gap-4 sm:px-6">
+    <li className="flex items-center gap-3 px-5 py-3.5">
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-text-primary">{item.name}</p>
         <p className="numeric text-xs text-text-muted">
-          {item.amount} · paid {item.count} months · {item.next}
+          {item.amount} · paid {item.count} months
+          <span className="block">{item.next}</span>
         </p>
         {state.tone === 'error' && state.message && (
           <p role="alert" className="mt-1 text-xs text-negative">
@@ -72,7 +73,6 @@ function MonthlyRow({ item, onDone }: { item: MonthlyView; onDone: (message: str
         <input type="hidden" name="key" value={item.key} />
         <Button
           type="submit"
-          size="sm"
           variant="secondary"
           loading={pending}
           aria-label={`Track ${item.name} as a monthly bill`}

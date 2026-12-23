@@ -1,157 +1,103 @@
-import { cn } from '@/lib/cn';
-import { AreaChart, Meter, Sparkline, TradeBars } from './charts';
-import {
-  EXAMPLE_NOTE,
-  monthlySavings,
-  netWorthSeries,
-  netWorthStats,
-  tradeResults,
-  tradeStats,
-} from './data';
-import { Counter, Surface } from './motion';
+import type { ReactNode } from 'react';
+import { ListChecks, ShieldCheck, Wallet } from 'lucide-react';
+import { losingStreak, tasksWeek, week } from './data';
 import { Container, SectionHeader } from './primitives';
+import { Panel, Rows, Rupees, Screen } from './screen';
 
-const MONTHS = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
-const TASK_COMPLETION = 87;
-
-function Stat({
-  label,
-  children,
-  visual,
-  className,
-}: {
-  label: string;
-  children: React.ReactNode;
-  visual: React.ReactNode;
-  className?: string;
-}) {
+/**
+ * The weekly review: the one screen where tasks, money and trading are added
+ * up together. The wording is what the review itself writes for a week like
+ * this one (src/modules/review/analysis.ts).
+ */
+function Figure({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={cn('flex flex-col gap-3 px-6 py-5', className)}>
-      <p className="text-xs text-brand-ink-muted">{label}</p>
-      <div className="flex items-baseline text-4xl leading-none text-brand-ink">{children}</div>
-      {visual}
-    </div>
+    <li className="flex items-baseline justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
+      <span className="text-text-muted">{label}</span>
+      <span className="numeric text-base font-semibold text-text-primary">{children}</span>
+    </li>
   );
 }
 
 export function Analytics() {
-  const latestSavings = monthlySavings[monthlySavings.length - 1]!;
+  const { money, trading } = week;
 
   return (
-    <section id="analytics" className="scroll-mt-14 py-20 sm:py-28">
-      <Container className="flex flex-col gap-12 sm:gap-16">
+    <section id="analytics" className="scroll-mt-14 py-16 sm:py-24">
+      <Container className="flex flex-col gap-10 sm:gap-12">
         <SectionHeader
           title="See the whole picture."
-          body="Net worth, savings, follow-through and trading results, measured side by side from your own records."
+          body="Every week, your tasks, money and trading are added up on one page, and the costliest pattern in your own records is named at the top."
         />
 
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <Surface className="h-full">
-              <div className="flex h-full flex-col gap-8 p-6 sm:p-8">
-                <div className="flex flex-wrap items-end justify-between gap-4">
-                  <div>
-                    <p className="text-xs text-brand-ink-muted">Net worth growth · 12 months</p>
-                    <p className="mt-3 text-5xl leading-none text-brand-ink sm:text-6xl">
-                      <Counter
-                        value={netWorthStats.yearGrowthPct}
-                        format="signedPercent"
-                        className="font-display font-bold tracking-display"
-                      />
-                    </p>
-                  </div>
-                  <p className="text-right text-xs text-brand-ink-muted">
-                    Now{' '}
-                    <Counter
-                      value={netWorthStats.current}
-                      format="inr"
-                      className="font-semibold text-brand-ink"
-                    />
-                  </p>
-                </div>
-                <div className="mt-auto">
-                  <AreaChart
-                    values={netWorthSeries}
-                    tone="finance"
-                    height={200}
-                    className="h-48 sm:h-56"
-                    label={`Net worth over twelve months, up ${netWorthStats.yearGrowthPct.toFixed(1)} percent`}
-                  />
-                  <div
-                    aria-hidden
-                    className="mt-3 flex justify-between text-3xs text-brand-ink-subtle"
-                  >
-                    {MONTHS.map((m) => (
-                      <span key={m}>{m}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </Surface>
-          </div>
+        <Screen label="The weekly review, shown with example data" className="md:grid-cols-3">
+          <Panel
+            title="The one thing to fix"
+            aside="Trading"
+            className="border-warning/50 lg:p-6 md:col-span-2"
+          >
+            <p className="mt-2 font-display text-3xl leading-[1.1] font-bold tracking-display text-pretty text-text-primary sm:text-4xl">
+              {losingStreak.length} losing trades in a row on Tuesday
+            </p>
+            <p className="max-w-prose text-sm text-pretty text-text-secondary">
+              Losses that follow losses are usually taken at full size. Cutting size after the
+              second loss caps the damage of a bad day.
+            </p>
+            <p className="mt-auto flex items-start gap-2 pt-3 text-sm text-text-secondary">
+              <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-positive" />
+              Covered: “Reduce risk after 2 losses in a row” (or a stricter rule) is on.
+            </p>
+          </Panel>
 
-          <div className="lg:col-span-4">
-            <Surface className="h-full">
-              <div className="flex h-full flex-col divide-y divide-brand-line/70">
-                <Stat
-                  label="Saved this month"
-                  visual={
-                    <Sparkline
-                      values={monthlySavings}
-                      tone="finance"
-                      label="Monthly savings over seven months, trending up"
-                    />
-                  }
-                >
-                  <Counter
-                    value={latestSavings}
-                    format="inr"
-                    className="font-display font-bold tracking-display"
-                  />
-                </Stat>
-                <Stat
-                  label="Tasks completed on time"
-                  visual={
-                    <Meter
-                      value={TASK_COMPLETION}
-                      tone="tasks"
-                      label={`${TASK_COMPLETION} percent of tasks completed on time`}
-                    />
-                  }
-                >
-                  <Counter
-                    value={TASK_COMPLETION}
-                    format="percent"
-                    className="font-display font-bold tracking-display"
-                  />
-                </Stat>
-                <Stat
-                  label="Trading win rate"
-                  visual={
-                    <TradeBars
-                      results={tradeResults}
-                      label={`Win rate ${tradeStats.winRate} percent across ${tradeStats.trades} trades`}
-                    />
-                  }
-                >
-                  <Counter
-                    value={tradeStats.winRate}
-                    format="percent"
-                    className="font-display font-bold tracking-display"
-                  />
-                  <span className="ml-2 text-xs text-brand-ink-subtle">
-                    PF{' '}
-                    <span className="font-figures tabular-nums">
-                      {tradeStats.profitFactor.toFixed(2)}
-                    </span>
-                  </span>
-                </Stat>
-              </div>
-            </Surface>
-          </div>
-        </div>
+          <Panel title="What went well" className="lg:p-6">
+            <Rows className="text-sm text-text-primary">
+              <li className="flex items-start gap-3 py-3 first:pt-0">
+                <Wallet aria-hidden className="mt-0.5 size-4 shrink-0 text-positive" />
+                You kept {money.kept}% of what you earned
+              </li>
+              <li className="flex items-start gap-3 py-3">
+                <ListChecks aria-hidden className="mt-0.5 size-4 shrink-0 text-positive" />
+                {tasksWeek.completed} tasks done
+              </li>
+            </Rows>
+          </Panel>
 
-        <p className="text-xs text-brand-ink-subtle">{EXAMPLE_NOTE}</p>
+          {/* The phone picture stops at the finding, like the one in the hero. */}
+          <Panel title="Tasks" className="hidden md:flex lg:p-6">
+            <Rows>
+              <Figure label="Done">{tasksWeek.completed}</Figure>
+              <Figure label="Planned, done">
+                {tasksWeek.plannedDone}/{tasksWeek.planned}
+              </Figure>
+              <Figure label="Overdue now">
+                <span className="text-negative">{tasksWeek.overdue}</span>
+              </Figure>
+            </Rows>
+          </Panel>
+
+          <Panel title="Money" className="hidden md:flex lg:p-6">
+            <Rows>
+              <Figure label="In">
+                <Rupees amount={money.income} className="text-positive" />
+              </Figure>
+              <Figure label="Out">
+                <Rupees amount={money.spent} className="text-negative" />
+              </Figure>
+              <Figure label={`Biggest spend: ${money.topCategory.name}`}>
+                <Rupees amount={money.topCategory.spent} />
+              </Figure>
+            </Rows>
+          </Panel>
+
+          <Panel title="Trading" className="hidden md:flex lg:p-6">
+            <Rows>
+              <Figure label="Closed">{trading.closed}</Figure>
+              <Figure label="Win rate">{trading.winRate}%</Figure>
+              <Figure label="Net">
+                <Rupees amount={trading.net} signed />
+              </Figure>
+            </Rows>
+          </Panel>
+        </Screen>
       </Container>
     </section>
   );

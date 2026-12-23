@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { brand } from '@/lib/brand';
 import { canDeliverToUsers } from '@/modules/email/service';
 import * as repo from '@/modules/productivity/repository';
 import { NOTIFICATION_KINDS, NOTIFICATION_KIND_KEYS } from '@/modules/productivity/notifications';
@@ -22,6 +23,7 @@ export default async function NotificationSettingsPage() {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: user.timezone,
   });
 
   return (
@@ -29,12 +31,12 @@ export default async function NotificationSettingsPage() {
       <Card labelledBy="device-card">
         <CardHeader
           id="device-card"
-          title="NestedFlow on this phone"
+          title={`${brand.name} on this device`}
           description="Install the app, and get reminders on your lock screen even when it is closed."
         />
         <DevicePush publicKey={push.publicKey()} knownEndpoints={devices.map((d) => d.endpoint)} />
         {devices.length > 0 && (
-          <div className="border-t border-border-subtle/70 px-5 py-4 sm:px-6">
+          <div className="border-t border-border-subtle/70 px-5 pt-4 pb-1">
             <h3 className="text-xs font-medium text-text-muted">Devices with notifications on</h3>
             <ul className="mt-2 divide-y divide-border-subtle/70">
               {devices.map((d) => (
@@ -59,12 +61,12 @@ export default async function NotificationSettingsPage() {
       <Card>
         <CardHeader
           title="What you are notified about"
-          description="Raised from your own records, in the app and on your devices. Turning one off stops it being created at all, not just hidden."
+          description="Raised from your own records, in the app and on your devices. Turn one off and it is not created at all."
         />
-        <CardBody className="p-0 sm:px-0">
+        <CardBody className="p-0">
           <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
             {NOTIFICATION_KIND_KEYS.map((kind) => (
-              <li key={kind} className="px-5 py-4 sm:px-6">
+              <li key={kind}>
                 <NotificationToggle
                   kind={kind}
                   label={NOTIFICATION_KINDS[kind].label}
@@ -78,16 +80,11 @@ export default async function NotificationSettingsPage() {
         </CardBody>
       </Card>
 
-      <Card>
-        <CardHeader title="Email" />
-        <CardBody>
-          <p className="text-sm text-pretty text-text-secondary">
-            {canDeliverToUsers()
-              ? 'Email has its own settings, under Settings → Email: bill reminders and account emails are chosen there.'
-              : 'Email is not set up on this deployment yet, so nothing is being sent by email. These settings cover the app and your devices.'}
-          </p>
-        </CardBody>
-      </Card>
+      <p className="max-w-prose text-sm text-pretty text-text-secondary">
+        {canDeliverToUsers()
+          ? 'Email is chosen separately, under Email in these settings.'
+          : 'These settings cover the app and your devices. Email is not set up here yet, so nothing is being sent by email.'}
+      </p>
     </div>
   );
 }

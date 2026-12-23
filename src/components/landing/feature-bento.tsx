@@ -1,19 +1,17 @@
 import type { ReactNode } from 'react';
-import { cn } from '@/lib/cn';
-import { AreaChart, Meter } from './charts';
-import { tradeResults, tradeStats } from './data';
-import { InView } from './motion';
-import { Container, TONE_DOT } from './primitives';
+import { Badge } from '@/components/ui/money';
+import { accounts, budgets, goals, recentTrades, tradeStats } from './data';
+import { Container } from './primitives';
+import { BudgetRow, GoalRow, Panel, Rows, Rupees, Screen, TaskRow } from './screen';
 
 /**
- * The three tools, one ruled row each: what it does on the left, the thing
+ * The three tools, one ruled band each: what it does on the left, the screen
  * itself on the right.
  *
  * Every line is something the product does today, checked against the code
- * rather than written as aspiration: P&L is derived from fills, money is
- * stored in integer minor units, recurring tasks schedule their successor,
- * budgets and losing streaks fire rules, accounts are tagged live, paper or
- * backtest.
+ * rather than written as aspiration: P&L is derived from fills, recurring
+ * tasks schedule their successor, budgets and losing streaks fire rules,
+ * drawdown is shown per account, accounts are live, paper or backtest.
  */
 function Feature({
   title,
@@ -25,161 +23,154 @@ function Feature({
   children: ReactNode;
 }) {
   return (
-    <div className="border-t border-brand-line py-12 sm:py-16">
-      <InView className="grid gap-8 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <h2 className="font-display text-4xl leading-none font-bold tracking-display sm:text-5xl">
-            {title}
-          </h2>
-          <ul className="mt-6 flex max-w-md flex-col gap-3 text-base text-pretty text-brand-ink-muted">
-            {benefits.map((benefit) => (
-              <li key={benefit}>{benefit}</li>
-            ))}
-          </ul>
-        </div>
-        {children}
-      </InView>
-    </div>
-  );
-}
-
-/** Cumulative P&L from the example trades: the equity curve a journal draws. */
-const equityCurve = tradeResults.reduce<number[]>(
-  (curve, r) => [...curve, (curve[curve.length - 1] ?? 0) + r],
-  [0],
-);
-
-const JOURNAL_ROWS = [
-  { symbol: 'NIFTY 24500 CE', side: 'Long', r: '+1.8R', pnl: '+₹3,600', win: true },
-  { symbol: 'RELIANCE', side: 'Short', r: '−1.0R', pnl: '−₹2,200', win: false },
-  { symbol: 'BANKNIFTY FUT', side: 'Long', r: '+1.3R', pnl: '+₹2,640', win: true },
-] as const;
-
-function JournalVisual() {
-  return (
-    <div className="flex flex-col rounded-[var(--radius-card)] border border-brand-line/70 bg-brand-card p-4 sm:p-5">
-      <div className="mb-3 flex items-center justify-between text-2xs text-brand-ink-subtle">
-        <span>Equity curve · last 12 trades</span>
-        <span className="font-figures tabular-nums">Example</span>
-      </div>
-      <div className="min-h-40 flex-1">
-        <AreaChart
-          values={equityCurve}
-          tone="trading"
-          height={160}
-          className="h-full min-h-40"
-          label="Cumulative profit and loss over the last twelve example trades, ending higher despite a losing streak"
-        />
-      </div>
-      <dl className="mt-4 grid grid-cols-3 gap-3 border-y border-brand-line/60 py-3">
-        {[
-          ['Win rate', `${tradeStats.winRate}%`],
-          ['Profit factor', tradeStats.profitFactor.toFixed(2)],
-          ['Net P&L', `+₹${tradeStats.net.toLocaleString('en-IN')}`],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-3xs text-brand-ink-subtle">{label}</dt>
-            <dd className="font-figures text-sm text-brand-ink tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <table className="mt-3 w-full text-left text-xs">
-        <caption className="sr-only">Recent example trades</caption>
-        <thead>
-          <tr className="text-3xs text-brand-ink-subtle">
-            <th className="pb-2 font-medium">Instrument</th>
-            <th className="pb-2 font-medium">Side</th>
-            <th className="pb-2 text-right font-medium">R</th>
-            <th className="pb-2 text-right font-medium">P&amp;L</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-brand-line/60">
-          {JOURNAL_ROWS.map((row) => (
-            <tr key={row.symbol}>
-              <td className="py-2 text-brand-ink">{row.symbol}</td>
-              <td className="py-2 text-brand-ink-muted">{row.side}</td>
-              <td className="py-2 text-right font-figures text-brand-ink-muted tabular-nums">
-                {row.r}
-              </td>
-              <td
-                className={cn(
-                  'py-2 text-right font-figures tabular-nums',
-                  row.win ? 'text-positive' : 'text-negative',
-                )}
-              >
-                {row.pnl}
-              </td>
-            </tr>
+    <div className="grid gap-8 border-t border-brand-line py-12 first:border-t-0 first:pt-0 sm:py-16 lg:grid-cols-12 lg:gap-12">
+      <div className="lg:col-span-5">
+        <h2 className="font-display text-5xl leading-none font-bold tracking-display sm:text-6xl">
+          {title}
+        </h2>
+        <ul className="mt-6 flex flex-col divide-y divide-brand-line text-base text-pretty text-brand-ink-muted sm:mt-8 sm:text-lg">
+          {benefits.map((benefit) => (
+            <li key={benefit} className="py-4 first:pt-0 last:pb-0">
+              {benefit}
+            </li>
           ))}
-        </tbody>
-      </table>
+        </ul>
+      </div>
+      <div className="grid min-w-0 lg:col-span-7">{children}</div>
     </div>
   );
 }
 
-const BUDGETS = [
-  { label: 'Rent', used: 100, note: '₹28,000 of ₹28,000' },
-  { label: 'Groceries', used: 72, note: '₹7,200 of ₹10,000' },
-  { label: 'Dining', used: 118, note: '₹14,160 of ₹12,000' },
-] as const;
-
-function BudgetVisual() {
+function MoneyScreen() {
   return (
-    <ul className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-brand-line/70 bg-brand-card p-5 sm:p-6">
-      {BUDGETS.map((b) => (
-        <li key={b.label} className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-brand-ink">{b.label}</span>
-            <span
-              className={cn(
-                'font-figures text-xs tabular-nums',
-                b.used > 100 ? 'text-warning' : 'text-brand-ink-subtle',
-              )}
+    <Screen label="Accounts and budgets, shown with example data" className="sm:grid-cols-2">
+      <Panel title="Accounts">
+        <Rows>
+          {accounts.map((account) => (
+            <li
+              key={account.name}
+              className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
             >
-              {b.used > 100 ? `Over · ${b.note}` : b.note}
-            </span>
-          </div>
-          <Meter
-            value={b.used}
-            tone="finance"
-            over={b.used > 100}
-            label={`${b.label} budget ${b.used}% used`}
-          />
-        </li>
-      ))}
-    </ul>
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-text-primary">{account.name}</p>
+                <p className="mt-0.5 text-xs text-text-muted">{account.kind}</p>
+              </div>
+              <Rupees
+                amount={account.balance}
+                className="text-sm font-semibold text-text-primary"
+              />
+            </li>
+          ))}
+        </Rows>
+      </Panel>
+      <Panel title="Budgets" aside="This month · 1 over">
+        <Rows>
+          {Object.values(budgets).map((budget) => (
+            <BudgetRow key={budget.name} budget={budget} />
+          ))}
+        </Rows>
+      </Panel>
+    </Screen>
   );
 }
 
-const TASKS = [
-  { title: 'Review losing breakouts', tone: 'trading', tag: 'From a rule' },
-  { title: 'Pay credit card', tone: 'finance', tag: 'Repeats monthly' },
-  { title: 'Draft investor update', tone: 'tasks', tag: 'Urgent' },
-] as const;
+const FIGURE = 'numeric text-base font-semibold text-text-primary sm:text-lg';
 
-function TaskVisual() {
+function TradingScreen() {
   return (
-    <ul className="flex flex-col divide-y divide-brand-line/60 rounded-[var(--radius-card)] border border-brand-line/70 bg-brand-card px-4">
-      {TASKS.map((t) => (
-        <li key={t.title} className="flex items-center gap-3 py-4">
-          <span
-            aria-hidden
-            className="size-3.5 shrink-0 rounded-full border border-brand-ink-subtle"
+    <Screen label="The trading journal, shown with example data">
+      <Panel>
+        <div className="flex items-center gap-2">
+          <p className="text-base font-semibold tracking-tight text-text-primary">
+            Futures account
+          </p>
+          <Badge tone="accent">Live</Badge>
+        </div>
+        <dl className="grid grid-cols-[auto_auto_auto] gap-4">
+          <div className="col-span-3">
+            <dt className="text-xs text-text-muted">Realised P&amp;L</dt>
+            <dd className="mt-1">
+              <Rupees
+                amount={tradeStats.net}
+                signed
+                className="font-display text-3xl leading-none font-bold tracking-display sm:text-4xl"
+              />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-text-muted">Win rate</dt>
+            <dd className={FIGURE}>{tradeStats.winRate}%</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-text-muted">Closed trades</dt>
+            <dd className={FIGURE}>{tradeStats.closed}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-text-muted">Max drawdown</dt>
+            <dd>
+              <Rupees
+                amount={tradeStats.maxDrawdown}
+                className="text-base font-semibold text-negative sm:text-lg"
+              />
+            </dd>
+          </div>
+        </dl>
+      </Panel>
+      <Panel title="Trades">
+        <Rows>
+          {recentTrades.map((trade) => (
+            <li
+              key={trade.symbol}
+              className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+            >
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-text-primary">
+                  {trade.symbol}
+                  <Badge tone={trade.side === 'Long' ? 'positive' : 'negative'}>{trade.side}</Badge>
+                </p>
+                <p className="numeric mt-0.5 text-xs text-text-muted">{trade.r}</p>
+              </div>
+              <Rupees amount={trade.pnl} signed className="text-sm font-semibold" />
+            </li>
+          ))}
+        </Rows>
+      </Panel>
+    </Screen>
+  );
+}
+
+function TasksScreen() {
+  return (
+    <Screen label="Tasks and goals, shown with example data">
+      <Panel title="Open tasks" aside="3 tasks">
+        <Rows>
+          <TaskRow title="Review the last three losing trades" when="Today" />
+          <TaskRow
+            title="Pay the credit card bill"
+            when="Tomorrow"
+            badge={<Badge>repeats</Badge>}
           />
-          <span className="min-w-0 flex-1 truncate text-sm text-brand-ink">{t.title}</span>
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-brand-ink-subtle">
-            <span aria-hidden className={cn('size-1.5 rounded-full', TONE_DOT[t.tone])} />
-            {t.tag}
-          </span>
-        </li>
-      ))}
-    </ul>
+          <TaskRow
+            title="Send the project proposal"
+            when="Friday"
+            badge={<Badge tone="negative">Urgent</Badge>}
+          />
+        </Rows>
+      </Panel>
+      <Panel title="Your goals" aside={`${Object.keys(goals).length} active`}>
+        <ul className="grid gap-5 sm:grid-cols-2 sm:gap-8">
+          {Object.values(goals).map((goal) => (
+            <GoalRow key={goal.name} goal={goal} />
+          ))}
+        </ul>
+      </Panel>
+    </Screen>
   );
 }
 
 export function FeatureBento() {
   return (
-    <section id="features" className="scroll-mt-14 pt-20 sm:pt-28">
+    <section id="features" className="scroll-mt-14 pt-16 pb-4 sm:pt-24 sm:pb-8">
       <Container>
         <Feature
           title="Money"
@@ -189,17 +180,17 @@ export function FeatureBento() {
             'Import a bank statement or photograph a bill. No bank login, ever.',
           ]}
         >
-          <BudgetVisual />
+          <MoneyScreen />
         </Feature>
         <Feature
           title="Trading"
           benefits={[
             'Profit and loss worked out from your fills, fees included.',
-            'Win rate, profit factor and drawdown, by strategy.',
+            'Win rate and worst drawdown for each account, and a setup on every trade.',
             'Live, paper and backtest accounts kept strictly apart.',
           ]}
         >
-          <JournalVisual />
+          <TradingScreen />
         </Feature>
         <Feature
           title="Tasks"
@@ -209,7 +200,7 @@ export function FeatureBento() {
             'Tasks raised by your money and your trades.',
           ]}
         >
-          <TaskVisual />
+          <TasksScreen />
         </Feature>
       </Container>
     </section>

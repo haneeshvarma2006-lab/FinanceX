@@ -7,7 +7,6 @@ import { cn } from '@/lib/cn';
 import { SUPPORTED_CURRENCIES } from '@nestedflow/domain/money';
 import {
   ASSET_CLASSES,
-  COSTLY_EMOTIONS,
   EMOTION_LABELS,
   EMOTIONS,
   TRADE_ENVIRONMENTS,
@@ -31,7 +30,9 @@ function Status({ state }: { state: FormState }) {
   );
 }
 
-const nowLocal = () => new Date().toISOString().slice(0, 16);
+/** Now as a datetime-local value in the user's zone, which is how the action reads it back. */
+const nowLocal = (timeZone: string) =>
+  new Date().toLocaleString('sv-SE', { timeZone }).slice(0, 16).replace(' ', 'T');
 
 export function AddTradingAccountForm({ defaultCurrency }: { defaultCurrency: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTradingAccount, {});
@@ -48,7 +49,7 @@ export function AddTradingAccountForm({ defaultCurrency }: { defaultCurrency: st
         hint="Optional — for your reference only."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <SelectField
           label="Environment"
           name="environment"
@@ -72,7 +73,7 @@ export function AddTradingAccountForm({ defaultCurrency }: { defaultCurrency: st
         </SelectField>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <Field
           label="Starting balance"
           name="startingBalance"
@@ -112,7 +113,7 @@ export function AddTradeForm({
     <form action={action} className="flex flex-col gap-4" noValidate>
       <Status state={state} />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <Field
           label="Symbol"
           name="symbol"
@@ -148,7 +149,9 @@ export function AddTradeForm({
       <SelectField
         label="Setup"
         name="strategyId"
-        hint={strategies.length === 0 ? 'Add your setups below to compare them.' : undefined}
+        hint={
+          strategies.length === 0 ? 'Add setups from the journal page to compare them.' : undefined
+        }
       >
         <option value="">No setup</option>
         {strategies.map((s) => (
@@ -158,7 +161,7 @@ export function AddTradeForm({
         ))}
       </SelectField>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
         <Field
           label="Stop"
           name="stopPrice"
@@ -197,7 +200,7 @@ export function AddTradeForm({
   );
 }
 
-export function AddExecutionForm({ tradeId }: { tradeId: string }) {
+export function AddExecutionForm({ tradeId, timeZone }: { tradeId: string; timeZone: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addExecution, {});
 
   return (
@@ -237,7 +240,7 @@ export function AddExecutionForm({ tradeId }: { tradeId: string }) {
             label="Executed at"
             name="executedAt"
             type="datetime-local"
-            defaultValue={nowLocal()}
+            defaultValue={nowLocal(timeZone)}
             required
             error={state.fieldErrors?.executedAt}
           />
@@ -245,7 +248,7 @@ export function AddExecutionForm({ tradeId }: { tradeId: string }) {
       </div>
 
       <div>
-        <Button type="submit" size="sm" variant="secondary" loading={pending}>
+        <Button type="submit" variant="secondary" loading={pending}>
           Add execution
         </Button>
       </div>
@@ -303,7 +306,6 @@ export function AddNoteForm({ tradeId }: { tradeId: string }) {
         <div className="flex flex-wrap gap-1.5">
           {EMOTIONS.map((e) => {
             const selected = emotion === e;
-            const costly = COSTLY_EMOTIONS.includes(e);
             return (
               <button
                 key={e}
@@ -311,13 +313,11 @@ export function AddNoteForm({ tradeId }: { tradeId: string }) {
                 aria-pressed={selected}
                 onClick={() => setEmotion(selected ? '' : e)}
                 className={cn(
-                  'inline-flex h-8 items-center rounded-[var(--radius-control)] border px-3 text-xs font-medium',
+                  'inline-flex h-10 items-center rounded-[var(--radius-control)] border px-3 text-xs font-medium',
                   'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   selected
-                    ? costly
-                      ? 'border-negative/50 bg-negative-soft text-negative'
-                      : 'border-positive/50 bg-positive-soft text-positive'
-                    : 'border-border-subtle bg-surface-inset/60 text-text-secondary hover:border-border-strong hover:text-text-primary',
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-border-subtle bg-surface-raised text-text-secondary hover:border-border-strong hover:text-text-primary',
                 )}
               >
                 {EMOTION_LABELS[e]}
@@ -354,7 +354,7 @@ export function AddNoteForm({ tradeId }: { tradeId: string }) {
       />
 
       <div>
-        <Button type="submit" size="sm" variant="secondary" loading={pending}>
+        <Button type="submit" variant="secondary" loading={pending}>
           Add to journal
         </Button>
       </div>

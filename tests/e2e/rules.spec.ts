@@ -40,7 +40,8 @@ test('starter rules are visible and editable, not hidden logic', async ({ page }
     'Budget exceeded',
     'Review after losing trades',
   ]) {
-    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    // First: the list. The same name is in the activity below once it has run.
+    await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
   }
 
   await page.getByText('How rules work').click();

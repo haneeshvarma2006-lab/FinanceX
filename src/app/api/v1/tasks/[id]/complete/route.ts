@@ -10,5 +10,5 @@ export const POST = authenticated(async ({ user, params }) => {
   const id = params.id;
   if (!id) return notFound();
 
-  return productivity.completeTask(user.id, id);
+  return productivity.completeTask(user.id, id, new Date(), user.timezone);
 });

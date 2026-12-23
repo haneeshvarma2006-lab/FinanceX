@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { ScanLine } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardBody } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/money';
 import { EmptyState } from '@/components/ui/states';
 import type { Currency } from '@nestedflow/domain/money';
@@ -25,7 +25,7 @@ export default async function ScanBillPage() {
     <div className="flex flex-col gap-8">
       <PageHeader
         title="Scan a bill"
-        description="Snap a bill. The total, date and shop are read on your phone; you check them and it's added."
+        description="Photograph a bill and its total, date and shop are filled in for you to check."
       />
       {accounts.length === 0 ? (
         // A bill becomes an expense from one of your accounts, so the first
@@ -44,12 +44,7 @@ export default async function ScanBillPage() {
         </Card>
       ) : (
         <Card className="w-full max-w-4xl">
-          <CardHeader
-            title="Bill"
-            icon={<ScanLine className="size-4" />}
-            description="Printed bills read best: flat, well lit, the whole bill in frame."
-          />
-          <CardBody className="pt-3 pb-6">
+          <CardBody className="py-5 sm:p-7">
             <BillScanner
               accounts={accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))}
               categories={categories

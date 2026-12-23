@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import Form from 'next/form';
 import Link from 'next/link';
-import { NotebookPen, PenLine, Pin, Search } from 'lucide-react';
+import { NotebookPen, Search } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/form';
 import { PageHeader } from '@/components/ui/money';
@@ -28,15 +28,21 @@ function dayKey(date: Date, timeZone: string): string {
  * it stops being this one. All in the user's own timezone, which is the day
  * they lived, not the server's.
  */
-function dayLabel(key: string, today: string, yesterday: string, locale: string): string {
+function dayLabel(
+  key: string,
+  today: string,
+  yesterday: string,
+  locale: string,
+  short = false,
+): string {
   if (key === today) return 'Today';
   if (key === yesterday) return 'Yesterday';
   // Noon UTC keeps the calendar date stable whatever the formatter's zone.
   const date = new Date(`${key}T12:00:00Z`);
   return new Intl.DateTimeFormat(locale, {
-    weekday: 'long',
+    weekday: short ? undefined : 'long',
     day: 'numeric',
-    month: 'long',
+    month: short ? 'short' : 'long',
     year: key.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
     timeZone: 'UTC',
   }).format(date);
@@ -65,12 +71,6 @@ export default async function NotesPage({
     minute: '2-digit',
     timeZone: user.timezone,
   });
-  const shortDate = new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    timeZone: user.timezone,
-  });
-
   const toView = (note: Note, withDate: boolean): NoteView => ({
     id: note.id,
     title: note.title,
@@ -79,7 +79,7 @@ export default async function NotesPage({
     mood: note.mood as NoteMood | null,
     pinned: note.pinned,
     when: withDate
-      ? `${shortDate.format(note.createdAt)}, ${time.format(note.createdAt)}`
+      ? `${dayLabel(dayKey(note.createdAt, user.timezone), today, yesterday, locale, true)}, ${time.format(note.createdAt)}`
       : time.format(note.createdAt),
     edited: note.updatedAt.getTime() - note.createdAt.getTime() > EDIT_GRACE_MS,
   });
@@ -102,26 +102,20 @@ export default async function NotesPage({
         <NotesTabs />
       </div>
 
-      <Card>
-        <CardHeader
-          title="New entry"
-          description={dayLabel(today, today, yesterday, locale)}
-          icon={<PenLine className="size-4" />}
-        />
-        <CardBody className="pt-3">
-          <NoteComposer />
-        </CardBody>
+      {/* A search shows its results first; hidden, not removed, so a draft survives it. */}
+      <Card as="div" className={search ? 'hidden' : undefined}>
+        <NoteComposer />
       </Card>
 
       {total > 0 && (
-        <Form action="/notes" role="search" className="flex items-end gap-2 sm:max-w-xl">
-          <div className="min-w-0 flex-1">
+        <Form action="/notes" role="search" className="flex items-end gap-2 sm:max-w-md">
+          <div className="min-w-0 flex-1 [&_label]:sr-only">
             <Field
               label="Search your notes"
               name="q"
               type="search"
               defaultValue={search}
-              placeholder="A word or phrase"
+              placeholder="Search your notes"
               maxLength={100}
             />
           </div>
@@ -135,18 +129,22 @@ export default async function NotesPage({
         </Form>
       )}
 
-      {search && (
+      {search && notes.length > 0 && (
         <p className="-mt-4 text-sm text-text-secondary">
-          {notes.length === 0
-            ? `Nothing matches “${search}”.`
-            : `${notes.length} ${notes.length === 1 ? 'entry matches' : 'entries match'} “${search}”.`}{' '}
-          <Link
-            href="/notes"
-            className="font-medium text-text-primary underline-offset-4 hover:underline"
-          >
-            Show all
-          </Link>
+          {`${notes.length} ${notes.length === 1 ? 'entry matches' : 'entries match'} “${search}”.`}{' '}
+          <ShowAll />
         </p>
+      )}
+
+      {search && total > 0 && notes.length === 0 && (
+        <Card as="div">
+          <EmptyState
+            icon={<Search aria-hidden />}
+            title={`Nothing matches “${search}”`}
+            description="Try one word, or part of one."
+            action={<ShowAll />}
+          />
+        </Card>
       )}
 
       {total === 0 && (
@@ -160,16 +158,10 @@ export default async function NotesPage({
       )}
 
       {pinned.length > 0 && (
-        <section aria-labelledby="notes-pinned" className="flex flex-col gap-4">
-          <div className="flex items-center gap-2.5 px-1">
-            <Pin aria-hidden className="size-4 text-text-muted" />
-            <h2
-              id="notes-pinned"
-              className="font-display text-xl leading-tight font-bold tracking-display text-text-primary"
-            >
-              Pinned
-            </h2>
-          </div>
+        <section aria-labelledby="notes-pinned" className="flex flex-col gap-3">
+          <h2 id="notes-pinned" className="text-base font-semibold text-text-primary">
+            Pinned
+          </h2>
           <Card as="div">
             <div className="divide-y divide-border-subtle/70">
               {pinned.map((note) => (
@@ -183,12 +175,9 @@ export default async function NotesPage({
       {[...days].map(([key, entries]) => {
         const headingId = `notes-day-${key}`;
         return (
-          <section key={key} aria-labelledby={headingId} className="flex flex-col gap-4">
-            <div className="flex items-baseline justify-between gap-4 px-1">
-              <h2
-                id={headingId}
-                className="font-display text-xl leading-tight font-bold tracking-display text-text-primary"
-              >
+          <section key={key} aria-labelledby={headingId} className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id={headingId} className="text-base font-semibold text-text-primary">
                 {dayLabel(key, today, yesterday, locale)}
               </h2>
               <p className="numeric shrink-0 text-xs text-text-muted">
@@ -212,5 +201,13 @@ export default async function NotesPage({
         </p>
       )}
     </div>
+  );
+}
+
+function ShowAll() {
+  return (
+    <Link href="/notes" className="font-medium text-accent underline-offset-4 hover:underline">
+      Show all
+    </Link>
   );
 }

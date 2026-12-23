@@ -1,25 +1,15 @@
 'use client';
 
-import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Field, FormAlert } from '@/components/ui/form';
-import { requestPasswordResetAction, type FormState } from '../actions';
-
-function Submit() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" fullWidth disabled={pending}>
-      {pending ? 'Sending…' : 'Email me a reset link'}
-    </Button>
-  );
-}
+import { requestPasswordResetAction } from '../actions';
+import { useAuthForm } from '../use-auth-form';
 
 export function ForgotPasswordForm() {
-  const [state, action] = useActionState<FormState, FormData>(requestPasswordResetAction, {});
+  const { state, pending, form } = useAuthForm(requestPasswordResetAction);
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form {...form} className="flex flex-col gap-4">
       {state.message && <FormAlert tone={state.tone}>{state.message}</FormAlert>}
 
       <Field
@@ -31,7 +21,9 @@ export function ForgotPasswordForm() {
         error={state.fieldErrors?.email}
       />
 
-      <Submit />
+      <Button type="submit" fullWidth loading={pending}>
+        Email me a reset link
+      </Button>
     </form>
   );
 }

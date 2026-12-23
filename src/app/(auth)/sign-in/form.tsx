@@ -1,19 +1,9 @@
 'use client';
 
-import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import { Field, FormAlert } from '@/components/ui/form';
-import { signInAction, type FormState } from '../actions';
-
-function Submit() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" fullWidth disabled={pending}>
-      {pending ? 'Signing in…' : 'Sign in'}
-    </Button>
-  );
-}
+import { signInAction } from '../actions';
+import { useAuthForm } from '../use-auth-form';
 
 export function SignInForm({
   googleEnabled,
@@ -22,7 +12,7 @@ export function SignInForm({
   googleEnabled: boolean;
   initialMessage?: string;
 }) {
-  const [state, action] = useActionState<FormState, FormData>(signInAction, {});
+  const { state, pending, form } = useAuthForm(signInAction);
   const message = state.message ?? initialMessage;
 
   return (
@@ -31,7 +21,7 @@ export function SignInForm({
         <>
           <a
             href="/api/auth/google"
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-strong bg-surface-raised px-4.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay"
           >
             Continue with Google
           </a>
@@ -43,14 +33,14 @@ export function SignInForm({
         </>
       )}
 
-      <form action={action} className="flex flex-col gap-4" noValidate>
+      <form {...form} className="flex flex-col gap-4">
         {message && <FormAlert>{message}</FormAlert>}
 
         <Field
           label="Email"
           name="email"
           type="email"
-          autoComplete="email"
+          autoComplete="username"
           required
           error={state.fieldErrors?.email}
         />
@@ -60,11 +50,15 @@ export function SignInForm({
           name="password"
           type="password"
           autoComplete="current-password"
+          // Keeps the button in view when the keyboard opens on this field.
+          className="scroll-mb-20"
           required
           error={state.fieldErrors?.password}
         />
 
-        <Submit />
+        <Button type="submit" fullWidth loading={pending}>
+          Sign in
+        </Button>
       </form>
     </div>
   );

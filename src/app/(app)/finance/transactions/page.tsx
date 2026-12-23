@@ -1,17 +1,9 @@
 import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  ArrowDownLeft,
-  ArrowLeftRight,
-  ArrowUpRight,
-  Download,
-  ListFilter,
-  Receipt,
-  Search,
-} from 'lucide-react';
+import { Download, Receipt, Search } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Field, SelectField } from '@/components/ui/form';
 import { Money, PageHeader } from '@/components/ui/money';
 import { Pagination } from '@/components/ui/pagination';
@@ -30,6 +22,14 @@ import { DeleteTransactionButton } from '../forms';
 import { CategoryPicker } from './category-picker';
 
 export const metadata: Metadata = { title: 'All transactions' };
+
+// Just enough trimmed on a phone for "September 2026" to show whole.
+const FILTER = 'max-sm:pl-3 max-sm:[&:is(select)]:pr-8';
+
+const HEADER_LINK = cn(
+  'inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-sm font-medium whitespace-nowrap text-accent',
+  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay',
+);
 
 export default async function TransactionsPage({
   searchParams,
@@ -81,38 +81,27 @@ export default async function TransactionsPage({
   const money = (minor: bigint, currency: string) =>
     isCurrency(currency) ? formatMoney(minor, currency, { locale }) : `${minor} ${currency}`;
 
-  return (
-    <div className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader
-        title="All transactions"
-        description="Search, filter and fix any payment. Download what you see as a spreadsheet."
-        action={
-          <a
-            href={`/finance/transactions/export${ledgerQuery(params)}`}
-            download
-            className={cn(
-              'inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] px-4.5 sm:w-auto',
-              'border border-border-subtle bg-surface-overlay/70 ',
-              'text-sm font-medium text-text-primary',
-              'transition-[background-color,border-color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-              'hover:border-border-strong hover:bg-surface-overlay',
-            )}
-          >
-            <Download aria-hidden className="size-4 text-text-muted" />
-            Download CSV
-          </a>
-        }
-      />
+  // Nothing recorded at all: there is nothing to search or download yet.
+  const blank = summary.count === 0 && !filtered;
 
-      <Card>
-        <CardBody className="py-4 sm:py-5">
+  return (
+    <div className="flex flex-col gap-4 sm:gap-6">
+      <PageHeader title="All transactions" description="Search, filter and fix any payment." />
+
+      {!blank && (
+        <Card>
           <form
             method="get"
             role="search"
             aria-label="Filter transactions"
-            className="grid gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))_auto] xl:items-end xl:gap-3"
+            // Below xl the button sits beside the search box, so the filters
+            // stay two or three short rows and the payments start on the first screen.
+            className={cn(
+              'grid grid-cols-[minmax(0,1fr)_auto] gap-2 p-3 sm:gap-3 sm:p-5 xl:items-end',
+              'xl:grid-cols-[minmax(0,1.5fr)_repeat(4,minmax(0,1fr))_auto]',
+            )}
           >
-            <div className="relative">
+            <div className="relative max-sm:[&_label]:sr-only">
               <Field
                 label="Search"
                 name="q"
@@ -127,8 +116,14 @@ export default async function TransactionsPage({
                 className="pointer-events-none absolute bottom-3 left-3.5 size-4 text-text-muted"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:contents">
-              <SelectField label="Month" name="month" defaultValue={params.month ?? ''}>
+            {/* On a phone each choice names itself ("Any month"), so its label is only read out. */}
+            <div className="col-span-2 row-start-2 grid grid-cols-[minmax(0,6fr)_minmax(0,5fr)] gap-2 max-sm:[&_label]:sr-only sm:grid-cols-4 sm:gap-3 xl:contents">
+              <SelectField
+                label="Month"
+                name="month"
+                defaultValue={params.month ?? ''}
+                className={FILTER}
+              >
                 <option value="">Any month</option>
                 {months.map((m) => (
                   <option key={m} value={m}>
@@ -136,7 +131,12 @@ export default async function TransactionsPage({
                   </option>
                 ))}
               </SelectField>
-              <SelectField label="Category" name="category" defaultValue={params.category ?? ''}>
+              <SelectField
+                label="Category"
+                name="category"
+                defaultValue={params.category ?? ''}
+                className={FILTER}
+              >
                 <option value="">Any category</option>
                 <option value="none">Not sorted</option>
                 {categories
@@ -147,7 +147,12 @@ export default async function TransactionsPage({
                     </option>
                   ))}
               </SelectField>
-              <SelectField label="Account" name="account" defaultValue={params.account ?? ''}>
+              <SelectField
+                label="Account"
+                name="account"
+                defaultValue={params.account ?? ''}
+                className={FILTER}
+              >
                 <option value="">Any account</option>
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
@@ -155,67 +160,132 @@ export default async function TransactionsPage({
                   </option>
                 ))}
               </SelectField>
-              <SelectField label="Money" name="direction" defaultValue={params.direction ?? ''}>
+              <SelectField
+                label="Money"
+                name="direction"
+                defaultValue={params.direction ?? ''}
+                className={FILTER}
+              >
                 <option value="">In and out</option>
                 <option value="out">Money out</option>
                 <option value="in">Money in</option>
               </SelectField>
             </div>
-            <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
-              <button
-                type="submit"
-                className={cn(
-                  'inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] bg-accent px-4.5',
-                  'text-sm font-semibold text-accent-contrast',
-                  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-                  'hover:bg-accent/90',
-                )}
-              >
-                <Search aria-hidden className="size-4" />
-                Show
-              </button>
+            <button
+              type="submit"
+              className={cn(
+                'col-start-2 row-start-1 inline-flex h-10 items-center self-end xl:col-start-auto xl:row-start-auto',
+                'rounded-[var(--radius-control)] bg-accent px-4.5 text-sm font-semibold text-accent-contrast',
+                'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                'hover:bg-accent/90',
+              )}
+            >
+              Show
+            </button>
+          </form>
+        </Card>
+      )}
+
+      <Card labelledBy="ledger-results">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-4 sm:px-5">
+          <h2
+            id="ledger-results"
+            className="min-w-0 flex-1 text-base leading-6 font-semibold tracking-tight text-text-primary"
+          >
+            {filtered ? 'Matching transactions' : 'Every transaction'}
+          </h2>
+          {(filtered || summary.count > 0) && (
+            <div
+              className={cn(
+                '-my-2 -mr-2 flex shrink-0 items-center',
+                // Two links and the title do not fit one phone line.
+                filtered && summary.count > 0 && 'max-sm:order-last max-sm:-ml-2 max-sm:basis-full',
+              )}
+            >
               {filtered && (
-                <Link
-                  href="/finance/transactions"
-                  className={cn(
-                    'inline-flex h-10 items-center rounded-[var(--radius-control)] px-4 text-sm font-medium whitespace-nowrap text-text-secondary',
-                    'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-                    'hover:bg-surface-overlay/70 hover:text-text-primary',
-                  )}
-                >
+                <Link href="/finance/transactions" className={HEADER_LINK}>
                   Clear filters
                 </Link>
               )}
+              {summary.count > 0 && (
+                <a
+                  href={`/finance/transactions/export${ledgerQuery(params)}`}
+                  download
+                  className={HEADER_LINK}
+                >
+                  <Download aria-hidden className="size-4 max-sm:hidden" />
+                  Download CSV
+                </a>
+              )}
             </div>
-          </form>
-        </CardBody>
-      </Card>
-
-      <Card labelledBy="ledger-results">
-        <CardHeader
-          id="ledger-results"
-          title={filtered ? 'Matching transactions' : 'Every transaction'}
-          icon={<ListFilter className="size-4" />}
-          description={[
-            `${summary.count} transaction${summary.count === 1 ? '' : 's'}`,
-            ...summary.totals.flatMap((t) => [
-              ...(t.outMinor > 0n ? [`${money(t.outMinor, t.currency)} out`] : []),
-              ...(t.inMinor > 0n ? [`${money(t.inMinor, t.currency)} in`] : []),
-            ]),
-          ].join(' · ')}
-        />
+          )}
+          <p className="numeric basis-full text-xs text-pretty sm:text-sm text-text-secondary">
+            {[
+              `${summary.count} transaction${summary.count === 1 ? '' : 's'}`,
+              ...summary.totals.flatMap((t) => [
+                ...(t.outMinor > 0n ? [`${money(t.outMinor, t.currency)} out`] : []),
+                ...(t.inMinor > 0n ? [`${money(t.inMinor, t.currency)} in`] : []),
+              ]),
+            ].map((part, i) => (
+              <Fragment key={part}>
+                {i > 0 && ' · '}
+                <span className="whitespace-nowrap">{part}</span>
+              </Fragment>
+            ))}
+          </p>
+        </div>
         {page.items.length === 0 ? (
-          <EmptyState
-            icon={<Search aria-hidden className="size-5" />}
-            title={filtered ? 'Nothing matches' : 'No transactions yet'}
-            description={
-              filtered
-                ? 'Try other words, or clear the filters.'
-                : 'Add one on Finance, or import a bank statement PDF to bring in a whole month at once.'
-            }
-          />
+          <div className="border-t border-border-subtle max-sm:-mx-1">
+            {summary.count > 0 ? (
+              // Past the end: an old link, or the last payment on this page was deleted.
+              <EmptyState
+                icon={<Search aria-hidden />}
+                title="Nothing on this page"
+                description="The list is shorter than this now."
+                action={
+                  <Link
+                    href={`/finance/transactions${ledgerQuery(params)}` as '/finance/transactions'}
+                    className={cn(HEADER_LINK, 'max-sm:-ml-2')}
+                  >
+                    Go to the first page
+                  </Link>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={filtered ? <Search aria-hidden /> : <Receipt aria-hidden />}
+                title={filtered ? 'Nothing matches' : 'No transactions yet'}
+                description={
+                  filtered
+                    ? 'Try other words, or clear the filters.'
+                    : 'Add one on Finance, or import a bank statement PDF to bring in a whole month at once.'
+                }
+                action={
+                  filtered ? undefined : (
+                    <Link
+                      href="/finance/import"
+                      className={cn(
+                        'inline-flex h-10 items-center rounded-[var(--radius-control)] bg-accent px-4.5',
+                        'text-sm font-semibold text-accent-contrast hover:bg-accent/90',
+                        'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                      )}
+                    >
+                      Import a statement
+                    </Link>
+                  )
+                }
+              />
+            )}
+          </div>
         ) : (
-          <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
+          // One grid shared by every row, so dates, payees, accounts, categories
+          // and amounts each line up down the page. On a phone a row is two lines.
+          <ul
+            className={cn(
+              'divide-y divide-border-subtle border-t border-border-subtle',
+              'sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto_auto]',
+            )}
+          >
             {page.items.map((tx, i) => (
               <Fragment key={tx.id}>
                 {/* A heading wherever the month changes, so a long list scans by month. */}
@@ -223,99 +293,94 @@ export default async function TransactionsPage({
                   page.items[i - 1]!.occurredOn.slice(0, 7) !== tx.occurredOn.slice(0, 7)) && (
                   <li
                     aria-hidden
-                    className={cn(
-                      'flex items-center gap-3 px-5 pb-2 sm:px-6',
-                      i === 0 ? 'pt-4' : 'pt-7',
-                      'text-xs font-medium text-text-muted',
-                    )}
+                    className="col-span-full bg-surface-sunken px-4 py-2 text-xs font-semibold text-text-secondary sm:px-5"
                   >
-                    <span className="size-1.5 shrink-0 rounded-full bg-finance" />
                     {monthLabel(tx.occurredOn.slice(0, 7), locale)}
                   </li>
                 )}
                 <li
                   className={cn(
-                    'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-5 py-3.5',
-                    'sm:grid-cols-[auto_minmax(0,1fr)_auto_auto] sm:gap-x-4 sm:px-6',
+                    'px-4 pt-2.5 pb-1 sm:py-1.5 sm:pr-2 sm:pl-5',
+                    'sm:col-span-full sm:grid sm:grid-cols-subgrid sm:items-center sm:gap-x-4',
                     'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                     'hover:bg-surface-overlay/40',
                   )}
                 >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'hidden size-9 items-center justify-center rounded-[var(--radius-control)] sm:inline-flex',
-                      'bg-surface-overlay/60 ring-1 ring-border-subtle/70 ring-inset [&>svg]:size-4',
-                      tx.kind === 'income' ? 'text-positive' : 'text-text-muted',
-                    )}
-                  >
-                    {tx.kind === 'income' ? (
-                      <ArrowDownLeft />
-                    ) : tx.kind === 'transfer' ? (
-                      <ArrowLeftRight />
-                    ) : (
-                      <ArrowUpRight />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <p
-                      className="truncate text-sm font-medium text-text-primary"
-                      title={tx.notes ?? undefined}
-                    >
-                      {tx.description}
-                    </p>
-                    <p className="numeric mt-0.5 truncate text-xs text-text-muted">
-                      {shortDay(tx.occurredOn, today)} ·{' '}
-                      {accountName.get(tx.accountId) ?? 'Account'}
-                      {tx.kind !== 'expense' && tx.categoryId
-                        ? ` · ${categoryName.get(tx.categoryId) ?? ''}`
-                        : ''}
-                      {tx.kind === 'transfer' ? ' · Transfer' : ''}
-                    </p>
-                  </div>
-                  {tx.kind === 'expense' && (
-                    <div className="col-start-1 row-start-2 sm:col-start-3 sm:row-start-1 sm:justify-self-end">
-                      <CategoryPicker
-                        id={tx.id}
-                        label={`${tx.description} on ${tx.occurredOn}`}
-                        value={tx.categoryId ? (categoryName.get(tx.categoryId) ?? null) : null}
-                        options={options}
-                      />
-                    </div>
-                  )}
-                  <div className="col-start-2 row-start-1 flex shrink-0 items-center gap-1 sm:col-start-4">
-                    {bills.has(tx.id) ? (
-                      <Link
-                        href={`/finance/bills/${bills.get(tx.id)}`}
-                        aria-label={`Bill photo for ${tx.description}`}
-                        className={cn(
-                          'inline-flex size-7 items-center justify-center rounded-full text-text-muted',
-                          'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-                          'hover:bg-surface-overlay hover:text-text-primary',
-                        )}
+                  <div className="flex items-center gap-3 sm:contents">
+                    <div className="flex min-w-0 flex-1 items-center gap-1 sm:col-start-2 sm:row-start-1">
+                      <p
+                        className="truncate text-sm font-medium text-text-primary"
+                        title={tx.notes ?? tx.description}
                       >
-                        <Receipt aria-hidden className="size-3.5" />
-                      </Link>
-                    ) : (
-                      <span aria-hidden className="hidden size-7 sm:block" />
-                    )}
+                        {tx.description}
+                      </p>
+                      {bills.has(tx.id) && (
+                        <Link
+                          href={`/finance/bills/${bills.get(tx.id)}`}
+                          aria-label={`Bill photo for ${tx.description}`}
+                          className={cn(
+                            '-my-2.5 inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-text-muted',
+                            'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                            'hover:bg-surface-overlay hover:text-text-primary',
+                          )}
+                        >
+                          <Receipt aria-hidden className="size-4" />
+                        </Link>
+                      )}
+                    </div>
+                    {/* Money out is plain ink with its minus sign: a page of red hides what needs a look. */}
                     <Money
                       minor={tx.amountMinor}
                       currency={tx.currency as Currency}
                       signed
-                      className="inline-block text-right text-sm font-semibold tracking-tight sm:min-w-28"
+                      className={cn(
+                        'shrink-0 text-right text-sm font-semibold whitespace-nowrap sm:col-start-5 sm:row-start-1',
+                        tx.amountMinor < 0n && 'text-text-primary',
+                      )}
                     />
-                    <DeleteTransactionButton id={tx.id} />
+                  </div>
+                  <div className="mt-1 flex items-center gap-2 sm:contents">
+                    <p className="numeric min-w-0 flex-1 truncate text-xs text-text-muted sm:contents">
+                      <span className="whitespace-nowrap sm:col-start-1 sm:row-start-1">
+                        {shortDay(tx.occurredOn, today)}
+                      </span>
+                      <span className="sm:hidden"> · </span>
+                      <span className="sm:col-start-3 sm:row-start-1 sm:max-w-40 sm:truncate">
+                        {accountName.get(tx.accountId) ?? 'Account'}
+                      </span>
+                    </p>
+                    <div className="shrink-0 sm:col-start-4 sm:row-start-1">
+                      {tx.kind === 'expense' ? (
+                        <CategoryPicker
+                          id={tx.id}
+                          label={`${tx.description} on ${tx.occurredOn}`}
+                          value={tx.categoryId ? (categoryName.get(tx.categoryId) ?? null) : null}
+                          options={options}
+                        />
+                      ) : (
+                        <p className="px-2 text-xs sm:px-4 font-medium text-text-secondary">
+                          {[
+                            tx.categoryId && categoryName.get(tx.categoryId),
+                            tx.kind === 'transfer' && 'Transfer',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
+                    </div>
+                    <div className="-mr-3.5 flex h-10 shrink-0 items-center sm:col-start-6 sm:row-start-1 sm:mr-0">
+                      <DeleteTransactionButton id={tx.id} />
+                    </div>
                   </div>
                 </li>
               </Fragment>
             ))}
           </ul>
         )}
-        {page.totalPages > 1 && (
-          <CardBody className="border-t border-border-subtle/70 pt-4 pb-4">
+        {page.items.length > 0 && page.totalPages > 1 && (
+          <div className="border-t border-border-subtle px-4 py-3 sm:px-5">
             <Pagination page={page} />
-          </CardBody>
+          </div>
         )}
       </Card>
     </div>

@@ -1,27 +1,17 @@
 'use client';
 
-import { useActionState } from 'react';
-import { useFormStatus } from 'react-dom';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/ui/form';
 import { PasswordField } from '@/components/ui/password-field';
-import { completePasswordResetAction, type FormState } from '../actions';
-
-function Submit() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" fullWidth disabled={pending}>
-      {pending ? 'Saving…' : 'Set new password'}
-    </Button>
-  );
-}
+import { completePasswordResetAction } from '../actions';
+import { useAuthForm } from '../use-auth-form';
 
 export function ResetPasswordForm({ token }: { token: string }) {
-  const [state, action] = useActionState<FormState, FormData>(completePasswordResetAction, {});
+  const { state, pending, form } = useAuthForm(completePasswordResetAction);
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form {...form} className="flex flex-col gap-4">
       {state.message && (
         <FormAlert>
           {state.message}{' '}
@@ -41,7 +31,9 @@ export function ResetPasswordForm({ token }: { token: string }) {
         error={state.fieldErrors?.password}
       />
 
-      <Submit />
+      <Button type="submit" fullWidth loading={pending}>
+        Set new password
+      </Button>
     </form>
   );
 }

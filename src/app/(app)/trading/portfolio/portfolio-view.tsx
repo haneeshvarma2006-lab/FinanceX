@@ -105,65 +105,48 @@ export function PortfolioView({
     home === 'INR' ? usdToHome : home === 'USD' ? 1 : null,
   );
   const unpriced = rows.filter((r) => !r.valuation).length;
+  // One figure in the home currency, or one per currency without a rate.
+  const figures =
+    sum.byCurrency.size > 0 && sum.inHome !== null
+      ? [formatValue(sum.inHome, home, locale)]
+      : [...sum.byCurrency].map(([currency, t]) => formatValue(t.value, currency, locale));
 
   return (
     <div className="flex flex-col gap-6">
       {/* ------------------------------------------------------------ total */}
-      <section
-        aria-label="Portfolio total"
-        className={cn(
-          'ui-card relative isolate overflow-clip rounded-[var(--radius-card)] ',
-          'flex flex-col gap-6 px-5 py-6 sm:flex-row sm:items-end sm:justify-between sm:px-7 sm:py-7',
-        )}
-      >
-        <div className="min-w-0">
-          <p className="flex items-center gap-2 text-xs font-medium text-text-muted">
-            <span aria-hidden className="size-1.5 rounded-full bg-trading" />
-            Total value
-          </p>
-          {holdings.length === 0 ? (
-            <p className="mt-4 font-display text-5xl leading-[1.05] font-bold tracking-display text-text-muted sm:text-6xl">
-              —
-            </p>
-          ) : sum.inHome !== null && sum.byCurrency.size > 0 ? (
-            <p className="numeric mt-4 font-display text-5xl leading-[1.05] font-bold tracking-display break-words text-text-primary sm:text-6xl">
-              {formatValue(sum.inHome, home, locale)}
-            </p>
-          ) : (
-            <div className="mt-4 flex flex-col gap-1.5">
-              {[...sum.byCurrency].map(([currency, t]) => (
-                <p
-                  key={currency}
-                  className="numeric font-display text-4xl leading-[1.05] font-bold tracking-display break-words text-text-primary sm:text-5xl"
-                >
-                  {formatValue(t.value, currency, locale)}
-                </p>
-              ))}
-              {sum.byCurrency.size === 0 && (
-                <p className="font-display text-5xl leading-[1.05] font-bold tracking-display text-text-muted sm:text-6xl">
-                  —
-                </p>
-              )}
-            </div>
-          )}
-          <p className="mt-3 text-xs text-pretty text-text-muted sm:text-sm">
-            {holdings.length === 0
-              ? 'Add what you hold to see it valued live.'
-              : unpriced > 0
-                ? `${unpriced} holding${unpriced === 1 ? '' : 's'} waiting for a price.`
-                : sum.inHome !== null && sum.byCurrency.size > 1
-                  ? 'Dollar holdings converted at the live USD/INR rate. USDT counted as USD.'
-                  : 'At the latest prices.'}
-          </p>
-        </div>
-        <Sheet
-          label="Add holding"
-          description="What you own and, if you like, what you paid."
-          className="w-full sm:w-auto"
+      {holdings.length > 0 && (
+        <section
+          aria-label="Portfolio total"
+          className="rounded-[var(--radius-card)] bg-slab px-5 py-6 text-slab-ink sm:px-7 sm:py-7"
         >
-          <HoldingForm />
-        </Sheet>
-      </section>
+          <p className="text-sm font-medium">Total value</p>
+          <div className="mt-3 flex flex-col gap-2">
+            {figures.map((figure) => (
+              <p
+                key={figure}
+                className={cn(
+                  'numeric font-display leading-none font-bold tracking-display break-words sm:text-5xl lg:text-6xl',
+                  // A phone fits about 11 figures at full size. A longer
+                  // amount steps down rather than breaking inside the number.
+                  figure.length <= 11 ? 'text-5xl' : figure.length <= 15 ? 'text-4xl' : 'text-2xl',
+                )}
+              >
+                {figure}
+              </p>
+            ))}
+            {figures.length === 0 && (
+              <p className="font-display text-3xl leading-tight font-bold">No price yet</p>
+            )}
+          </div>
+          <p className="mt-3 text-sm text-pretty">
+            {unpriced > 0
+              ? `${figures.length > 0 ? 'Not counting ' : ''}${unpriced} holding${unpriced === 1 ? '' : 's'} waiting for a price.`
+              : sum.inHome !== null && sum.byCurrency.size > 1
+                ? 'Dollar holdings converted at the live USD/INR rate. USDT counted as USD.'
+                : 'At the latest prices.'}
+          </p>
+        </section>
+      )}
 
       {/* --------------------------------------------------------- holdings */}
       {holdings.length === 0 ? (
@@ -176,7 +159,7 @@ export function PortfolioView({
         </Card>
       ) : (
         <Card as="div">
-          <ul className="divide-y divide-border-subtle/70">
+          <ul className="divide-y divide-border-subtle">
             {rows.map(({ h, instrument, price, quantity, valuation }) => {
               const name = instrument?.label ?? h.instrumentId.slice(3);
               const currency = instrument ? quoteCurrency(instrument) : 'USD';
@@ -190,12 +173,13 @@ export function PortfolioView({
               const needsKey = instrument?.feed === 'keyed' && !keyedEnabled;
               return (
                 // A ledger row. On a phone: name and value on top, holding
-                // and gain beneath, the price last. From `sm` the price takes
-                // its own column, so prices and values line up down the list.
+                // and gain beneath, then the price and any note. From `sm`
+                // the price takes its own column, so prices and values line
+                // up down the list.
                 <li
                   key={h.id}
                   className={cn(
-                    'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 px-5 py-4',
+                    'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 px-5 py-3.5',
                     'sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1.3fr)_auto] sm:gap-x-6 sm:px-6',
                     'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40',
                   )}
@@ -206,13 +190,18 @@ export function PortfolioView({
                   <p className="numeric col-start-1 row-start-2 truncate text-xs text-text-muted">
                     {formatQuantity(quantity, locale)}
                     {unitLabel}
-                    {h.note ? ` · ${h.note}` : ''}
                   </p>
 
                   {price !== undefined && (
-                    <p className="numeric col-start-1 row-start-3 text-xs text-text-muted sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:text-right sm:text-sm sm:text-text-secondary">
-                      @ {formatPrice(price, locale)}
+                    <p className="numeric col-span-2 col-start-1 row-start-3 text-xs text-text-muted sm:col-span-1 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:text-right">
+                      Price {formatPrice(price, locale)}
                       {instrument && isMetal(instrument.id) ? ' / oz' : ''}
+                    </p>
+                  )}
+
+                  {h.note && (
+                    <p className="col-span-full text-xs text-pretty wrap-anywhere text-text-muted sm:row-start-3">
+                      {h.note}
                     </p>
                   )}
 
@@ -243,7 +232,7 @@ export function PortfolioView({
                           ` (${up ? '+' : '−'}${Math.abs(valuation.gainPercent).toFixed(2)}%)`}
                       </span>
                     ) : (
-                      <span className="max-w-44 text-pretty text-text-muted">
+                      <span className="max-w-44 text-pretty text-text-muted sm:max-w-none">
                         {needsKey
                           ? 'Needs a market-data connection'
                           : price === undefined
@@ -255,17 +244,16 @@ export function PortfolioView({
 
                   <form
                     action={deleteHolding}
-                    className="col-start-3 row-span-2 row-start-1 -mr-2 sm:col-start-4"
+                    className="col-start-3 row-span-2 row-start-1 -mr-3 sm:col-start-4"
                   >
                     <input type="hidden" name="id" value={h.id} />
                     <Button
                       type="submit"
                       variant="ghost"
-                      size="sm"
                       aria-label={`Remove ${name} from portfolio`}
-                      className="w-8 px-0"
+                      className="w-10 px-0"
                     >
-                      <Trash2 aria-hidden className="size-3.5" />
+                      <Trash2 aria-hidden className="size-4" />
                     </Button>
                   </form>
                 </li>
@@ -281,6 +269,19 @@ export function PortfolioView({
         for tax or advice.
       </p>
     </div>
+  );
+}
+
+/** The page's one main action, in its header. */
+export function AddHolding() {
+  return (
+    <Sheet
+      label="Add holding"
+      description="What you own and, if you like, what you paid."
+      className="w-full sm:w-auto"
+    >
+      <HoldingForm />
+    </Sheet>
   );
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayIn, shortDay, startOfDay } from '@/lib/dates';
+import { dayIn, fromLocalField, shortDay, startOfDay } from '@/lib/dates';
 
 describe('shortDay', () => {
   it('names today and yesterday', () => {
@@ -32,5 +32,19 @@ describe('startOfDay', () => {
     expect(start.toISOString()).toBe(expected);
     expect(dayIn(start, zone)).toBe(day);
     expect(dayIn(new Date(start.getTime() - 1), zone) < day).toBe(true);
+  });
+});
+
+describe('fromLocalField', () => {
+  it.each([
+    ['2026-12-23T14:11', 'Asia/Kolkata', '2026-12-23T08:41:00.000Z'],
+    ['2026-07-01T09:00', 'America/New_York', '2026-07-01T13:00:00.000Z'],
+    ['2026-12-01T09:00:30', 'America/New_York', '2026-12-01T14:00:30.000Z'],
+    // Already an instant, blank, or not a time: left alone.
+    ['2026-09-01T10:00:00Z', 'Asia/Kolkata', '2026-09-01T10:00:00Z'],
+    ['', 'Asia/Kolkata', ''],
+    ['2026-13-45T10:00', 'Asia/Kolkata', '2026-13-45T10:00'],
+  ])('%j in %s', (value, zone, expected) => {
+    expect(fromLocalField(value, zone)).toBe(expected);
   });
 });

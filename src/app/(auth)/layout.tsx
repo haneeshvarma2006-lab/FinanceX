@@ -21,13 +21,13 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-4 px-4 py-5 sm:px-8 lg:px-12 lg:py-8">
         <Link
           href="/"
-          className="flex items-center gap-2 rounded-[var(--radius-control)] text-text-primary lg:text-slab-ink"
+          className="flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] text-text-primary lg:text-slab-ink"
         >
           <LogoMark className="size-8" />
           <Wordmark className="text-lg" />
         </Link>
 
-        <ThemeToggle />
+        <ThemeToggle className="size-10" />
       </div>
 
       {/* ------------------------------------------------ brand panel */}
@@ -41,7 +41,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
       </div>
 
       {/* ------------------------------------------------ form column */}
-      <div className="relative flex min-w-0 flex-col items-center justify-center px-4 pt-28 pb-12 sm:px-8 lg:px-12 lg:py-28">
+      {/* From the top on a phone, so the button clears the keyboard. */}
+      <div className="relative flex min-w-0 flex-col items-center px-4 pt-20 pb-12 sm:px-8 sm:pt-28 lg:justify-center lg:px-12 lg:py-28">
         <div className="enter w-full max-w-104">{children}</div>
       </div>
     </main>

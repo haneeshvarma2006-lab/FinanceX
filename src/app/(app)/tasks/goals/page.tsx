@@ -1,15 +1,16 @@
 import type { Metadata } from 'next';
-import { CheckCircle2, Target, Trophy } from 'lucide-react';
+import { CheckCircle2, Target } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/states';
 import { PageHeader } from '@/components/ui/money';
+import { dayIn, midSentence, shortDay } from '@/lib/dates';
 import { Sheet } from '@/components/ui/sheet';
 import * as repo from '@/modules/productivity/repository';
 import * as financeRepo from '@/modules/finance/repository';
 import * as tradingRepo from '@/modules/trading/repository';
 import * as productivity from '@/modules/productivity/service';
-import { AddGoalForm, GoalCard, type GoalTasks } from './views';
+import { AddGoalForm, GoalRow, type GoalTasks } from './views';
 import { TasksTabs } from '../tabs';
 
 export const metadata: Metadata = { title: 'Goals' };
@@ -90,57 +91,66 @@ export default async function GoalsPage({
         <TasksTabs />
       </div>
 
-      <div className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-4 px-1">
-          <h2 className="font-display text-xl leading-tight font-bold tracking-display text-text-primary">
-            Active
-          </h2>
-          <p className="numeric text-xs text-text-muted">{`${active.length} in progress`}</p>
-        </div>
-        {active.length === 0 ? (
-          <Card>
-            <EmptyState
-              icon={<Target aria-hidden className="size-5" />}
-              title="No goals yet"
-              description="Tap New goal and pick one thing to reach this quarter: a number and a date."
-            />
-          </Card>
-        ) : (
-          <div className="cascade-grid grid items-stretch gap-4 lg:grid-cols-2">
-            {active.map((goal) => (
-              <GoalCard
-                key={goal.id}
-                progress={JSON.parse(JSON.stringify(productivity.describeProgress(goal, today)))}
-                source={sourceFor(goal)}
-                tasks={tasksFor(goal.id)}
-              />
-            ))}
+      {goals.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon={<Target aria-hidden className="size-5" />}
+            title="No goals yet"
+            description="Tap New goal and pick one thing to reach this quarter: a number and a date."
+          />
+        </Card>
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-display text-xl leading-tight font-bold tracking-display text-text-primary">
+              Active
+            </h2>
+            <p className="numeric text-xs text-text-muted">{`${active.length} in progress`}</p>
           </div>
-        )}
-      </div>
+          {active.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={<Target aria-hidden className="size-5" />}
+                title="Nothing in progress"
+                description="Tap New goal to pick what comes next."
+              />
+            </Card>
+          ) : (
+            <Card className="divide-y divide-border-subtle">
+              {active.map((goal) => (
+                <GoalRow
+                  key={goal.id}
+                  progress={JSON.parse(JSON.stringify(productivity.describeProgress(goal, today)))}
+                  source={sourceFor(goal)}
+                  tasks={tasksFor(goal.id)}
+                  today={today}
+                />
+              ))}
+            </Card>
+          )}
+        </div>
+      )}
 
       {closed.length > 0 && (
         <Card>
-          <CardHeader
-            title="Completed"
-            description={`${closed.length} finished`}
-            icon={<Trophy />}
-          />
-          <CardBody className="p-0 pb-2 sm:p-0 sm:pb-2">
-            <ul className="divide-y divide-border-subtle/70">
+          <CardHeader title="Completed" description={`${closed.length} finished`} />
+          <CardBody className="p-0">
+            <ul className="divide-y divide-border-subtle border-t border-border-subtle">
               {closed.map((goal) => (
                 <li
                   key={goal.id}
-                  className="flex items-center justify-between gap-3 px-5 py-3.5 text-sm transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40 sm:px-6"
+                  className="flex items-center justify-between gap-3 px-5 py-3.5 text-sm"
                 >
-                  <span className="flex min-w-0 items-center gap-2.5 text-text-secondary">
-                    <CheckCircle2 aria-hidden className="size-4 shrink-0 text-positive" />
+                  <span className="flex min-w-0 items-center gap-2.5 text-text-primary">
+                    <CheckCircle2 aria-hidden className="size-4 shrink-0 text-accent" />
                     <span className="truncate">{goal.title}</span>
                   </span>
                   <span className="numeric shrink-0 text-xs text-text-muted">
                     {goal.achievedAt
-                      ? `achieved ${goal.achievedAt.toISOString().slice(0, 10)}`
-                      : goal.status}
+                      ? `Achieved ${midSentence(shortDay(dayIn(goal.achievedAt, user.timezone), today))}`
+                      : goal.status === 'achieved'
+                        ? 'Achieved'
+                        : 'Stopped'}
                   </span>
                 </li>
               ))}

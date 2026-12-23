@@ -203,6 +203,42 @@ describe('recurring tasks', () => {
     expect(done.value.nextOccurrence.scheduledFor).toBe('2026-09-24');
   });
 
+  it('keeps the time of day, on the next day of the person own calendar', async () => {
+    const user = await makeUser();
+    const created = await productivity.createTask(user.id, {
+      title: 'Morning review',
+      priority: 3,
+      // 1 am on the 20th in India, still the 19th in UTC.
+      dueAt: '2026-09-19T19:30:00Z',
+      scheduledFor: '2026-09-20',
+      repeat: 'daily',
+      repeatInterval: 1,
+    });
+    if (!created.ok) throw new Error('setup failed');
+
+    // Done late, at 2 am on the 23rd in India: the next one is on the 24th.
+    const done = await productivity.completeTask(
+      user.id,
+      created.value.id,
+      new Date('2026-09-22T20:30:00Z'),
+      'Asia/Kolkata',
+    );
+
+    if (!done.ok || !done.value.nextOccurrence) throw new Error('no successor');
+    expect(done.value.nextOccurrence.scheduledFor).toBe('2026-09-24');
+    expect(done.value.nextOccurrence.dueAt?.toISOString()).toBe('2026-09-23T19:30:00.000Z');
+  });
+
+  it('lists tasks without a due time after the ones that have one', async () => {
+    const user = await makeUser();
+    const base = { priority: 3, repeatInterval: 1 } as const;
+    await productivity.createTask(user.id, { ...base, title: 'Whenever' });
+    await productivity.createTask(user.id, { ...base, title: 'Late', dueAt: '2020-01-01T09:00Z' });
+
+    const soonest = await repo.listTasks(user.id, { sort: 'dueAt', direction: 'asc' });
+    expect(soonest.map((t) => t.title)).toEqual(['Late', 'Whenever']);
+  });
+
   it('creates no successor for a non-recurring task', async () => {
     const user = await makeUser();
     const created = await productivity.createTask(user.id, {
@@ -546,6 +582,21 @@ describe('goals', () => {
     expect(progress.percent).toBe(10);
     expect(progress.offTrack).toBe(true);
     expect(progress.daysRemaining).toBe(10);
+  });
+
+  it('calls a done-or-not goal behind only once its date has passed', async () => {
+    const user = await makeUser();
+    const created = await productivity.createGoal(user.id, {
+      title: 'File taxes',
+      kind: 'milestone',
+      targetValue: '1',
+      startsOn: '2026-09-01',
+      targetDate: '2026-09-30',
+    } as never);
+    if (!created.ok) throw new Error('setup failed');
+
+    expect(productivity.describeProgress(created.value, '2026-09-29').offTrack).toBe(false);
+    expect(productivity.describeProgress(created.value, '2026-10-01').offTrack).toBe(true);
   });
 });
 

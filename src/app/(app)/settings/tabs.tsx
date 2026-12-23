@@ -1,38 +1,50 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Mail, ShieldCheck, UserRound, Database } from 'lucide-react';
+import { Bell, Mail, ShieldCheck, UserRound, Database } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 const TABS = [
   { href: '/settings', label: 'Profile', icon: UserRound },
   { href: '/settings/email', label: 'Email', icon: Mail },
+  { href: '/settings/notifications', label: 'Notifications', icon: Bell },
   { href: '/settings/security', label: 'Security', icon: ShieldCheck },
   { href: '/settings/privacy', label: 'Privacy & data', icon: Database },
 ] as const;
 
 /**
- * The settings sections. One list that changes shape: a pill row that
+ * The settings sections. One list that changes shape: a tab row that
  * scrolls sideways on a phone, and a quiet side list from `lg`, where the
- * section you are on carries the cobalt bar the main navigation uses.
+ * section you are on is filled in and its icon is cobalt.
  */
 export function SettingsTabs() {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+
+  // On a phone the row is wider than the screen: bring the current tab in.
+  useEffect(() => {
+    const tab = nav.current?.querySelector<HTMLElement>('[aria-current]');
+    if (nav.current && tab) {
+      nav.current.scrollLeft = tab.offsetLeft - (nav.current.clientWidth - tab.offsetWidth) / 2;
+    }
+  }, [pathname]);
 
   return (
     <nav
+      ref={nav}
       aria-label="Settings sections"
       className={cn(
-        '-mx-4 shrink-0 overflow-x-auto px-4 sm:mx-0 sm:px-0',
+        'relative -mx-4 shrink-0 overflow-x-auto px-4 sm:mx-0 sm:px-0',
         '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         'lg:sticky lg:top-20 lg:w-56 lg:overflow-visible',
       )}
     >
       <ul
         className={cn(
-          'flex gap-6 border-b border-border-subtle',
-          'lg:flex-col lg:gap-0.5 lg:border-0',
+          'flex w-max min-w-full gap-5 border-b border-border-subtle',
+          'lg:w-auto lg:flex-col lg:gap-0.5 lg:border-0',
         )}
       >
         {TABS.map(({ href, label, icon: Icon }) => {

@@ -27,50 +27,45 @@ export default async function UnsubscribePage({
     result && isEmailCategory(result.category) ? EMAIL_CATEGORIES[result.category].label : null;
 
   return (
-    <main className="relative isolate flex min-h-dvh flex-col items-center justify-center px-4 py-16 sm:px-6">
-      <div className="enter flex w-full max-w-md flex-col gap-8">
+    <main className="relative isolate flex min-h-dvh flex-col items-center px-4 pt-20 pb-12 sm:justify-center sm:px-6">
+      <Link
+        href="/"
+        className="absolute top-5 left-4 inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] text-text-primary sm:left-8 lg:top-8 lg:left-12"
+      >
+        <LogoMark className="size-8" />
+        <Wordmark className="text-lg" />
+      </Link>
+
+      <div className="enter w-full max-w-104">
+        {label ? (
+          <>
+            <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary">
+              You are unsubscribed
+            </h1>
+            <p className="mt-3 text-sm text-pretty text-text-secondary">
+              You will no longer receive <strong className="text-text-primary">{label}</strong> from{' '}
+              {brand.name}. Your other email settings are unchanged, and essential account email
+              continues while your account is open.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary">
+              This link has expired
+            </h1>
+            <p className="mt-3 text-sm text-pretty text-text-secondary">
+              Unsubscribe links work once. If you have already used this one, you are already
+              unsubscribed. You can change every email setting from your account.
+            </p>
+          </>
+        )}
+
         <Link
-          href="/"
-          className="inline-flex w-fit items-center gap-2.5 rounded-[var(--radius-control)] text-text-primary"
+          href="/settings/email"
+          className="mt-8 inline-flex h-10 items-center rounded-[var(--radius-control)] bg-accent px-4.5 text-sm font-semibold text-accent-contrast transition-[filter] duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:brightness-110"
         >
-          <LogoMark />
-          <Wordmark className="text-sm" />
+          Manage all email preferences
         </Link>
-
-        <div className="flex flex-col gap-4 sm:ui-card sm:rounded-[var(--radius-card)] sm:px-8 sm:py-8 ">
-          {label ? (
-            <>
-              <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary sm:text-5xl">
-                You are unsubscribed
-              </h1>
-              <p className="text-sm text-pretty text-text-secondary">
-                You will no longer receive <strong className="text-text-primary">{label}</strong>{' '}
-                from
-                {brand.name}. Your other email settings are unchanged, and essential account email
-                continues while your account is open.
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary sm:text-5xl">
-                This link has expired
-              </h1>
-              <p className="text-sm text-pretty text-text-secondary">
-                Unsubscribe links work once. If you have already used this one, you are already
-                unsubscribed. You can change every email setting from your account.
-              </p>
-            </>
-          )}
-
-          <p className="mt-4 border-t border-border-subtle pt-6 text-sm text-text-secondary">
-            <Link
-              href="/settings/email"
-              className="inline-flex h-10 items-center gap-2 rounded-[var(--radius-control)] bg-accent px-4.5 text-sm font-semibold text-accent-contrast transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-accent/90"
-            >
-              Manage all email preferences
-            </Link>
-          </p>
-        </div>
       </div>
     </main>
   );

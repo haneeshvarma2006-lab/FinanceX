@@ -9,12 +9,24 @@ import { brand } from '@/lib/brand';
 
 export const metadata: Metadata = { title: 'Privacy & data' };
 
+const CONSENT_LABELS: Record<string, string> = {
+  terms_and_privacy: 'Terms and privacy',
+  marketing_email: 'Marketing email',
+};
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 const NOTICE_LINK =
-  'group flex items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/60';
+  'group flex items-center justify-between gap-3 px-5 py-3.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/60';
 
 export default async function PrivacySettingsPage() {
   const user = await requireUser();
   const consents = await repo.listConsents(user.id);
+  const locale = user.locale || 'en-IN';
+  const dateOnly = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+  const day = new Intl.DateTimeFormat(locale, { ...dateOnly, timeZone: user.timezone });
+  // A document's version is itself a calendar day, with no timezone.
+  const version = new Intl.DateTimeFormat(locale, { ...dateOnly, timeZone: 'UTC' });
 
   return (
     <div className="flex flex-col gap-6">
@@ -24,12 +36,12 @@ export default async function PrivacySettingsPage() {
           description="Plainly, so you can decide whether you are comfortable with it."
         />
         <CardBody>
-          <ul className="flex list-disc flex-col gap-2.5 pl-5 text-sm text-pretty text-text-secondary marker:text-text-muted">
+          <ul className="flex max-w-prose list-disc flex-col gap-2.5 pl-5 text-sm text-pretty text-text-secondary marker:text-text-muted">
             <li>Your name, email address, time zone and base currency.</li>
             <li>Your date of birth, used only for the age check at sign-up and not shared.</li>
             <li>
-              Everything you enter: accounts, transactions, budgets, trades and notes. All of it is
-              entered by you — {brand.name} connects to no bank, broker or data provider.
+              Everything you add: accounts, transactions, budgets, trades and notes. All of it comes
+              from you: {brand.name} connects to no bank or broker.
             </li>
             <li>
               A security log of sign-ins, sign-outs and account changes, with the IP address and
@@ -45,24 +57,27 @@ export default async function PrivacySettingsPage() {
 
       <Card>
         <CardHeader title="Your consents" description="What you have agreed to, and when." />
-        <CardBody className="p-0 sm:px-0">
+        <CardBody className="p-0">
           <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
             {consents.length === 0 && (
-              <li className="px-5 py-4 text-sm text-text-muted sm:px-6">Nothing recorded.</li>
+              <li className="px-5 py-4 text-sm text-text-muted">Nothing recorded.</li>
             )}
             {consents.map((consent) => (
               <li
                 key={consent.id}
-                className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 transition-colors hover:bg-surface-overlay/40 sm:px-6"
+                className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 px-5 py-3.5"
               >
                 <span className="text-sm font-medium text-text-primary">
-                  {consent.kind.replace(/_/g, ' ')}
+                  {CONSENT_LABELS[consent.kind] ?? consent.kind.replace(/_/g, ' ')}
                 </span>
                 <span className="numeric text-xs text-text-muted">
-                  v{consent.documentVersion} ·{' '}
                   {consent.revokedAt
-                    ? `withdrawn ${consent.revokedAt.toISOString().slice(0, 10)}`
-                    : `given ${consent.grantedAt.toISOString().slice(0, 10)}`}
+                    ? `Withdrawn ${day.format(consent.revokedAt)}`
+                    : `Agreed ${day.format(consent.grantedAt)}`}{' '}
+                  · version of{' '}
+                  {ISO_DAY.test(consent.documentVersion)
+                    ? version.format(new Date(consent.documentVersion))
+                    : consent.documentVersion}
                 </span>
               </li>
             ))}
@@ -85,7 +100,7 @@ export default async function PrivacySettingsPage() {
               <a
                 href="/api/account/export"
                 download
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-strong bg-surface-raised px-4.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay"
               >
                 <Download aria-hidden className="size-4 text-text-secondary" />
                 Download export
@@ -95,8 +110,8 @@ export default async function PrivacySettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Notices" />
-          <CardBody className="flex flex-col gap-1 px-2 sm:px-3">
+          <CardHeader title="Notices" description="The documents behind your consents." />
+          <CardBody className="divide-y divide-border-subtle/70 border-t border-border-subtle/70 p-0">
             <Link href="/legal/privacy" className={NOTICE_LINK}>
               Privacy notice
               <ChevronRight
@@ -118,7 +133,7 @@ export default async function PrivacySettingsPage() {
       <Card tone="negative">
         <CardHeader
           title="Delete your account"
-          description="Permanent. Everything above is removed and cannot be recovered."
+          description="This is permanent. Nothing can be recovered afterwards."
         />
         <CardBody>
           <DeleteAccountForm hasPassword={user.passwordHash !== repo.NO_PASSWORD} />

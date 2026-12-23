@@ -1,21 +1,13 @@
 'use client';
 
 import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import {
-  Activity,
-  ArrowDownRight,
-  ArrowUpRight,
-  Bell,
-  BellRing,
-  Check,
-  Plus,
-  Unplug,
-} from 'lucide-react';
+import { Activity, ArrowDownRight, ArrowUpRight, Bell, BellRing, Check, Plus } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { controlClass } from '@/components/ui/form';
 import { Sheet } from '@/components/ui/sheet';
+import { EmptyState } from '@/components/ui/states';
 import {
   binanceIdFor,
   CATALOG,
@@ -95,9 +87,36 @@ export type AlertView = {
   direction: 'above' | 'below';
   target: string;
   active: boolean;
-  firedAt: string | null;
+  /** When it went off, already worded in the user's time zone. */
+  firedWhen: string | null;
   firedPrice: string | null;
 };
+
+/** The header's button. It shares the list with the board through storage. */
+export function AddMarkets({
+  keyedEnabled,
+  intervalSeconds,
+}: {
+  keyedEnabled: boolean;
+  intervalSeconds: number;
+}) {
+  const [watchlist, setWatchlist] = useWatchlist();
+  return (
+    <Sheet
+      label="Add markets"
+      variant="secondary"
+      description={
+        keyedEnabled
+          ? `Tap to add or remove. Crypto updates live; the rest every ${every(intervalSeconds)}.`
+          : 'Tap to add or remove. Crypto updates live.'
+      }
+      icon={<Plus />}
+      className="w-full sm:w-auto"
+    >
+      <Picker watchlist={watchlist} onChange={setWatchlist} />
+    </Sheet>
+  );
+}
 
 export function LiveMarkets({
   provider,
@@ -112,7 +131,7 @@ export function LiveMarkets({
   alerts?: AlertView[];
 }) {
   const keyedEnabled = provider !== null;
-  const [watchlist, setWatchlist] = useWatchlist();
+  const [watchlist] = useWatchlist();
   const instruments = watchlist.map(resolveInstrument).filter((i): i is Instrument => !!i);
   const crypto = instruments.filter((i) => i.feed === 'binance');
   const keyed = instruments.filter((i) => i.feed === 'keyed');
@@ -126,22 +145,6 @@ export function LiveMarkets({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <StreamBadge state={crypto.length ? binance.state : null} />
-        <Sheet
-          label="Add markets"
-          variant="secondary"
-          description={
-            keyedEnabled
-              ? `Tap to add or remove. Crypto updates live; the rest every ${every(intervalSeconds)}.`
-              : 'Tap to add or remove. Crypto updates live.'
-          }
-          icon={<Plus />}
-        >
-          <Picker watchlist={watchlist} onChange={setWatchlist} />
-        </Sheet>
-      </div>
-
       {crypto.length > 0 && (
         <Card as="section" labelledBy="markets-crypto">
           <PanelHead>
@@ -149,13 +152,13 @@ export function LiveMarkets({
               id="markets-crypto"
               className="text-base font-semibold tracking-tight text-text-primary"
             >
-              Crypto{' '}
-              <span className="text-sm font-normal text-text-muted">· live from Binance</span>
+              Crypto <span className="text-sm font-normal text-text-muted">from Binance</span>
             </h2>
+            <StreamStatus state={binance.state} />
           </PanelHead>
           <Board>
             {crypto.map((i) => (
-              <Tile
+              <QuoteRow
                 key={i.id}
                 instrument={i}
                 quote={binance.quotes[i.id.slice(3)]}
@@ -179,29 +182,22 @@ export function LiveMarkets({
               Gold, forex &amp; stocks{' '}
               <span className="text-sm font-normal text-text-muted">
                 {keyedEnabled
-                  ? `· from ${provider}, every ${every(intervalSeconds)}`
-                  : '· not connected yet'}
+                  ? `from ${provider}, every ${every(intervalSeconds)}`
+                  : 'not connected yet'}
               </span>
             </h2>
           </PanelHead>
           {!keyedEnabled && (
-            <div className="flex items-start gap-3 border-t border-border-subtle/70 bg-surface-inset/40 px-5 py-4 sm:px-6">
-              <span
-                aria-hidden
-                className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-overlay text-text-muted ring-1 ring-border-subtle ring-inset"
-              >
-                <Unplug className="size-3.5" />
-              </span>
-              <p className="max-w-prose text-sm text-pretty text-text-secondary">
+            <p className="border-t border-border-subtle px-5 py-4 text-sm text-pretty text-text-secondary sm:px-6">
+              <span className="block max-w-prose">
                 Spot gold, forex and shares need a market-data connection, which this site has not
-                set up yet. Crypto above is live now. Until then, the gold token (PAXG) follows the
-                gold price closely.
-              </p>
-            </div>
+                set up yet. Until then, the gold token (PAXG) follows the gold price closely.
+              </span>
+            </p>
           )}
           <Board>
             {keyed.map((i) => (
-              <Tile
+              <QuoteRow
                 key={i.id}
                 instrument={i}
                 quote={others.quotes[i.id]}
@@ -231,15 +227,13 @@ export function LiveMarkets({
       {alerts.length > 0 && <AlertList alerts={alerts} locale={locale} />}
 
       {instruments.length === 0 && (
-        <div className="flex flex-col items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-border-subtle px-6 py-14 text-center">
-          <span
-            aria-hidden
-            className="inline-flex size-11 items-center justify-center rounded-[var(--radius-card)] bg-trading/12 text-trading ring-1 ring-trading/25 ring-inset"
-          >
-            <Activity className="size-5" />
-          </span>
-          <p className="text-sm text-text-secondary">Your list is empty. Tap Add markets.</p>
-        </div>
+        <Card as="div">
+          <EmptyState
+            icon={<Activity aria-hidden />}
+            title="Your list is empty"
+            description="Tap Add markets to choose the prices you want to watch."
+          />
+        </Card>
       )}
 
       <p className="max-w-prose text-xs text-pretty text-text-muted">
@@ -253,53 +247,40 @@ export function LiveMarkets({
 /** A panel's title row: the section name, quiet and left-aligned. */
 function PanelHead({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2.5 px-5 py-4 sm:px-6">
-      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-trading" />
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-4 sm:px-6">
       {children}
     </div>
   );
 }
 
-/**
- * Tiles on one ruled board, the way a quote screen sets them: hairlines
- * between cells instead of a gap between cards. The list runs a pixel past
- * the panel on the right and bottom so the outer cells' rules fall under
- * the panel's own border.
- */
+/** One market to a line, ruled like a statement. */
 function Board({ children }: { children: ReactNode }) {
   return (
-    <div className="border-t border-border-subtle/70">
-      <ul className="-mr-px -mb-px grid sm:grid-cols-2 lg:grid-cols-3">{children}</ul>
-    </div>
+    <ul className="divide-y divide-border-subtle border-t border-border-subtle">{children}</ul>
   );
 }
 
-function StreamBadge({ state }: { state: StreamState | null }) {
-  if (state === null) return <span />;
+/** The one place that says whether crypto is ticking, so no row has to. */
+function StreamStatus({ state }: { state: StreamState }) {
   const live = state === 'live';
   return (
     <span
       role="status"
       className={cn(
-        'inline-flex h-8 items-center gap-2 rounded-[var(--radius-control)] border px-3 text-xs font-medium',
-        live
-          ? 'border-positive/30 bg-positive-soft text-positive'
-          : 'border-border-subtle bg-surface-raised text-text-secondary ',
+        'inline-flex items-center gap-2 text-sm font-medium',
+        live ? 'text-positive' : 'text-text-secondary',
       )}
     >
       <span
         aria-hidden
-        className={cn(
-          'size-1.5 rounded-full',
-          live ? 'bg-positive ring-4 ring-positive/20' : 'bg-text-muted',
-        )}
+        className={cn('size-2 rounded-full', live ? 'bg-positive' : 'bg-text-muted')}
       />
       {live ? 'Live' : state === 'connecting' ? 'Connecting…' : 'Reconnecting…'}
     </span>
   );
 }
 
-type TileStatus =
+type RowStatus =
   | 'live'
   | 'waiting'
   | 'polled'
@@ -308,7 +289,13 @@ type TileStatus =
   | { error: string }
   | { asOf: number; stale: boolean };
 
-function Tile({
+/**
+ * A market on one line. On a phone: name and price on top, ticker and change
+ * beneath, the day's range last. From `sm` the range takes its own column,
+ * and from `lg` the session's line does too. With no price yet, the reason
+ * stands where the price will be.
+ */
+function QuoteRow({
   instrument,
   quote,
   status,
@@ -318,188 +305,176 @@ function Tile({
 }: {
   instrument: Instrument;
   quote: Quote | undefined;
-  status: TileStatus;
+  status: RowStatus;
   locale: string;
   alerts: AlertView[];
   canAlert: boolean;
 }) {
   const change = quote?.changePercent ?? null;
   const up = change !== null && change >= 0;
+  const note = statusNote(status, !!quote, locale);
 
   return (
-    <li className="flex min-w-0 flex-col gap-4 border-r border-b border-border-subtle/70 px-5 pt-4 pb-5 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/30 sm:px-6">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 pt-1">
-          <p className="truncate text-sm font-semibold text-text-primary">{instrument.label}</p>
-          <p className="numeric mt-0.5 truncate text-2xs font-medium tracking-wide text-text-muted">
-            {instrument.ticker}
-          </p>
-        </div>
-        <div className="-mr-2 flex shrink-0 items-center gap-1">
-          <TileChip status={status} hasQuote={!!quote} locale={locale} />
-          {canAlert && (
-            <Sheet
-              label={`Alert for ${instrument.label}`}
-              iconOnly
-              variant="ghost"
-              icon={alerts.length > 0 ? <BellRing /> : <Bell />}
-              className={alerts.length > 0 ? 'text-warning' : undefined}
-            >
-              <AlertForm
-                instrumentId={instrument.id}
-                label={instrument.label}
-                price={quote?.price ?? null}
-              />
-            </Sheet>
-          )}
-        </div>
+    <li
+      className={cn(
+        'grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-0.5 px-5 py-3.5',
+        'sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:gap-x-6 sm:px-6',
+        'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto]',
+        'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40',
+      )}
+    >
+      <p className="col-start-1 row-start-1 truncate text-sm font-semibold text-text-primary">
+        {instrument.label}
+      </p>
+      <p className="col-start-1 row-start-2 truncate text-xs text-text-muted">
+        <span className="numeric">{instrument.ticker}</span>
+        {quote && note && (
+          <>
+            {' · '}
+            <span className={cn(note.warn && 'text-warning')}>{note.text}</span>
+          </>
+        )}
+      </p>
+
+      <div className="col-start-2 row-span-2 row-start-1 max-lg:hidden">
+        <MiniChart values={quote?.history ?? []} up={up} />
       </div>
 
-      <div>
-        <p className="numeric text-3xl leading-none font-semibold tracking-tight text-text-primary">
-          {quote ? (
-            <span
-              key={quote.tick}
-              data-direction={quote.direction}
-              className={cn(
-                'rounded-md',
-                quote.direction === 'up' && 'nf-tick-up',
-                quote.direction === 'down' && 'nf-tick-down',
-              )}
-            >
-              {formatPrice(quote.price, locale)}
-            </span>
-          ) : (
-            <span className="font-normal text-text-muted">—</span>
-          )}
+      {quote && quote.high !== null && quote.low !== null && (
+        <p className="numeric col-span-2 col-start-1 row-start-3 text-xs text-text-muted sm:col-span-1 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:text-right lg:col-start-3">
+          H {formatPrice(quote.high, locale)} · L {formatPrice(quote.low, locale)}
         </p>
+      )}
 
-        <div className="mt-2.5 flex min-h-4 items-center justify-between gap-3 text-xs">
-          {change !== null ? (
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                className={cn(
-                  'numeric inline-flex items-center gap-0.5 font-semibold',
-                  up ? 'text-positive' : 'text-negative',
-                )}
-              >
-                {up ? (
-                  <ArrowUpRight aria-hidden className="size-3.5" />
-                ) : (
-                  <ArrowDownRight aria-hidden className="size-3.5" />
-                )}
-                {up ? '+' : ''}
-                {change.toFixed(2)}%
-              </span>
-              <span className="text-text-muted">
-                {instrument.feed === 'binance' ? '24h' : 'today'}
-              </span>
-            </span>
-          ) : (
-            <span />
+      {quote ? (
+        <p className="numeric col-start-2 row-start-1 text-right text-lg leading-6 font-semibold text-text-primary sm:col-start-3 sm:text-xl lg:col-start-4">
+          <span
+            key={quote.tick}
+            data-direction={quote.direction}
+            className={cn(
+              'rounded-md',
+              quote.direction === 'up' && 'nf-tick-up',
+              quote.direction === 'down' && 'nf-tick-down',
+            )}
+          >
+            {formatPrice(quote.price, locale)}
+          </span>
+        </p>
+      ) : (
+        <p
+          className={cn(
+            'col-start-2 row-span-2 row-start-1 max-w-44 justify-self-end text-right text-sm text-pretty sm:col-start-3 lg:col-start-4',
+            note?.warn ? 'text-warning' : 'text-text-muted',
+            // Without a bell beside it, the text ends on the row's own edge.
+            !canAlert && '-mr-3 sm:-mr-6',
           )}
-          {quote && quote.high !== null && quote.low !== null && (
-            <span className="numeric truncate text-text-muted">
-              H {formatPrice(quote.high, locale)} · L {formatPrice(quote.low, locale)}
-            </span>
-          )}
+        >
+          {note?.text}
+        </p>
+      )}
+
+      {change !== null && (
+        <p className="col-start-2 row-start-2 flex items-center justify-end gap-1.5 text-xs sm:col-start-3 lg:col-start-4">
+          <span
+            className={cn(
+              'numeric inline-flex items-center gap-0.5 font-semibold',
+              up ? 'text-positive' : 'text-negative',
+            )}
+          >
+            {up ? (
+              <ArrowUpRight aria-hidden className="size-3.5" />
+            ) : (
+              <ArrowDownRight aria-hidden className="size-3.5" />
+            )}
+            {up ? '+' : ''}
+            {change.toFixed(2)}%
+          </span>
+          <span className="text-text-muted">{instrument.feed === 'binance' ? '24h' : 'today'}</span>
+        </p>
+      )}
+
+      {canAlert && (
+        <div className="col-start-3 row-span-2 row-start-1 -mr-3 sm:col-start-4 lg:col-start-5">
+          <Sheet
+            label={`Alert for ${instrument.label}`}
+            iconOnly
+            variant="ghost"
+            icon={alerts.length > 0 ? <BellRing /> : <Bell />}
+            className={cn('size-10', alerts.length > 0 && 'text-accent')}
+          >
+            <AlertForm
+              instrumentId={instrument.id}
+              label={instrument.label}
+              price={quote?.price ?? null}
+            />
+          </Sheet>
         </div>
-      </div>
-
-      <MiniChart values={status === 'unconnected' ? [] : (quote?.history ?? [])} up={up} />
+      )}
 
       {alerts.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5">
+        <ul className="col-span-full flex flex-wrap items-center gap-x-4 text-xs text-text-secondary">
           {alerts.map((a) => (
-            <li
-              key={a.id}
-              className="numeric inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-border-subtle bg-surface-inset px-2 py-0.5 text-2xs font-medium text-text-secondary"
-            >
-              <BellRing aria-hidden className="size-3 text-warning" />
+            <li key={a.id} className="numeric inline-flex items-center gap-1.5">
+              <BellRing aria-hidden className="size-3 text-accent" />
               {a.direction === 'above' ? 'Above' : 'Below'} {formatPrice(Number(a.target), locale)}
             </li>
           ))}
         </ul>
       )}
-
       {quote?.stale && quote.note && (
-        <p className="text-xs text-pretty text-warning">{quote.note}. Showing the last price.</p>
+        <p className="col-span-full text-xs text-pretty text-warning">
+          {quote.note}. Showing the last price.
+        </p>
       )}
-      {instrument.note && <p className="text-xs text-pretty text-text-muted">{instrument.note}</p>}
+      {instrument.note && (
+        <p className="col-span-full text-xs text-pretty text-text-muted">{instrument.note}</p>
+      )}
     </li>
   );
 }
 
-function TileChip({
-  status,
-  hasQuote,
-  locale,
-}: {
-  status: TileStatus;
-  hasQuote: boolean;
-  locale: string;
-}) {
-  const clock = (ms: number) =>
-    new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(ms);
-  const [text, tone] =
-    typeof status === 'object'
-      ? 'error' in status
-        ? [status.error, 'warn']
-        : status.asOf > 0
-          ? [
-              `${status.stale ? 'As of' : 'Updated'} ${clock(status.asOf)}`,
-              status.stale ? 'warn' : 'muted',
-            ]
-          : ['Updated', 'muted']
-      : status === 'live'
-        ? hasQuote
-          ? ['Live', 'live']
-          : ['Waiting…', 'muted']
-        : status === 'waiting'
-          ? ['Connecting…', 'muted']
-          : status === 'polled'
-            ? [hasQuote ? 'Updated' : 'Loading…', 'muted']
-            : status === 'closed'
-              ? ['Market closed', 'muted']
-              : ['Not connected', 'muted'];
-
-  return (
-    <span
-      className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-0.5 text-2xs font-medium whitespace-nowrap',
-        tone === 'live' && 'border-positive/30 bg-positive-soft text-positive',
-        tone === 'warn' && 'border-warning/30 bg-warning-soft text-warning',
-        tone === 'muted' && 'border-border-subtle bg-surface-inset/60 text-text-muted',
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          'size-1.5 shrink-0 rounded-full',
-          tone === 'live' && 'bg-positive',
-          tone === 'warn' && 'bg-warning',
-          tone === 'muted' && 'bg-text-muted/50',
-        )}
-      />
-      {text}
-    </span>
-  );
+/** What to say about a price's age, or why there is none. Nothing when live. */
+function statusNote(
+  status: RowStatus,
+  hasQuote: boolean,
+  locale: string,
+): { text: string; warn?: boolean } | null {
+  if (typeof status === 'object') {
+    if ('error' in status) return { text: status.error, warn: true };
+    if (status.asOf <= 0) return { text: 'Updated' };
+    // A price from another day says which, or it reads as today's.
+    const today = new Date(status.asOf).toDateString() === new Date().toDateString();
+    const clock = new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      minute: '2-digit',
+      ...(!today && { day: 'numeric', month: 'short' }),
+    });
+    return {
+      text: `${status.stale ? 'As of' : 'Updated'} ${clock.format(status.asOf)}`,
+      warn: status.stale,
+    };
+  }
+  switch (status) {
+    case 'live':
+      return hasQuote ? null : { text: 'Waiting…' };
+    case 'waiting':
+      return { text: hasQuote ? 'Last price' : 'Waiting…' };
+    case 'polled':
+      return { text: hasQuote ? 'Updated' : 'Loading…' };
+    case 'closed':
+      return { text: 'Market closed' };
+    case 'unconnected':
+      return { text: 'Not connected' };
+  }
 }
 
 /**
  * The session's ticks as a quiet line: muted ink for the history, a dashed
  * rule at where the session started, and only the latest point in the
- * direction's colour. Until there is a line to draw, the rule alone holds
- * the space, so a tile waiting for data keeps its shape.
+ * direction's colour. Until there is a line to draw, nothing.
  */
 function MiniChart({ values, up }: { values: number[]; up: boolean }) {
-  if (values.length < 2) {
-    return (
-      <div aria-hidden className="relative h-10">
-        <span className="absolute inset-x-0 top-1/2 border-t border-dashed border-border-subtle" />
-      </div>
-    );
-  }
+  if (values.length < 2) return null;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
@@ -508,7 +483,7 @@ function MiniChart({ values, up }: { values: number[]; up: boolean }) {
   const start = y(values[0]!);
   const end = y(values[values.length - 1]!);
   return (
-    <div aria-hidden className="relative h-10">
+    <div aria-hidden className="relative h-9">
       <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="size-full overflow-visible">
         <line
           x1="0"
@@ -587,7 +562,7 @@ function Picker({
                   disabled={blocked}
                   onClick={() => toggle(i.id)}
                   className={cn(
-                    'inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 text-sm',
+                    'inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] border px-3.5 text-sm',
                     'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                     on
                       ? 'border-accent/50 bg-accent-soft text-text-primary'
@@ -659,14 +634,6 @@ function Picker({
 /* --------------------------------------------------------------- alerts --- */
 
 function AlertList({ alerts, locale }: { alerts: AlertView[]; locale: string }) {
-  const when = (iso: string) =>
-    new Intl.DateTimeFormat(locale, {
-      day: 'numeric',
-      month: 'short',
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(new Date(iso));
-
   return (
     <Card as="section" labelledBy="markets-alerts">
       <PanelHead>
@@ -676,11 +643,11 @@ function AlertList({ alerts, locale }: { alerts: AlertView[]; locale: string }) 
         >
           Your alerts{' '}
           <span className="text-sm font-normal text-text-muted">
-            · {alerts.filter((a) => a.active).length} waiting
+            {alerts.filter((a) => a.active).length} waiting
           </span>
         </h2>
       </PanelHead>
-      <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
+      <ul className="divide-y divide-border-subtle border-t border-border-subtle">
         {alerts.map((a) => {
           const instrument = resolveInstrument(a.instrumentId);
           const name = instrument?.label ?? a.instrumentId.slice(3);
@@ -690,34 +657,23 @@ function AlertList({ alerts, locale }: { alerts: AlertView[]; locale: string }) 
               key={a.id}
               className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/40 sm:px-6"
             >
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  aria-hidden
-                  className={cn(
-                    'inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-inset ring-1 ring-border-subtle ring-inset',
-                    a.active ? 'text-warning' : 'text-text-muted',
-                  )}
-                >
-                  {a.active ? <BellRing className="size-3.5" /> : <Bell className="size-3.5" />}
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-text-primary">
-                    {name}{' '}
-                    <span className="numeric font-normal text-text-secondary">
-                      {a.direction === 'above' ? 'above' : 'below'}{' '}
-                      {formatPrice(Number(a.target), locale)}
-                    </span>
-                  </p>
-                  <p className="numeric text-xs text-text-muted">
-                    {a.active
-                      ? 'Waiting'
-                      : a.firedAt
-                        ? `Went off ${when(a.firedAt)}${a.firedPrice ? ` at ${formatPrice(Number(a.firedPrice), locale)}` : ''}`
-                        : 'Off'}
-                  </p>
-                </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-pretty text-text-primary">
+                  {name}{' '}
+                  <span className="numeric font-normal text-text-secondary">
+                    {a.direction === 'above' ? 'above' : 'below'}{' '}
+                    {formatPrice(Number(a.target), locale)}
+                  </span>
+                </p>
+                <p className="numeric mt-0.5 text-xs text-pretty text-text-muted">
+                  {a.active
+                    ? 'Waiting'
+                    : a.firedWhen
+                      ? `Went off${a.firedPrice ? ` at ${formatPrice(Number(a.firedPrice), locale)}` : ''} · ${a.firedWhen}`
+                      : 'Off'}
+                </p>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="-mr-3 flex shrink-0 items-center gap-1">
                 {!a.active && <RearmAlertButton id={a.id} label={label} />}
                 <RemoveAlertButton id={a.id} label={label} />
               </div>

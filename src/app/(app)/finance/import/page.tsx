@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import { FileUp, Wallet } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/money';
 import { Sheet } from '@/components/ui/sheet';
 import { AddAccountForm } from '../forms';
 import { EmptyState } from '@/components/ui/states';
+import { todayFor } from '@/modules/dashboard/service';
 import * as repo from '@/modules/finance/repository';
 import { ImportWizard } from './wizard';
 
@@ -43,18 +44,12 @@ export default async function ImportPage() {
         </Card>
       ) : (
         <Card>
-          <CardHeader
-            title="Statement"
-            icon={<FileUp className="size-4" />}
-            description="PDF e-statements, password-locked ones too, or CSV. Scanned paper statements can't be read."
+          <ImportWizard
+            accounts={accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))}
+            categories={categories.filter((c) => c.kind === 'expense').map((c) => c.name)}
+            locale={user.locale || 'en-IN'}
+            today={todayFor(user.timezone)}
           />
-          <CardBody className="pt-4 pb-6">
-            <ImportWizard
-              accounts={accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))}
-              categories={categories.filter((c) => c.kind === 'expense').map((c) => c.name)}
-              locale={user.locale || 'en-IN'}
-            />
-          </CardBody>
         </Card>
       )}
     </div>

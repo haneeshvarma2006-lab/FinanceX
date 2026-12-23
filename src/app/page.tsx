@@ -7,7 +7,6 @@ import { ConnectedFlows } from '@/components/landing/connected-flows';
 import { FeatureBento } from '@/components/landing/feature-bento';
 import { FinalCta } from '@/components/landing/final-cta';
 import { Hero } from '@/components/landing/hero';
-import { MotionRoot } from '@/components/landing/motion';
 import { SiteFooter } from '@/components/landing/site-footer';
 import { SiteNav } from '@/components/landing/site-nav';
 
@@ -21,11 +20,10 @@ export const metadata: Metadata = {
 /**
  * The marketing page.
  *
- * Sections are server components; only the motion wrappers run in the
- * browser. It shows to
- * everyone — signed in or not — so the front door is always the same; a
- * signed-in visitor just gets "Open app" where everyone else gets the
- * sign-up buttons.
+ * Sections are server components; only the theme switch and the phone menu
+ * run in the browser. It shows to everyone, signed in or not, so the front
+ * door is always the same; a signed-in visitor just gets "Open app" where
+ * everyone else gets the sign-up buttons.
  */
 export default async function LandingPage() {
   const signedIn = Boolean(await getCurrentUser());
@@ -37,17 +35,15 @@ export default async function LandingPage() {
         'selection:bg-brand-signal/25',
       )}
     >
-      <MotionRoot>
-        <SiteNav signedIn={signedIn} />
-        <main id="main">
-          <Hero signedIn={signedIn} />
-          <FeatureBento />
-          <ConnectedFlows />
-          <Analytics />
-          <FinalCta signedIn={signedIn} />
-        </main>
-        <SiteFooter signedIn={signedIn} />
-      </MotionRoot>
+      <SiteNav signedIn={signedIn} />
+      <main id="main">
+        <Hero signedIn={signedIn} />
+        <FeatureBento />
+        <ConnectedFlows />
+        <Analytics />
+        <FinalCta signedIn={signedIn} />
+      </main>
+      <SiteFooter signedIn={signedIn} />
     </div>
   );
 }

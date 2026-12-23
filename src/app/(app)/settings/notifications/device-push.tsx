@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { BellRing, Check, Download, Share, Smartphone } from 'lucide-react';
+import { brand } from '@/lib/brand';
 import { Button } from '@/components/ui/button';
 import { Toast } from '@/components/ui/sheet';
 import {
@@ -63,7 +64,7 @@ async function detect(publicKey: string | null, known: readonly string[]): Promi
 }
 
 /**
- * "NestedFlow on this phone": install the app, and turn on notifications
+ * This device: install the app, and turn on notifications
  * that arrive even when it is closed.
  */
 export function DevicePush({
@@ -180,11 +181,9 @@ export function DevicePush({
   return (
     <div className="flex flex-col divide-y divide-border-subtle/70 border-t border-border-subtle/70">
       {/* ------------------------------------------------------- install */}
-      <section aria-labelledby="device-install" className="flex flex-col gap-3 px-5 py-4 sm:px-6">
+      <section aria-labelledby="device-install" className="flex flex-col gap-3 px-5 py-4">
         <div className="flex items-start gap-3">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-overlay text-text-secondary">
-            <Smartphone aria-hidden className="size-4" />
-          </span>
+          <Smartphone aria-hidden className="mt-0.5 size-4.5 shrink-0 text-text-muted" />
           <div className="min-w-0 flex-1">
             <h3 id="device-install" className="text-sm font-semibold text-text-primary">
               Install the app
@@ -193,9 +192,9 @@ export function DevicePush({
               {install === 'installed'
                 ? 'You are using the installed app.'
                 : install === 'available'
-                  ? 'Add NestedFlow to your home screen: it opens full screen, like any app.'
+                  ? `Add ${brand.name} to your home screen: it opens full screen, like any app.`
                   : install === 'ios'
-                    ? 'On iPhone: tap Share, then Add to Home Screen, then open NestedFlow from there.'
+                    ? `On iPhone: tap Share, then Add to Home Screen, then open ${brand.name} from there.`
                     : 'On your phone, open this site in Chrome and choose Install app from the ⋮ menu.'}
             </p>
           </div>
@@ -210,7 +209,7 @@ export function DevicePush({
           <Button
             type="button"
             variant="secondary"
-            className="self-start sm:ml-12"
+            className="self-start ml-7.5"
             onClick={() => void promptInstall()}
           >
             <Download aria-hidden className="size-4" />
@@ -220,11 +219,9 @@ export function DevicePush({
       </section>
 
       {/* ------------------------------------------------------- push */}
-      <section aria-labelledby="device-push" className="flex flex-col gap-3 px-5 py-4 sm:px-6">
+      <section aria-labelledby="device-push" className="flex flex-col gap-3 px-5 py-4">
         <div className="flex items-start gap-3">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-surface-overlay text-text-secondary">
-            <BellRing aria-hidden className="size-4" />
-          </span>
+          <BellRing aria-hidden className="mt-0.5 size-4.5 shrink-0 text-text-muted" />
           <div className="min-w-0 flex-1">
             <h3 id="device-push" className="text-sm font-semibold text-text-primary">
               Notifications on this device
@@ -247,12 +244,12 @@ export function DevicePush({
           </div>
         </div>
         {message && (
-          <p role="alert" className="text-xs text-negative sm:ml-12">
+          <p role="alert" className="text-xs text-negative ml-7.5">
             {message}
           </p>
         )}
         {(status === 'off' || status === 'on') && (
-          <div className="flex flex-wrap gap-2 sm:ml-12">
+          <div className="flex flex-wrap gap-2 ml-7.5">
             {status === 'off' ? (
               <Button type="button" onClick={() => void turnOn()} loading={busy}>
                 Turn on

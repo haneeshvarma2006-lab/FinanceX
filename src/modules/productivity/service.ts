@@ -1,4 +1,5 @@
 import { addDays, differenceInCalendarDays, parseISO } from 'date-fns';
+import { fromLocalField, wallClock } from '@/lib/dates';
 import { conflict, invalid, notFound, ok, type Result } from '@/lib/result';
 import * as repo from './repository';
 import { buildRule, nextOccurrence, RecurrenceError } from '@nestedflow/domain/productivity';
@@ -140,6 +141,7 @@ export async function completeTask(
   userId: string,
   id: string,
   now: Date = new Date(),
+  timeZone = 'UTC',
 ): Promise<Result<CompletionResult>> {
   const existing = await repo.findTask(userId, id);
   if (!existing) return notFound();
@@ -155,13 +157,16 @@ export async function completeTask(
 
   let next: Date | null;
   try {
-    next = nextOccurrence(existing.rrule, now);
+    // The rule counts days on the person's own calendar, not the server's.
+    next = nextOccurrence(existing.rrule, new Date(`${wallClock(now, timeZone)}Z`));
   } catch {
     // A corrupt rule must not block completing the task in front of the user.
     return ok({ task: completed, nextOccurrence: null });
   }
 
   if (!next) return ok({ task: completed, nextOccurrence: null });
+
+  const day = next.toISOString().slice(0, 10);
 
   const follower = await repo.insertTask(userId, {
     projectId: existing.projectId,
@@ -171,8 +176,12 @@ export async function completeTask(
     category: existing.category,
     priority: existing.priority,
     // Preserve the time of day from the original due date, on the new date.
-    dueAt: existing.dueAt ? next : null,
-    scheduledFor: existing.scheduledFor ? next.toISOString().slice(0, 10) : null,
+    dueAt: existing.dueAt
+      ? new Date(
+          fromLocalField(`${day}T${wallClock(existing.dueAt, timeZone).slice(11)}`, timeZone),
+        )
+      : null,
+    scheduledFor: existing.scheduledFor ? day : null,
     estimateMinutes: existing.estimateMinutes,
     rrule: existing.rrule,
     recurrenceParentId: existing.recurrenceParentId ?? existing.id,
@@ -517,14 +526,16 @@ export function describeProgress(goal: Goal, today: string): GoalProgress {
   /**
    * Off track compares progress against elapsed time, so a goal at 20% with
    * 80% of its window gone is flagged — which is the only point at which the
-   * warning is still actionable.
+   * warning is still actionable. A done-or-not goal has no halfway, so it is
+   * only behind once its date has passed.
    */
   let offTrack = false;
   if (goal.status === 'active' && goal.startsOn && goal.targetDate && daysRemaining !== null) {
     const total = differenceInCalendarDays(parseISO(goal.targetDate), parseISO(goal.startsOn));
     if (total > 0) {
       const elapsed = total - Math.max(0, daysRemaining);
-      const expectedPercent = (elapsed / total) * 100;
+      const expectedPercent =
+        kind !== 'milestone' ? (elapsed / total) * 100 : daysRemaining < 0 ? 100 : 0;
       offTrack = percent + 10 < expectedPercent;
     }
   }

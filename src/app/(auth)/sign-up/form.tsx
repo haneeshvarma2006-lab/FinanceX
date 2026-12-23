@@ -1,22 +1,25 @@
 'use client';
 
-import { useActionState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { CheckboxField, Field, FormAlert } from '@/components/ui/form';
 import { PasswordField } from '@/components/ui/password-field';
-import { signUpAction, type FormState } from '../actions';
+import { signUpAction } from '../actions';
+import { useAuthForm } from '../use-auth-form';
 import { brand } from '@/lib/brand';
 
 export function SignUpForm({
   googleEnabled,
+  canResetByEmail,
   initialEmail,
 }: {
   googleEnabled: boolean;
+  /** Without it, a forgotten password cannot be recovered, so say so here. */
+  canResetByEmail: boolean;
   /** Carried over from the landing page's early-access field. */
   initialEmail?: string;
 }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(signUpAction, {});
+  const { state, pending, form } = useAuthForm(signUpAction);
 
   return (
     <div className="flex flex-col gap-5">
@@ -24,7 +27,7 @@ export function SignUpForm({
         <>
           <a
             href="/api/auth/google"
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-strong bg-surface-raised px-4.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay"
           >
             Continue with Google
           </a>
@@ -36,7 +39,7 @@ export function SignUpForm({
         </>
       )}
 
-      <form action={action} className="flex flex-col gap-4" noValidate>
+      <form {...form} className="flex flex-col gap-4">
         {state.message && <FormAlert>{state.message}</FormAlert>}
 
         <Field
@@ -75,15 +78,34 @@ export function SignUpForm({
           error={state.fieldErrors?.dateOfBirth}
         />
 
-        <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset/60 px-4 py-4">
-          <CheckboxField
-            name="acceptedTerms"
-            label="I accept the terms and privacy notice"
-            hint="Both are drafts and have not been reviewed by a lawyer."
-          />
-          {state.fieldErrors?.acceptedTerms && (
-            <p className="-mt-2 pl-7 text-xs text-negative">{state.fieldErrors.acceptedTerms}</p>
-          )}
+        <div className="flex flex-col gap-4 border-t border-border-subtle pt-5">
+          <div>
+            <CheckboxField
+              id="accepted-terms"
+              name="acceptedTerms"
+              label="I accept the terms and privacy notice"
+              hint="Both are drafts and have not been reviewed by a lawyer."
+              required
+              aria-invalid={state.fieldErrors?.acceptedTerms ? true : undefined}
+              aria-describedby="accepted-terms-hint accepted-terms-error"
+            />
+            {state.fieldErrors?.acceptedTerms && (
+              <p id="accepted-terms-error" className="mt-1 pl-7 text-xs text-negative">
+                {state.fieldErrors.acceptedTerms}
+              </p>
+            )}
+            <p className="pl-7 text-xs text-text-muted">
+              Read the{' '}
+              <Link href="/legal/privacy" className="inline-block py-2 text-accent hover:underline">
+                privacy notice
+              </Link>{' '}
+              and{' '}
+              <Link href="/legal/terms" className="inline-block py-2 text-accent hover:underline">
+                terms
+              </Link>
+              .
+            </p>
+          </div>
 
           <CheckboxField
             name="marketingOptIn"
@@ -92,20 +114,14 @@ export function SignUpForm({
           />
         </div>
 
-        <p className="text-xs text-pretty text-text-muted">
-          Password reset by email is not available in this build — no mail provider is configured.
-          Keep your password somewhere safe. Read the{' '}
-          <Link href="/legal/privacy" className="text-accent hover:underline">
-            privacy notice
-          </Link>{' '}
-          and{' '}
-          <Link href="/legal/terms" className="text-accent hover:underline">
-            terms
-          </Link>
-          .
-        </p>
+        {!canResetByEmail && (
+          <p className="text-xs text-pretty text-text-muted">
+            Password reset by email is not available in this build — no mail provider is configured.
+            Keep your password somewhere safe.
+          </p>
+        )}
 
-        <Button type="submit" fullWidth loading={pending}>
+        <Button type="submit" fullWidth className="mt-2" loading={pending}>
           Create account
         </Button>
       </form>

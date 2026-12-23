@@ -48,7 +48,7 @@ export const projectSchema = z.object({
 });
 
 export const taskSchema = z.object({
-  title: z.string().trim().min(1, 'What needs doing?').max(240),
+  title: z.string().trim().min(1, 'Write what needs doing').max(240),
   notes: optionalText(4000),
   category: z.enum(TASK_CATEGORIES).optional().or(z.literal('')),
   projectId: z.string().length(36).optional().or(z.literal('')),

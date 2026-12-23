@@ -21,24 +21,62 @@ function Tile({
   return (
     <div className={cn('flex min-w-0 flex-col gap-1', className)}>
       <dt className="text-sm opacity-85">{label}</dt>
-      <dd className="flex min-w-0 flex-col gap-2">{children}</dd>
-      {detail && <p className="text-xs text-pretty opacity-75">{detail}</p>}
+      <dd className={cn('flex min-w-0 flex-col gap-1', !detail && 'grow')}>{children}</dd>
+      {detail && <dd className="text-xs text-pretty text-text-secondary">{detail}</dd>}
     </div>
+  );
+}
+
+/**
+ * A figure that always stays on one line: set at the size of `className`, and
+ * scaled down only when the text would be wider than its tile.
+ */
+function Figure({
+  text,
+  className,
+  children = text,
+}: {
+  /** The figure as shown, to know how wide it is. */
+  text: string;
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  // Widths in em, a touch over the display face's own: digits, then commas and points.
+  const narrow = text.match(/[,.\s]/g)?.length ?? 0;
+  const em = (text.length - narrow) * 0.68 + narrow * 0.28;
+
+  return (
+    <span
+      className={cn(
+        '@container block overflow-hidden font-display font-bold tracking-display',
+        className,
+      )}
+    >
+      <span
+        className="block leading-tight whitespace-nowrap"
+        style={{ fontSize: `min(1em, ${(100 / em).toFixed(2)}cqi)` }}
+      >
+        <span className="stat-roll">{children}</span>
+      </span>
+    </span>
   );
 }
 
 /** The four supporting figures: a ruled two-by-two beside the slab. */
 const INNER = 'bg-surface-raised p-4 sm:p-5';
 
-const VALUE =
-  'stat-roll numeric font-display text-2xl font-bold tracking-display text-text-primary';
-const EMPTY = 'text-sm text-text-secondary';
-const EMPTY_LINK = cn(
-  EMPTY,
-  'w-fit underline decoration-border-strong underline-offset-4 hover:text-text-primary hover:decoration-current',
-);
+const VALUE = 'numeric text-2xl text-text-primary';
+const EMPTY = 'py-1 text-sm text-text-secondary';
+const EMPTY_LINK =
+  '-mt-1 flex min-h-10 w-fit items-center text-sm font-medium text-accent hover:underline';
 
-const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+/** Holds a count and its words together when a caption wraps. */
+const NBSP = '\u00a0';
+
+const month = (yyyyMm: string, style: 'short' | 'long') =>
+  new Intl.DateTimeFormat('en-GB', { month: style, timeZone: 'UTC' }).format(
+    new Date(`${yyyyMm}-15T12:00:00Z`),
+  );
 
 /**
  * Five figures for the whole system: what you own, what you keep, how far
@@ -50,6 +88,10 @@ const MONTH = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC'
  */
 export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string }) {
   const { netWorth, savingsRate, goals, trading, tasks } = wealth;
+  const money = (minor: bigint) => formatMoney(minor, wealth.currency, { locale });
+
+  const trend = netWorth && netWorth.trend.length >= 2 ? netWorth.trend : null;
+  const change = trend ? trend[trend.length - 1]!.minor - trend[0]!.minor : 0n;
 
   return (
     <Card>
@@ -57,48 +99,76 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
       <dl className="grid grid-cols-2 gap-px bg-border-subtle lg:grid-cols-4">
         <Tile
           label={`Net worth in ${wealth.currency}`}
-          className="col-span-2 justify-center gap-2 bg-slab p-5 text-slab-ink sm:p-7 lg:row-span-2"
-          detail={
-            netWorth && netWorth.trend.length >= 2
-              ? `${MONTH.format(new Date(`${netWorth.trend[0]!.month}-15T12:00:00Z`))} to now`
-              : undefined
-          }
+          className="col-span-2 bg-slab p-5 text-slab-ink sm:px-7 lg:row-span-2"
         >
           {netWorth ? (
             <>
-              <span className="block overflow-hidden pb-1">
-                <span className="stat-roll font-display text-5xl leading-none font-bold tracking-display wrap-anywhere sm:text-6xl">
-                  <Money minor={netWorth.minor} currency={wealth.currency} locale={locale} />
-                </span>
-              </span>
-              <Sparkline
-                accent="slab"
-                values={netWorth.trend.map((p) => p.minor)}
-                label={`Net worth by month: ${netWorth.trend
-                  .map(
-                    (p) =>
-                      `${MONTH.format(new Date(`${p.month}-15T12:00:00Z`))} ${formatMoney(p.minor, wealth.currency, { locale })}`,
-                  )
-                  .join(', ')}`}
-                className="mt-2 h-12"
-              />
+              <Figure text={money(netWorth.minor)} className="text-5xl sm:text-6xl">
+                <Money minor={netWorth.minor} currency={wealth.currency} locale={locale} />
+              </Figure>
+              {!trend && <p className="text-sm">The trend line starts next month.</p>}
+              {trend && (
+                <>
+                  <p className="text-sm text-pretty">
+                    {change === 0n ? (
+                      'No change'
+                    ) : (
+                      <>
+                        {change > 0n ? 'Up' : 'Down'}{' '}
+                        <span className="numeric font-semibold whitespace-nowrap">
+                          {money(change < 0n ? -change : change)}
+                        </span>
+                      </>
+                    )}{' '}
+                    since the end of {month(trend[0]!.month, 'long')}
+                  </p>
+                  <div className="mt-auto pt-6">
+                    <Sparkline
+                      accent="slab"
+                      values={trend.map((p) => p.minor)}
+                      label={`Net worth by month: ${trend
+                        .map((p) => `${month(p.month, 'short')} ${money(p.minor)}`)
+                        .join(', ')}`}
+                      className="h-14 lg:h-16"
+                    />
+                    <p aria-hidden className="mt-3 flex justify-between text-xs opacity-85">
+                      <span>{month(trend[0]!.month, 'short')}</span>
+                      <span>Now</span>
+                    </p>
+                  </div>
+                </>
+              )}
             </>
           ) : (
-            <Link href="/finance" className="w-fit underline underline-offset-4">
-              Add an account to start
-            </Link>
+            <>
+              <Link
+                href="/finance"
+                className="flex min-h-10 w-fit items-center gap-2 font-display text-xl sm:text-2xl font-bold tracking-display underline-offset-4 hover:underline focus-visible:outline-slab-ink"
+              >
+                Add an account to start
+                <ArrowRight aria-hidden className="size-5 shrink-0" />
+              </Link>
+              <p className="text-sm text-pretty">Your net worth is what your accounts add up to.</p>
+            </>
           )}
         </Tile>
 
         <Tile
           label="Savings rate"
           className={INNER}
-          detail={savingsRate ? 'kept of this month’s income' : undefined}
+          detail={
+            savingsRate
+              ? savingsRate.percent < 0
+                ? 'spent more than this month’s income'
+                : 'kept of this month’s income'
+              : undefined
+          }
         >
           {savingsRate ? (
-            <span className={cn(VALUE, savingsRate.percent < 0 && 'text-negative')}>
-              {savingsRate.percent}%
-            </span>
+            <Figure
+              text={`${savingsRate.percent}%`}
+              className={cn(VALUE, savingsRate.percent < 0 && 'text-negative')}
+            />
           ) : (
             <span className={EMPTY}>No income yet this month</span>
           )}
@@ -107,10 +177,14 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
         <Tile
           label="Goals"
           className={INNER}
-          detail={goals ? `average of ${goals.active} · ${goals.onTrack} on pace` : undefined}
+          detail={
+            goals
+              ? `${goals.active === 1 ? 'progress on 1 goal' : `average of ${goals.active} goals`}, ${goals.onTrack}${NBSP}on${NBSP}pace`
+              : undefined
+          }
         >
           {goals ? (
-            <span className={VALUE}>{goals.averagePercent}%</span>
+            <Figure text={`${goals.averagePercent}%`} className={VALUE} />
           ) : (
             <Link href="/tasks/goals" className={EMPTY_LINK}>
               Set a goal
@@ -123,7 +197,7 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
           className={INNER}
           detail={
             trading && trading.trades > 0
-              ? `${trading.trades} closed · ${trading.winRatePercent}% won`
+              ? `${trading.trades} closed, ${trading.winRatePercent}%${NBSP}won`
               : undefined
           }
         >
@@ -135,18 +209,25 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
             <span className={EMPTY}>No trades closed</span>
           ) : (
             <>
-              <span className={VALUE}>
+              <Figure
+                text={formatMoney(trading.netPnlMinor, trading.currency, {
+                  locale,
+                  signDisplay: 'always',
+                })}
+                className={VALUE}
+              >
                 <Money
                   minor={trading.netPnlMinor}
                   currency={trading.currency}
                   locale={locale}
                   signed
                 />
-              </span>
+              </Figure>
               <Sparkline
                 accent="trading"
                 values={trading.curve}
                 label={`Cumulative P&L over the last ${trading.curve.length} closed trades, ending at ${formatMoney(trading.curve[trading.curve.length - 1] ?? 0n, trading.currency, { locale })}`}
+                className="my-1"
               />
             </>
           )}
@@ -157,18 +238,21 @@ export function WealthPanel({ wealth, locale }: { wealth: Wealth; locale: string
           className={INNER}
           detail={
             tasks.planned > 0
-              ? `planned and done · ${tasks.completed} finished in all`
-              : `finished · ${tasks.lastWeekCompleted} last week`
+              ? `planned tasks done, ${tasks.completed}${NBSP}finished in${NBSP}all`
+              : `finished, ${tasks.lastWeekCompleted}${NBSP}last${NBSP}week`
           }
         >
-          <span className={VALUE}>
-            {tasks.planned > 0 ? `${tasks.plannedDone}/${tasks.planned}` : tasks.completed}
-          </span>
+          <Figure
+            text={
+              tasks.planned > 0 ? `${tasks.plannedDone}/${tasks.planned}` : `${tasks.completed}`
+            }
+            className={VALUE}
+          />
         </Tile>
       </dl>
       <Link
         href="/review"
-        className="flex items-center justify-between border-t border-border-subtle px-5 py-3 text-sm font-medium text-accent hover:bg-surface-overlay sm:px-7"
+        className="flex items-center justify-between border-t border-border-subtle px-4 py-3 text-sm font-medium text-accent -outline-offset-2 hover:bg-surface-overlay sm:px-7"
       >
         Weekly review
         <ArrowRight aria-hidden className="size-4" />

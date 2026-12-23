@@ -46,14 +46,12 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-3 rounded-full border border-negative/40 bg-negative/10 p-3 text-negative">
-        <AlertTriangle aria-hidden className="size-5" />
-      </div>
-      <p className="text-sm font-medium text-text-primary">{title}</p>
-      <p className="mt-1 max-w-sm text-sm text-pretty text-text-secondary">{description}</p>
+    <div role="alert" className="flex flex-col items-start px-5 py-6">
+      <AlertTriangle aria-hidden className="size-5 text-negative" />
+      <p className="mt-2 text-base font-semibold text-text-primary">{title}</p>
+      <p className="mt-0.5 max-w-prose text-sm text-pretty text-text-secondary">{description}</p>
       {onRetry && (
-        <Button variant="secondary" size="sm" className="mt-5" onClick={onRetry}>
+        <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
           <RefreshCw aria-hidden className="size-3.5" />
           Try again
         </Button>
@@ -68,12 +66,10 @@ export function PermissionDenied({
   description?: string;
 }) {
   return (
-    <div role="alert" className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="mb-3 rounded-full border border-border-subtle bg-surface-inset p-3 text-text-muted">
-        <Lock aria-hidden className="size-5" />
-      </div>
-      <p className="text-sm font-medium text-text-primary">Not available</p>
-      <p className="mt-1 max-w-sm text-sm text-pretty text-text-secondary">{description}</p>
+    <div role="alert" className="flex flex-col items-start px-5 py-6">
+      <Lock aria-hidden className="size-5 text-text-muted" />
+      <p className="mt-2 text-base font-semibold text-text-primary">Not available</p>
+      <p className="mt-0.5 max-w-prose text-sm text-pretty text-text-secondary">{description}</p>
     </div>
   );
 }

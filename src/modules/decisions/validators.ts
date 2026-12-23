@@ -32,7 +32,7 @@ const optionalText = (max: number, message: string) =>
     .optional();
 
 export const decisionSchema = z.object({
-  title: z.string().trim().min(1, 'What did you decide?').max(200, 'Keep it to one line'),
+  title: z.string().trim().min(1, 'Write what you decided').max(200, 'Keep it to one line'),
   area: z.enum(DECISION_AREAS).default('life'),
   reasoning: optionalText(4000, 'Keep the reasoning under 4,000 characters'),
   expected: optionalText(2000, 'Keep the expectation under 2,000 characters'),

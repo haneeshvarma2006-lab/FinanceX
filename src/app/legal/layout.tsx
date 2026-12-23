@@ -4,14 +4,12 @@ import { LogoMark } from '@/components/ui/logo-mark';
 import { cn } from '@/lib/cn';
 
 /**
- * The notices read like a well-set document: a serif title, serif section
- * heads over a hairline, and body copy held to a comfortable measure.
+ * The notices read like a well-set document: a large title, plain bold section
+ * heads, and one narrow column (about 70 characters) under the wordmark.
  */
 const ARTICLE = cn(
-  'flex max-w-prose flex-col gap-5 text-base leading-relaxed text-pretty text-text-secondary',
-  // Section heads: serif, over a hairline, with room above.
-  '[&_h2]:mt-8 [&_h2]:border-t [&_h2]:border-border-subtle [&_h2]:pt-10',
-  '[&_h2]:font-display [&_h2]:text-3xl [&_h2]:leading-[1.1] [&_h2]:font-bold [&_h2]:tracking-display [&_h2]:text-text-primary',
+  'flex flex-col gap-4 text-base leading-relaxed text-pretty text-text-secondary',
+  '[&_h2]:mt-7 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-text-primary',
   '[&_ul]:flex [&_ul]:flex-col [&_ul]:gap-2.5',
   '[&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_li]:marker:text-text-muted',
   '[&_strong]:font-semibold [&_strong]:text-text-primary',
@@ -22,10 +20,10 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
   return (
     <div className="relative isolate min-h-dvh">
       <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface-raised">
-        <div className="mx-auto flex h-16 max-w-3xl items-center px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-xl items-center px-4 sm:px-6">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 rounded-[var(--radius-control)] text-text-primary"
+            className="inline-flex min-h-10 items-center gap-2.5 rounded-[var(--radius-control)] text-text-primary"
           >
             <LogoMark />
             <Wordmark className="text-sm" />
@@ -33,7 +31,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 pt-14 pb-24 sm:px-6 sm:pt-20">
+      <main className="mx-auto max-w-xl px-4 pt-10 pb-24 sm:px-6 sm:pt-16">
         <article className={ARTICLE}>{children}</article>
       </main>
     </div>

@@ -1,35 +1,64 @@
+import type { ReactNode } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { brand } from '@/lib/brand';
-import { flows } from './data';
-import { Container, ICONS, SectionHeader, type IconName } from './primitives';
+import { budgets, EXAMPLE_NOTE, goals, losingStreak } from './data';
+import { Container, SectionHeader } from './primitives';
+import { BudgetRow, GoalRow, Panel, Rows, Rupees, TaskRow } from './screen';
 
 /**
- * "How it connects" — the reason the product exists.
+ * "How it connects": the part only a combined system can do.
  *
- * Each column is one chain of cause and effect, drawn top to bottom, and
- * under it the rule that turns the alert into a task, written the way the
- * rules page shows it. A rule has exactly one action; the losing-streak one
- * ships enabled, the other two take a minute to add on the Rules page.
+ * Each row is one chain of cause and effect, read left to right: what
+ * happened, the rule that was watching, and the task it leaves behind. The
+ * rule is worded the way the Rules page words it. Only the losing-streak rule
+ * creates a task out of the box; the budget and goal starters send a
+ * notification, and the line under the rows says so.
  */
-
-const RULES: Record<string, { when: string; then: string }> = {
-  trading: { when: '3 losing trades in a row', then: 'create task “Review recent trades”' },
-  finance: { when: 'a budget is exceeded', then: 'create task “Review this month’s spending”' },
-  goals: { when: 'a goal falls behind pace', then: 'create task “Catch up on savings”' },
-};
-
-function Step({ step, last }: { step: (typeof flows)[number]['steps'][number]; last: boolean }) {
-  const Icon = ICONS[step.icon as IconName];
+function Flow({
+  title,
+  cause,
+  rule,
+  task,
+}: {
+  title: string;
+  cause: ReactNode;
+  rule: { name: string; when: string };
+  task: string;
+}) {
   return (
-    <li className="relative flex gap-4 pb-6">
-      {!last && (
-        <span aria-hidden className="absolute top-7 bottom-1 left-2.5 w-px bg-brand-line" />
-      )}
-      <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.75} />
-      <div className="min-w-0">
-        <p className="text-base font-medium text-brand-ink">{step.label}</p>
-        <p className="mt-0.5 text-sm text-brand-ink-muted">{step.detail}</p>
+    <div className="border-t border-brand-line pt-8">
+      <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+      <div className="mt-5 grid gap-2 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-3">
+        <Panel className="justify-center">
+          <Rows>{cause}</Rows>
+        </Panel>
+        <Arrow />
+        <Panel className="justify-center" title={rule.name}>
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-text-muted">When</dt>
+            <dd className="text-pretty text-text-primary">{rule.when}</dd>
+            <dt className="text-text-muted">Then</dt>
+            <dd className="text-text-primary">create a task</dd>
+          </dl>
+        </Panel>
+        <Arrow />
+        <Panel className="justify-center">
+          <Rows>
+            <TaskRow title={task} when="Today" />
+          </Rows>
+        </Panel>
       </div>
-    </li>
+    </div>
+  );
+}
+
+function Arrow() {
+  return (
+    <ArrowRight
+      aria-hidden
+      className="size-5 rotate-90 place-self-center text-accent md:rotate-0"
+      strokeWidth={1.75}
+    />
   );
 }
 
@@ -37,31 +66,55 @@ export function ConnectedFlows() {
   return (
     <section
       id="connected"
-      className="scroll-mt-14 border-y border-brand-line bg-brand-card py-20 sm:py-28"
+      className="scroll-mt-14 border-y border-brand-line bg-surface-sunken py-16 sm:py-24"
     >
-      <Container className="flex flex-col gap-12 sm:gap-16">
+      <Container className="flex flex-col gap-10 sm:gap-12">
         <SectionHeader
           title="Everything talks to everything else."
           body={`Separate apps stop at their own edge. In ${brand.name}, something that happens in one part of your life becomes action in another, through rules you can read, change and pause.`}
         />
 
-        <div className="grid gap-12 md:grid-cols-3 md:gap-8">
-          {flows.map((flow) => (
-            <div key={flow.id} className="flex h-full flex-col">
-              <h3 className="border-b border-brand-line pb-4 text-lg font-semibold">
-                {flow.title}
-              </h3>
-              <ol aria-label={flow.title} className="mt-6 flex flex-1 flex-col">
-                {flow.steps.map((step, s) => (
-                  <Step key={step.label} step={step} last={s === flow.steps.length - 1} />
-                ))}
-              </ol>
-              <p className="mt-2 rounded-[var(--radius-control)] bg-brand-canvas p-4 text-sm text-brand-ink-muted">
-                <span className="font-semibold text-brand-ink">When</span> {RULES[flow.id]!.when},{' '}
-                <span className="font-semibold text-brand-ink">then</span> {RULES[flow.id]!.then}.
-              </p>
-            </div>
-          ))}
+        <div className="flex flex-col gap-10 sm:gap-12">
+          <Flow
+            title="A losing streak becomes a lesson"
+            cause={losingStreak.map((trade) => (
+              <li
+                key={trade.symbol}
+                className="flex items-center justify-between gap-3 py-2 text-sm first:pt-0 last:pb-0"
+              >
+                <span className="min-w-0 text-text-primary">{trade.symbol}</span>
+                <Rupees amount={trade.pnl} signed className="font-semibold" />
+              </li>
+            ))}
+            rule={{ name: 'Review after losing trades', when: '3 or more losing trades in a row' }}
+            task="Review the last three losing trades"
+          />
+          <Flow
+            title="An overspend becomes a review"
+            cause={<BudgetRow budget={budgets.dining} />}
+            rule={{
+              name: 'Budget exceeded',
+              when: 'spending in a category has passed its budget',
+            }}
+            task="Review this month’s spending"
+          />
+          <Flow
+            title="A slipping goal becomes a plan"
+            cause={<GoalRow goal={goals.deposit} />}
+            rule={{
+              name: 'Goal falling behind',
+              when: 'a goal has made less progress than its elapsed time',
+            }}
+            task="Catch up on savings"
+          />
+        </div>
+
+        <div className="flex flex-col gap-2 text-sm text-pretty text-brand-ink-muted">
+          <p className="max-w-2xl">
+            The losing-streak rule is on from the day you sign up. Budgets and goals start out as
+            notifications; add a rule of your own to get a task instead.
+          </p>
+          <p className="text-xs text-brand-ink-subtle">{EXAMPLE_NOTE}</p>
         </div>
       </Container>
     </section>

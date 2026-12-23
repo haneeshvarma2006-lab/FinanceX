@@ -16,7 +16,7 @@ export function Wordmark({ className }: { className?: string }) {
   return (
     <span className={cn('font-semibold tracking-tight whitespace-nowrap', className)}>
       {brand.wordmark.lead}
-      <span className="opacity-55">{brand.wordmark.accent}</span>
+      <span className="opacity-65">{brand.wordmark.accent}</span>
     </span>
   );
 }

@@ -3,14 +3,14 @@
 import { useActionState, useState } from 'react';
 import { useClearingField } from '@/components/ui/use-clearing-field';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Check, RotateCcw, Search, Target, Trash2 } from 'lucide-react';
+import { Check, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { controlClass, Field, FormAlert, SelectField, TextareaField } from '@/components/ui/form';
-import { Badge } from '@/components/ui/money';
 import { cn } from '@/lib/cn';
+import { dayIn, midSentence, shortDay } from '@/lib/dates';
 import { MoreOptions } from '@/components/ui/more-options';
 import { setParam } from '@/lib/navigation';
-import { TASK_CATEGORY_ICONS, TaskCategoryTag } from '@/components/ui/task-category';
+import { TASK_CATEGORY_ICONS } from '@/components/ui/task-category';
 import {
   PRIORITY_LABELS,
   TASK_CATEGORIES,
@@ -38,21 +38,7 @@ type Task = {
   projectId: string | null;
   goalId: string | null;
   rrule: string | null;
-};
-
-const PRIORITY_TONE = {
-  1: 'negative',
-  2: 'warning',
-  3: 'neutral',
-  4: 'neutral',
-} as const;
-
-/** Only the two priorities that mean "sooner" get a rail; the rest are quiet. */
-const PRIORITY_RAIL: Record<1 | 2 | 3 | 4, string> = {
-  1: 'before:bg-negative',
-  2: 'before:bg-warning',
-  3: 'before:bg-transparent',
-  4: 'before:bg-transparent',
+  completedAt: Date | null;
 };
 
 export function AddTaskForm({
@@ -90,7 +76,7 @@ export function AddTaskForm({
     <form
       action={action}
       onSubmit={titleField.markSubmitted}
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-3"
       noValidate
     >
       {state.message && (
@@ -114,9 +100,9 @@ export function AddTaskForm({
       />
 
       <fieldset>
-        <legend className="mb-2.5 text-xs font-medium text-text-muted">Quick add</legend>
+        <legend className="sr-only">Quick add</legend>
         <input type="hidden" name="category" value={category} />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {TASK_CATEGORIES.map((key) => {
             const Icon = TASK_CATEGORY_ICONS[key];
             const selected = category === key;
@@ -127,22 +113,20 @@ export function AddTaskForm({
                 aria-pressed={selected}
                 onClick={() => pick(selected ? '' : key)}
                 className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border pr-3.5 pl-2 text-xs',
+                  'inline-flex h-10 items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-1.5 text-xs',
+                  'max-sm:flex-auto sm:h-8 sm:pr-3.5 sm:pl-2.5',
                   'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   selected
-                    ? 'border-tasks/40 bg-tasks/14 font-medium text-tasks'
-                    : 'border-border-subtle bg-surface-overlay/40 text-text-secondary hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary',
+                    ? 'border-accent bg-accent-soft font-medium text-accent'
+                    : 'border-border-subtle text-text-secondary hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary',
                 )}
               >
-                <span aria-hidden className="flex size-4 items-center justify-center">
-                  {selected ? (
-                    <span className="flex size-4 items-center justify-center rounded-full bg-tasks text-surface-base">
-                      <Check className="size-2.5" strokeWidth={3} />
-                    </span>
-                  ) : (
-                    <Icon className="size-3.5 opacity-75" />
-                  )}
-                </span>
+                {/* On a phone the words alone fit all five on one line. */}
+                {selected ? (
+                  <Check aria-hidden className="size-3.5 max-sm:hidden" />
+                ) : (
+                  <Icon aria-hidden className="size-3.5 max-sm:hidden" />
+                )}
                 {TASK_CATEGORY_LABELS[key]}
               </button>
             );
@@ -212,8 +196,8 @@ export function AddTaskForm({
           >
             <option value="">Does not repeat</option>
             {SUPPORTED_FREQUENCIES.map((f) => (
-              <option key={f} value={f} className="capitalize">
-                {f}
+              <option key={f} value={f}>
+                {f.charAt(0).toUpperCase() + f.slice(1)}
               </option>
             ))}
           </SelectField>
@@ -235,21 +219,54 @@ export function AddTaskForm({
   );
 }
 
+/** Open or completed: which list this is, so it sits beside the list's name. */
+export function StatusFilter() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  return (
+    <>
+      <label htmlFor="task-status" className="sr-only">
+        Show
+      </label>
+      <select
+        id="task-status"
+        value={searchParams.get('status') ?? 'open'}
+        onChange={(event) =>
+          setParam(
+            router,
+            pathname,
+            searchParams,
+            'status',
+            event.target.value === 'open' ? '' : 'done',
+          )
+        }
+        className={controlClass('w-auto px-3')}
+      >
+        <option value="open">Open</option>
+        <option value="done">Completed</option>
+      </select>
+    </>
+  );
+}
+
 export function TaskFilters({ projects }: { projects: Project[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+
+  // Phones start with the search alone, unless a hidden filter is already on.
+  const [expanded, setExpanded] = useState(searchParams.has('project') || searchParams.has('sort'));
 
   /** Changing a filter always resets to page 1, or the user lands on an empty page. */
   function update(key: string, value: string) {
     setParam(router, pathname, searchParams, key, value);
   }
 
-  const status = searchParams.get('status') ?? 'open';
-
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="relative min-w-0 basis-full sm:basis-auto sm:flex-1">
+      <div className="relative min-w-0 flex-1">
         <label htmlFor="task-search" className="sr-only">
           Search
         </label>
@@ -276,23 +293,19 @@ export function TaskFilters({ projects }: { projects: Project[] }) {
         />
       </div>
 
-      <div className="min-w-0 flex-1 sm:flex-none">
-        <label htmlFor="task-status" className="sr-only">
-          Show
-        </label>
-        <select
-          id="task-status"
-          value={status}
-          onChange={(event) => update('status', event.target.value === 'open' ? '' : 'done')}
-          className={controlClass()}
-        >
-          <option value="open">Open</option>
-          <option value="done">Completed</option>
-        </select>
-      </div>
+      <Button
+        type="button"
+        variant="secondary"
+        aria-label="More filters"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+        icon={<SlidersHorizontal aria-hidden className="size-4" />}
+        className="w-10 px-0 sm:hidden"
+      />
+      <span aria-hidden className={cn('basis-full sm:hidden', !expanded && 'hidden')} />
 
       {projects.length > 0 && (
-        <div className="min-w-0 flex-1 sm:flex-none">
+        <div className={cn('min-w-0 flex-1 sm:flex-none', !expanded && 'max-sm:hidden')}>
           <label htmlFor="task-project" className="sr-only">
             Project
           </label>
@@ -300,7 +313,7 @@ export function TaskFilters({ projects }: { projects: Project[] }) {
             id="task-project"
             defaultValue={searchParams.get('project') ?? ''}
             onChange={(event) => update('project', event.target.value)}
-            className={controlClass()}
+            className={controlClass('px-3')}
           >
             <option value="">All projects</option>
             {projects.map((p) => (
@@ -312,7 +325,7 @@ export function TaskFilters({ projects }: { projects: Project[] }) {
         </div>
       )}
 
-      <div className="min-w-0 flex-1 sm:flex-none">
+      <div className={cn('min-w-0 flex-1 sm:flex-none', !expanded && 'max-sm:hidden')}>
         <label htmlFor="task-sort" className="sr-only">
           Sort by
         </label>
@@ -320,7 +333,7 @@ export function TaskFilters({ projects }: { projects: Project[] }) {
           id="task-sort"
           defaultValue={searchParams.get('sort') ?? 'createdAt'}
           onChange={(event) => update('sort', event.target.value)}
-          className={controlClass()}
+          className={controlClass('px-3')}
         >
           <option value="createdAt">Recently added</option>
           <option value="dueAt">Due date</option>
@@ -333,86 +346,149 @@ export function TaskFilters({ projects }: { projects: Project[] }) {
   );
 }
 
-function CompleteButton({ id }: { id: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(completeTaskAction, {});
-
-  return (
-    <form action={action} className="flex flex-wrap items-center justify-end gap-x-2">
-      <input type="hidden" name="id" value={id} />
-      <Button
-        type="submit"
-        variant="ghost"
-        size="sm"
-        loading={pending}
-        aria-label="Mark complete"
-        icon={
-          <span
-            aria-hidden
-            className={cn(
-              'flex size-4 items-center justify-center rounded-full border border-text-muted/70 text-transparent',
-              'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-              'group-hover/done:border-tasks group-hover/done:bg-tasks group-hover/done:text-surface-base',
-            )}
-          >
-            <Check className="size-2.5" strokeWidth={3} />
-          </span>
-        }
-        className="group/done pr-3 pl-2 text-text-secondary hover:text-text-primary"
-      >
-        Done
-      </Button>
-      {state.message && state.tone === 'success' && (
-        <span role="status" className="text-xs text-positive">
-          {state.message}
-        </span>
-      )}
-      {state.tone === 'error' && (
-        <span role="alert" className="text-xs text-negative">
-          {state.message}
-        </span>
-      )}
-    </form>
-  );
+function dueWords(dueAt: Date, today: string, timeZone: string): string {
+  const time = new Intl.DateTimeFormat('en-GB', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+    timeZone,
+  }).format(dueAt);
+  return `due ${midSentence(shortDay(dayIn(dueAt, timeZone), today))}, ${time}`;
 }
 
-function ReopenButton({ id }: { id: string }) {
-  const [, action, pending] = useActionState<FormState, FormData>(reopenTaskAction, {});
-
-  return (
-    <form action={action}>
-      <input type="hidden" name="id" value={id} />
-      <Button
-        type="submit"
-        variant="ghost"
-        size="sm"
-        loading={pending}
-        aria-label="Reopen task"
-        className="text-text-muted hover:text-text-primary"
-      >
-        <RotateCcw aria-hidden className="size-3.5" />
-        Reopen
-      </Button>
-    </form>
+function TaskRow({
+  task,
+  project,
+  goal,
+  showDone,
+  overdue,
+  today,
+  timeZone,
+}: {
+  task: Task;
+  project?: string;
+  goal?: string;
+  showDone: boolean;
+  overdue: boolean;
+  today: string;
+  timeZone: string;
+}) {
+  const [toggled, toggle, toggling] = useActionState<FormState, FormData>(
+    showDone ? reopenTaskAction : completeTaskAction,
+    {},
   );
-}
+  const [deleted, remove, removing] = useActionState<FormState, FormData>(deleteTaskAction, {});
+  const error = [toggled, deleted].find((state) => state.tone === 'error')?.message;
 
-function DeleteButton({ id }: { id: string }) {
-  const [, action, pending] = useActionState<FormState, FormData>(deleteTaskAction, {});
+  const category = TASK_CATEGORY_LABELS[task.category as keyof typeof TASK_CATEGORY_LABELS];
+  // One quiet line of facts, most pressing first. Only trouble is coloured.
+  const facts: { text: string; className?: string }[] = [];
+  if (overdue) facts.push({ text: 'Overdue', className: 'font-medium text-negative' });
+  if (!showDone && task.priority <= 2) {
+    facts.push({
+      text: PRIORITY_LABELS[task.priority as 1 | 2],
+      className: 'font-medium text-text-primary',
+    });
+  }
+  if (showDone) {
+    // A finished task is dated by when it was finished, not by its old plan.
+    if (task.completedAt) {
+      facts.push({ text: `done ${shortDay(dayIn(new Date(task.completedAt), timeZone), today)}` });
+    }
+  } else {
+    if (task.dueAt) facts.push({ text: dueWords(new Date(task.dueAt), today, timeZone) });
+    if (task.scheduledFor)
+      facts.push({ text: `for ${midSentence(shortDay(task.scheduledFor, today))}` });
+  }
+  if (task.rrule) facts.push({ text: 'repeats' });
+  if (category) facts.push({ text: category });
+  if (project) facts.push({ text: project });
+  if (goal) facts.push({ text: `Goal: ${goal}` });
 
   return (
-    <form action={action}>
-      <input type="hidden" name="id" value={id} />
-      <Button
-        type="submit"
-        variant="ghost"
-        size="sm"
-        loading={pending}
-        aria-label="Delete task"
-        className="w-8 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
-      >
-        <Trash2 aria-hidden className="size-3.5" />
-      </Button>
-    </form>
+    <li className="flex items-start px-2.5 py-1.5 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40">
+      <form action={toggle}>
+        <input type="hidden" name="id" value={task.id} />
+        <Button
+          type="submit"
+          variant="ghost"
+          loading={toggling}
+          aria-label={showDone ? 'Reopen task' : 'Mark complete'}
+          title={showDone ? 'Reopen task' : 'Mark complete'}
+          icon={
+            <span
+              aria-hidden
+              className={cn(
+                'flex size-5 items-center justify-center rounded-full border',
+                'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+                showDone
+                  ? 'border-accent bg-accent text-accent-contrast group-hover/check:bg-transparent group-hover/check:text-accent'
+                  : 'border-text-muted text-transparent group-hover/check:border-accent group-hover/check:text-accent',
+              )}
+            >
+              <Check className="size-3" strokeWidth={3} />
+            </span>
+          }
+          className="group/check w-10 px-0 hover:bg-transparent"
+        />
+      </form>
+
+      <div className="min-w-0 flex-1 px-1 py-2">
+        <p
+          className={cn(
+            'text-sm font-medium break-words',
+            showDone
+              ? 'text-text-muted line-through decoration-border-strong'
+              : 'text-text-primary',
+          )}
+        >
+          {task.title}
+        </p>
+
+        {facts.length > 0 && (
+          <p className="numeric mt-0.5 flex flex-wrap text-xs text-text-muted">
+            {facts.map((fact, i) => (
+              <span
+                key={i}
+                className="flex max-w-full not-last:after:mx-1.5 not-last:after:content-['·']"
+              >
+                <span className={cn('truncate', fact.className)}>{fact.text}</span>
+              </span>
+            ))}
+          </p>
+        )}
+
+        {task.notes && (
+          <p className="mt-1.5 max-w-prose text-xs text-pretty break-words text-text-secondary">
+            {task.notes}
+          </p>
+        )}
+
+        {error && (
+          <p role="alert" className="mt-1.5 text-xs text-negative">
+            {error}
+          </p>
+        )}
+        {toggled.message && toggled.tone === 'success' && (
+          <p role="status" className="mt-1.5 text-xs text-positive">
+            {toggled.message}
+          </p>
+        )}
+      </div>
+
+      <form action={remove}>
+        <input type="hidden" name="id" value={task.id} />
+        <Button
+          type="submit"
+          variant="ghost"
+          loading={removing}
+          aria-label="Delete task"
+          title="Delete task"
+          icon={<Trash2 aria-hidden className="size-4" />}
+          className="w-10 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
+        />
+      </form>
+    </li>
   );
 }
 
@@ -422,6 +498,8 @@ export function TaskList({
   goalName,
   showDone,
   renderedAt,
+  today,
+  timeZone,
 }: {
   tasks: Task[];
   projectName: Map<string, string>;
@@ -436,85 +514,24 @@ export function TaskList({
    * reconcile. One timestamp from the server keeps both renders identical.
    */
   renderedAt: number;
+  /** The user's calendar day, and the zone it was read in. */
+  today: string;
+  timeZone: string;
 }) {
   return (
-    <ul className="divide-y divide-border-subtle/70">
-      {tasks.map((task) => {
-        const overdue =
-          !showDone && task.dueAt !== null && new Date(task.dueAt).getTime() < renderedAt;
-
-        return (
-          <li
-            key={task.id}
-            className={cn(
-              'group relative flex items-start justify-between gap-3 py-3.5 pr-3 pl-5 sm:pr-4 sm:pl-6',
-              'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
-              'hover:bg-surface-overlay/40',
-              // Priority as a rail as well as a badge: scanning a long list
-              // for what is urgent should not mean reading every label.
-              'before:absolute before:inset-y-3 before:left-0 before:w-0.5 before:rounded-full',
-              PRIORITY_RAIL[task.priority as 1 | 2 | 3 | 4] ?? 'before:bg-transparent',
-              showDone && 'before:bg-transparent',
-            )}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm">
-                <span
-                  className={cn(
-                    'min-w-0 font-medium break-words',
-                    showDone
-                      ? 'text-text-muted line-through decoration-border-strong'
-                      : 'text-text-primary',
-                  )}
-                >
-                  {task.title}
-                </span>
-                <TaskCategoryTag category={task.category ?? null} />
-                {task.priority <= 2 && (
-                  <Badge tone={PRIORITY_TONE[task.priority as 1 | 2]}>
-                    {PRIORITY_LABELS[task.priority as 1 | 2]}
-                  </Badge>
-                )}
-                {task.rrule && <Badge>repeats</Badge>}
-                {overdue && <Badge tone="negative">Overdue</Badge>}
-              </p>
-
-              {task.goalId && goalName.get(task.goalId) && (
-                <p className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/50 py-0.5 pr-2.5 pl-2 text-2xs text-text-secondary">
-                  <Target aria-hidden className="size-3 shrink-0 text-warning" />
-                  <span className="truncate">{goalName.get(task.goalId)}</span>
-                </p>
-              )}
-
-              {(task.scheduledFor || task.dueAt || task.projectId) && (
-                <p className="numeric mt-1.5 text-xs text-text-muted">
-                  {task.scheduledFor ? `for ${task.scheduledFor}` : ''}
-                  {task.dueAt
-                    ? `${task.scheduledFor ? ' · ' : ''}due ${new Date(task.dueAt)
-                        .toISOString()
-                        .slice(0, 16)
-                        .replace('T', ' ')}`
-                    : ''}
-                  {task.projectId
-                    ? `${task.scheduledFor || task.dueAt ? ' · ' : ''}${projectName.get(task.projectId) ?? ''}`
-                    : ''}
-                </p>
-              )}
-
-              {task.notes && (
-                <p className="mt-1.5 max-w-prose text-xs leading-5 text-pretty text-text-secondary">
-                  {task.notes}
-                </p>
-              )}
-            </div>
-
-            <div className="-my-0.5 flex shrink-0 items-center gap-0.5">
-              {showDone ? <ReopenButton id={task.id} /> : <CompleteButton id={task.id} />}
-              <DeleteButton id={task.id} />
-            </div>
-          </li>
-        );
-      })}
+    <ul className="divide-y divide-border-subtle">
+      {tasks.map((task) => (
+        <TaskRow
+          key={task.id}
+          task={task}
+          project={task.projectId ? projectName.get(task.projectId) : undefined}
+          goal={task.goalId ? goalName.get(task.goalId) : undefined}
+          showDone={showDone}
+          overdue={!showDone && task.dueAt !== null && new Date(task.dueAt).getTime() < renderedAt}
+          today={today}
+          timeZone={timeZone}
+        />
+      ))}
     </ul>
   );
 }

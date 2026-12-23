@@ -8,13 +8,21 @@ export const metadata: Metadata = { title: 'Profile' };
 
 export default async function ProfileSettingsPage() {
   const user = await requireUser();
+  const locale = user.locale || 'en-IN';
+  const currency = new Intl.DisplayNames(locale, { type: 'currency' }).of(user.baseCurrency);
+  const created = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: user.timezone,
+  }).format(user.createdAt);
 
-  const rows: { label: string; value: React.ReactNode }[] = [
+  const rows: { label: string; value: React.ReactNode; note?: string }[] = [
     { label: 'Name', value: user.displayName },
     {
       label: 'Email',
       value: (
-        <span className="flex flex-wrap items-center justify-end gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 break-all">{user.email}</span>
           {user.emailVerifiedAt ? (
             <Badge tone="positive">Verified</Badge>
@@ -23,48 +31,43 @@ export default async function ProfileSettingsPage() {
           )}
         </span>
       ),
+      note: user.emailVerifiedAt
+        ? undefined
+        : 'There is nothing you need to do: verification emails are not available yet. Until they are, product updates and tips are not sent to this address.',
     },
-    { label: 'Base currency', value: user.baseCurrency },
-    { label: 'Time zone', value: user.timezone },
     {
-      label: 'Account created',
-      value: <span className="numeric">{user.createdAt.toISOString().slice(0, 10)}</span>,
+      label: 'Base currency',
+      value:
+        currency && currency !== user.baseCurrency
+          ? `${currency} (${user.baseCurrency})`
+          : user.baseCurrency,
     },
+    { label: 'Time zone', value: user.timezone.replace(/_/g, ' ') },
+    { label: 'Account created', value: created },
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader title="Your profile" description={`What ${brand.name} knows about you.`} />
-        <CardBody className="p-0 sm:px-0">
-          <dl className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
-            {rows.map((row) => (
-              <div
-                key={row.label}
-                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-3.5 transition-colors hover:bg-surface-overlay/40 sm:px-6"
-              >
-                <dt className="text-xs text-text-muted">{row.label}</dt>
-                <dd className="min-w-0 text-right text-sm font-medium text-text-primary">
-                  {row.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </CardBody>
-      </Card>
-
-      {!user.emailVerifiedAt && (
-        <Card tone="warning">
-          <CardHeader title="Email verification" />
-          <CardBody>
-            <p className="text-sm text-pretty text-text-secondary">
-              Your address is not verified yet. Verification needs an email provider, and none is
-              configured on this deployment — so no verification message can be sent. Until one is
-              set up, marketing email is withheld from unverified addresses rather than sent anyway.
-            </p>
-          </CardBody>
-        </Card>
-      )}
-    </div>
+    <Card>
+      <CardHeader title="Your profile" description={`What ${brand.name} knows about you.`} />
+      <CardBody className="p-0">
+        <dl className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
+          {rows.map((row) => (
+            <div key={row.label} className="px-5 py-3.5 sm:flex sm:gap-6">
+              <dt className="text-xs leading-5 text-text-muted sm:w-40 sm:shrink-0 sm:text-sm">
+                {row.label}
+              </dt>
+              <dd className="mt-0.5 min-w-0 text-sm font-medium break-words text-text-primary sm:mt-0">
+                {row.value}
+                {row.note && (
+                  <p className="mt-1.5 max-w-prose text-xs font-normal text-pretty text-text-secondary">
+                    {row.note}
+                  </p>
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </CardBody>
+    </Card>
   );
 }

@@ -8,9 +8,9 @@ export function RevokeSessionButton({ sessionId }: { sessionId: string }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(revokeSession, {});
 
   return (
-    <form action={action} className="flex items-center gap-2">
+    <form action={action} className="flex shrink-0 flex-wrap items-center gap-2">
       <input type="hidden" name="sessionId" value={sessionId} />
-      <Button type="submit" variant="secondary" size="sm" loading={pending}>
+      <Button type="submit" variant="secondary" size="sm" className="max-sm:h-10" loading={pending}>
         Sign out
       </Button>
       {state.message && (
@@ -29,8 +29,8 @@ export function RevokeOthersButton() {
   );
 
   return (
-    <form action={action} className="flex items-center gap-2">
-      <Button type="submit" variant="secondary" size="sm" loading={pending}>
+    <form action={action} className="flex shrink-0 flex-wrap items-center gap-2">
+      <Button type="submit" variant="secondary" loading={pending}>
         Sign out everywhere else
       </Button>
       {state.message && (
@@ -46,15 +46,15 @@ export function UnlinkButton({ accountId, disabled }: { accountId: string; disab
   const [state, action, pending] = useActionState<ActionState, FormData>(unlinkProvider, {});
 
   return (
-    <form action={action} className="flex items-center gap-2">
+    <form action={action} className="flex shrink-0 flex-wrap items-center gap-2">
       <input type="hidden" name="accountId" value={accountId} />
       <Button
         type="submit"
         variant="secondary"
         size="sm"
+        className="max-sm:h-10"
         loading={pending}
         disabled={disabled}
-        title={disabled ? 'Set a password first — this is your only way to sign in' : undefined}
       >
         Disconnect
       </Button>

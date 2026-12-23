@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { MotionConfig, motion } from 'framer-motion';
 import { Ellipsis, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
@@ -17,10 +17,12 @@ export type NavItem = {
 
 const TAB = cn(
   'relative flex h-14 flex-col items-center justify-center gap-0.5 text-2xs whitespace-nowrap',
-  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) lg:text-sm',
+  'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) max-md:-outline-offset-2! md:text-sm',
 );
-const TAB_ACTIVE = 'font-semibold text-accent lg:text-text-primary';
+const TAB_ACTIVE = 'font-semibold text-accent md:text-text-primary';
 const TAB_IDLE = 'text-text-muted hover:text-text-primary';
+
+const openModal = (dialog: HTMLDialogElement | null) => dialog?.showModal();
 
 /** Sits on the bar's own border, and glides to the next section. */
 function ActiveBar() {
@@ -28,7 +30,7 @@ function ActiveBar() {
     <motion.span
       layoutId="main-nav-bar"
       aria-hidden
-      className="absolute inset-x-3 -top-px h-0.5 bg-accent lg:inset-x-0 lg:top-auto lg:-bottom-px"
+      className="absolute inset-x-3 -top-px h-0.5 bg-accent md:inset-x-0 md:top-auto md:-bottom-px"
       transition={{ type: 'spring', stiffness: 520, damping: 40 }}
     />
   );
@@ -38,9 +40,9 @@ function ActiveBar() {
  * Primary navigation.
  *
  * One set of links, positioned by CSS rather than rendered twice: in the top
- * bar on a desktop, and a tab bar across the bottom of a phone or tablet
- * where a thumb can reach it. The tab bar keeps only the primary sections,
- * and a "More" button opens a sheet with the rest.
+ * bar on a tablet or desktop, and a tab bar across the bottom of a phone,
+ * where a thumb can reach it. The tab bar keeps only the primary sections, and
+ * a "More" button opens a sheet with the rest.
  *
  * The active item is marked by weight, a bar AND aria-current, never by
  * colour alone.
@@ -59,15 +61,6 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
     setSheet(false);
   }
 
-  useEffect(() => {
-    if (!sheet) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSheet(false);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [sheet]);
-
   return (
     <MotionConfig reducedMotion="user">
       <nav
@@ -75,17 +68,17 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
         data-vt-anchor="dock"
         className={cn(
           'fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-surface-raised pb-[env(safe-area-inset-bottom)]',
-          'lg:static lg:self-stretch lg:border-0 lg:pb-0',
+          'md:static md:self-stretch md:border-0 md:pb-0',
         )}
       >
-        <ul className="mx-auto flex max-w-lg items-stretch lg:h-full lg:max-w-none lg:gap-6">
+        <ul className="mx-auto flex max-w-lg items-stretch md:h-full md:max-w-none md:gap-5 lg:gap-6">
           {items.map((item, index) => {
             const active = index === activeIndex;
 
             return (
               <li
                 key={item.href}
-                className={cn('min-w-0 flex-1 lg:flex-none', !item.primary && 'max-lg:hidden')}
+                className={cn('min-w-0 flex-1 md:flex-none', !item.primary && 'max-md:hidden')}
               >
                 <Link
                   href={item.href as '/today'}
@@ -97,7 +90,7 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
                 >
                   {active && <ActiveBar />}
                   {/* The label carries the meaning; the icon only helps a thumb. */}
-                  <span aria-hidden className="lg:hidden [&>svg]:size-5">
+                  <span aria-hidden className="md:hidden [&>svg]:size-5">
                     {item.icon}
                   </span>
                   {item.label}
@@ -105,79 +98,76 @@ export function MainNav({ items }: { items: readonly NavItem[] }) {
               </li>
             );
           })}
-          <li className="min-w-0 flex-1 lg:hidden">
+          <li className="min-w-0 flex-1 md:hidden">
             <button
               type="button"
+              aria-haspopup="dialog"
               aria-expanded={sheet}
               onClick={() => setSheet(true)}
               className={cn(TAB, 'w-full', activeIsSecondary || sheet ? TAB_ACTIVE : TAB_IDLE)}
             >
               {activeIsSecondary && <ActiveBar />}
               <Ellipsis aria-hidden className="size-5" />
-              {activeIsSecondary ? items[activeIndex]!.label : 'More'}
+              More
             </button>
           </li>
         </ul>
       </nav>
 
-      <AnimatePresence>
-        {sheet && (
-          <div className="fixed inset-0 z-50 lg:hidden">
-            <motion.button
+      {/* A native dialog, like every other sheet: focus is held inside it,
+          Escape closes it, and unmounting it takes it off the screen. */}
+      {sheet && (
+        <dialog
+          ref={openModal}
+          aria-label="More sections"
+          onClose={() => setSheet(false)}
+          onClick={(event) => {
+            // A tap on the backdrop lands on the dialog itself; one on a link
+            // closes the sheet even when it is the section already open.
+            const target = event.target as Element;
+            if (target === event.currentTarget || target.closest('a')) event.currentTarget.close();
+          }}
+          className="nf-sheet"
+        >
+          <div aria-hidden className="nf-sheet-handle" />
+          <div className="flex items-center justify-between py-2 pr-3 pl-5">
+            <h2 className="font-display text-xl font-bold text-text-primary">More</h2>
+            <button
               type="button"
-              aria-label="Close menu"
-              onClick={() => setSheet(false)}
-              className="absolute inset-0 bg-black/55 backdrop-blur-sm"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            />
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-label="All sections"
-              className="absolute inset-x-0 bottom-0 rounded-t-[var(--radius-sheet)] border-t border-border-subtle bg-surface-raised p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-(--shadow-sheet)"
-              initial={{ y: 40, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+              aria-label="Close"
+              onClick={(event) => event.currentTarget.closest('dialog')?.close()}
+              className="inline-flex size-10 items-center justify-center rounded-full text-text-secondary hover:bg-surface-overlay hover:text-text-primary"
             >
-              <div className="mb-3 flex items-center justify-between">
-                <p className="font-display text-xl text-text-primary">All sections</p>
-                <button
-                  type="button"
-                  aria-label="Close"
-                  onClick={() => setSheet(false)}
-                  className="inline-flex size-8 items-center justify-center rounded-full text-text-secondary hover:bg-surface-overlay"
-                >
-                  <X aria-hidden className="size-4" />
-                </button>
-              </div>
-              <ul className="grid grid-cols-3 gap-2">
-                {items.map((item, index) => (
+              <X aria-hidden className="size-4.5" />
+            </button>
+          </div>
+          <ul className="divide-y divide-border-subtle border-t border-border-subtle">
+            {items.map(
+              (item, index) =>
+                !item.primary && (
                   <li key={item.href}>
                     <Link
                       href={item.href as '/today'}
                       aria-current={index === activeIndex ? 'page' : undefined}
                       className={cn(
-                        'flex flex-col items-center gap-2 rounded-[var(--radius-card)] border px-2 py-3 text-xs font-medium',
-                        index === activeIndex
-                          ? 'border-border-strong bg-surface-overlay text-text-primary'
-                          : 'border-border-subtle/70 text-text-secondary',
+                        'flex h-14 items-center gap-4 px-5 text-base -outline-offset-2! active:bg-surface-overlay',
+                        index === activeIndex ? 'font-semibold text-accent' : 'text-text-primary',
                       )}
                     >
-                      <span aria-hidden className="[&>svg]:size-5">
+                      <span
+                        aria-hidden
+                        className={cn('[&>svg]:size-5', index !== activeIndex && 'text-text-muted')}
+                      >
                         {item.icon}
                       </span>
                       {item.label}
                     </Link>
                   </li>
-                ))}
-              </ul>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+                ),
+            )}
+          </ul>
+        </dialog>
+      )}
     </MotionConfig>
   );
 }

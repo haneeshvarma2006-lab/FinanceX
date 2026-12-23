@@ -41,17 +41,17 @@ export function SortPayees({
   return (
     <>
       {payees.length === 0 && (
-        <p className="border-t border-border-subtle/70 px-5 py-4 text-sm text-text-secondary sm:px-6">
+        <p className="border-t border-border-subtle px-5 py-4 text-sm text-text-secondary">
           Every payment this month has a category.
         </p>
       )}
-      <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70 empty:hidden">
+      <ul className="divide-y divide-border-subtle border-t border-border-subtle empty:hidden">
         {shown.map((payee) => (
           <PayeeRow key={payee.key} payee={payee} categories={categories} onDone={setToast} />
         ))}
       </ul>
       {payees.length > 10 && (
-        <div className="border-t border-border-subtle/70 px-5 py-3 sm:px-6">
+        <div className="border-t border-border-subtle px-5 py-3">
           <Button type="button" variant="ghost" size="sm" onClick={() => setAll((v) => !v)}>
             {all ? 'Show fewer' : `Show all ${payees.length} places`}
           </Button>
@@ -79,7 +79,7 @@ function PayeeRow({
   }, {});
 
   return (
-    <li className="flex flex-col gap-2.5 px-5 py-3.5 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40 sm:flex-row sm:items-center sm:gap-4 sm:px-6">
+    <li className="flex flex-col gap-2.5 px-5 py-3.5 sm:flex-row sm:items-center sm:gap-4">
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-text-primary">{payee.name}</p>
         <p className="numeric text-xs text-text-muted">
@@ -98,7 +98,7 @@ function PayeeRow({
           aria-label={`Category for ${payee.name}`}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="h-8 min-w-0 flex-1 rounded-[var(--radius-control)] border border-border-subtle bg-surface-inset px-3 text-xs font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong sm:w-44 sm:flex-none"
+          className="h-10 min-w-0 flex-1 rounded-[var(--radius-control)] border border-border-subtle bg-surface-inset px-3 text-sm text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong sm:w-52 sm:flex-none"
         >
           <option value="">Pick a category</option>
           {categories.map((c) => (
@@ -109,7 +109,6 @@ function PayeeRow({
         </select>
         <Button
           type="submit"
-          size="sm"
           variant="secondary"
           loading={pending}
           disabled={category === ''}

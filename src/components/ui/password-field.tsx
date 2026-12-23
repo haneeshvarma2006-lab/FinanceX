@@ -71,7 +71,7 @@ export function PasswordField({
           aria-label={visible ? 'Hide characters' : 'Show characters'}
           aria-pressed={visible}
           aria-controls={id}
-          className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-lg text-text-muted transition-colors hover:text-text-primary"
+          className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-[var(--radius-control)] text-text-muted transition-colors hover:text-text-primary"
         >
           {visible ? (
             <EyeOff aria-hidden className="size-4" />
@@ -90,7 +90,7 @@ export function PasswordField({
                 key={segment}
                 className={cn(
                   'h-1 rounded-full transition-colors duration-[var(--duration-base)]',
-                  strength >= segment ? meter.bar : 'bg-surface-inset',
+                  strength >= segment ? meter.bar : 'bg-border-subtle',
                 )}
               />
             ))}

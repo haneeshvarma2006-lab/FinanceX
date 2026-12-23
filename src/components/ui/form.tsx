@@ -17,14 +17,22 @@ import { cn } from '@/lib/cn';
  * beside it align without per-page correction.
  */
 const CONTROL = [
-  'w-full rounded-[var(--radius-control)] border bg-surface-inset ',
-  'px-3.5 py-2 text-sm text-text-primary placeholder:text-text-muted',
-  'transition-[border-color,background-color,box-shadow] duration-[var(--duration-fast)]',
-  // A soft ring in the accent when a field takes focus, on top of the
-  // global outline, so the active field is unmistakable at a glance.
-  'focus:border-accent/70 focus:bg-surface-inset focus:ring-4 focus:ring-accent/15',
-  'ease-(--ease-out-soft)',
+  'w-full min-w-0 rounded-[var(--radius-control)] border bg-surface-inset',
+  // iOS zooms the page when a field under 16px takes focus, so touch screens
+  // get the larger size. A variable, so a caller's own `text-*` still wins.
+  '[--control-text:var(--text-sm)] pointer-coarse:[--control-text:var(--text-base)]',
+  'px-3.5 py-2 text-(length:--control-text) leading-normal',
+  'text-text-primary placeholder:text-text-muted',
+  'transition-[border-color,background-color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
+  // The global outline sits flush on the border: one ring, not three.
+  'focus:border-accent focus:outline-offset-0!',
   'disabled:cursor-not-allowed disabled:opacity-45',
+  // The browser's own arrow is a different shape and inset on every system.
+  // Two diagonal strokes draw one chevron in the theme's colour.
+  '[&:is(select)]:appearance-none [&:is(select)]:truncate [&:is(select)]:pr-9',
+  '[&:is(select)]:bg-[linear-gradient(45deg,transparent_42%,var(--text-secondary)_42%_58%,transparent_58%),linear-gradient(-45deg,transparent_42%,var(--text-secondary)_42%_58%,transparent_58%)]',
+  '[&:is(select)]:bg-[length:0.375rem_0.375rem] [&:is(select)]:bg-no-repeat',
+  '[&:is(select)]:bg-[position:right_1.0625rem_center,right_0.75rem_center]',
 ].join(' ');
 
 /**
@@ -43,7 +51,7 @@ export function controlClass(className?: string) {
 function borderFor(error?: string) {
   return error
     ? 'border-negative focus:border-negative'
-    : 'border-border-subtle hover:border-border-strong';
+    : 'border-border-strong hover:border-text-muted';
 }
 
 type Shared = { label: string; hint?: string; error?: string };
@@ -58,6 +66,18 @@ function useFieldIds(id: string | undefined, hint?: string, error?: string) {
   const controlId = id ?? generated;
   const hintId = `${controlId}-hint`;
   const errorId = `${controlId}-error`;
+
+  // Submitting disables the button and drops focus to the page. When the form
+  // comes back with errors, the first bad field takes it, unless the person
+  // has already moved on to another control.
+  useEffect(() => {
+    if (!error) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && !(active instanceof HTMLButtonElement)) return;
+    const control = document.getElementById(controlId) as HTMLInputElement | null;
+    if (control && control.form?.querySelector('[aria-invalid="true"]') === control)
+      control.focus();
+  }, [error, controlId]);
 
   return {
     controlId,
@@ -161,7 +181,7 @@ export function SelectField({
         id={controlId}
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
-        className={cn(CONTROL, borderFor(error), 'h-10 pr-8', className)}
+        className={cn(CONTROL, borderFor(error), 'h-10', className)}
         {...props}
       >
         {children}
@@ -224,7 +244,11 @@ export function CheckboxField({
         {...props}
       />
       <div className="min-w-0">
-        <label htmlFor={controlId} className="text-sm text-text-primary">
+        {/* The padding widens the tap area; the margin keeps the layout as it was. */}
+        <label
+          htmlFor={controlId}
+          className="-my-2.5 block cursor-pointer py-2.5 text-sm text-text-primary"
+        >
           {label}
         </label>
         {hint && (
@@ -267,10 +291,10 @@ export function FormAlert({
     <p
       role="alert"
       className={cn(
-        'rounded-[var(--radius-control)] border border-l-2 px-3 py-2 text-xs',
+        'rounded-[var(--radius-control)] border px-3.5 py-2.5 text-sm text-pretty',
         tone === 'error'
-          ? 'border-negative/30 border-l-negative bg-negative-soft text-negative'
-          : 'border-positive/30 border-l-positive bg-positive-soft text-positive',
+          ? 'border-negative/30 bg-negative-soft text-negative'
+          : 'border-positive/30 bg-positive-soft text-positive',
       )}
     >
       {children}

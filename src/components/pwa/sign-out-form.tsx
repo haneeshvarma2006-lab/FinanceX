@@ -39,10 +39,12 @@ export function SignOutForm({
   return (
     <form
       action={action}
+      className="aria-busy:pointer-events-none aria-busy:opacity-60"
       onSubmit={(event) => {
         if (cleared.current) return;
         event.preventDefault();
         const form = event.currentTarget;
+        form.setAttribute('aria-busy', 'true');
         void Promise.race([
           forgetThisDevice().catch(() => undefined),
           new Promise((resolve) => setTimeout(resolve, WAIT_MS)),

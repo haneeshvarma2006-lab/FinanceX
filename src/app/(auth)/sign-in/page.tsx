@@ -33,34 +33,34 @@ export default async function SignInPage({
       <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-text-primary">
         Welcome back
       </h1>
-      <p className="mt-3 mb-8 text-sm text-pretty text-text-secondary">
+      <p className="mt-3 mb-6 text-sm text-pretty sm:mb-8 text-text-secondary">
         Sign in to pick up where you left off.
       </p>
 
       <SignInForm googleEnabled={isGoogleConfigured()} initialMessage={message} />
 
-      {/* Only offered where it can work: a reset email that cannot be sent
-          would leave someone waiting on a message that never comes. */}
-      {canDeliverToUsers() && (
-        <p className="mt-5 text-center text-sm">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-4 border-t border-border-subtle pt-3 text-sm text-text-secondary">
+        <p>
+          New here?{' '}
+          <Link
+            href="/sign-up"
+            className="inline-flex min-h-10 items-center font-medium text-accent underline-offset-4 hover:underline"
+          >
+            Create an account
+          </Link>
+        </p>
+
+        {/* Only offered where it can work: a reset email that cannot be sent
+            would leave someone waiting on a message that never comes. */}
+        {canDeliverToUsers() && (
           <Link
             href="/forgot-password"
-            className="text-text-secondary underline-offset-4 transition-colors hover:text-text-primary hover:underline"
+            className="inline-flex min-h-10 items-center underline-offset-4 transition-colors hover:text-text-primary hover:underline"
           >
             Forgot your password?
           </Link>
-        </p>
-      )}
-
-      <p className="mt-8 border-t border-border-subtle pt-6 text-center text-sm text-text-secondary">
-        New here?{' '}
-        <Link
-          href="/sign-up"
-          className="font-medium text-accent underline-offset-4 hover:underline"
-        >
-          Create an account
-        </Link>
-      </p>
+        )}
+      </div>
     </>
   );
 }

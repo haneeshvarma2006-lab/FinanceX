@@ -26,7 +26,11 @@ export function CategoryPicker({
   const [state, action, pending] = useActionState<FormState, FormData>(recategoriseAction, {});
 
   return (
-    <form ref={form} action={action} className="inline-flex items-center gap-2 sm:flex-row-reverse">
+    <form
+      ref={form}
+      action={action}
+      className="relative flex max-w-36 flex-col items-end sm:w-40 sm:max-w-none"
+    >
       <input type="hidden" name="id" value={id} />
       <select
         name="category"
@@ -35,11 +39,11 @@ export function CategoryPicker({
         disabled={pending}
         onChange={() => form.current?.requestSubmit()}
         className={cn(
-          'h-8 w-40 max-w-full truncate rounded-[var(--radius-control)] border pr-2 pl-3 text-xs font-medium',
+          'h-10 field-sizing-content max-w-full truncate rounded-[var(--radius-control)] border pr-2 pl-3 text-xs font-medium sm:h-8 sm:w-full',
           'transition-[background-color,border-color,color] duration-[var(--duration-fast)] ease-(--ease-out-soft)',
           'disabled:cursor-progress disabled:opacity-60',
           value
-            ? 'border-transparent bg-surface-overlay/60 text-text-secondary hover:border-border-subtle hover:bg-surface-overlay hover:text-text-primary'
+            ? 'border-transparent bg-transparent text-text-secondary hover:border-border-strong hover:text-text-primary'
             : 'border-dashed border-warning/60 bg-transparent text-text-primary hover:border-warning',
         )}
       >
@@ -51,14 +55,18 @@ export function CategoryPicker({
         ))}
       </select>
       {state.tone === 'error' && (
-        <span role="alert" className="text-xs text-negative">
+        <span role="alert" className="pb-1 text-xs text-negative">
           {state.message}
         </span>
       )}
       {state.tone === 'success' && !pending && (
-        <span role="status" className="inline-flex items-center gap-1 text-xs text-positive">
+        // Inside the control's own padding, so saving never shifts the row.
+        <span
+          role="status"
+          className="pointer-events-none absolute inset-y-0 left-1 flex items-center text-positive"
+        >
           <Check aria-hidden className="size-3" />
-          Saved
+          <span className="sr-only">Saved</span>
         </span>
       )}
     </form>

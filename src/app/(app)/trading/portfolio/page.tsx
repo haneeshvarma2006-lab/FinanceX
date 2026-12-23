@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/ui/money';
 import { listHoldings } from '@/modules/markets/repository';
 import { marketProvider } from '@/modules/markets/service';
 import { TradingTabs } from '../tabs';
-import { PortfolioView } from './portfolio-view';
+import { AddHolding, PortfolioView } from './portfolio-view';
 
 export const metadata: Metadata = { title: 'Portfolio' };
 
@@ -17,6 +17,7 @@ export default async function PortfolioPage() {
       <PageHeader
         title="Portfolio"
         description="What you hold, valued at live prices. Crypto moves every second; the rest with each refresh."
+        action={<AddHolding />}
       />
       <TradingTabs />
       <PortfolioView

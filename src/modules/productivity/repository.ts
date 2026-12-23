@@ -129,8 +129,9 @@ export async function listTasks(userId: string, filter: TaskFilter = {}): Promis
       .select()
       .from(tasks)
       .where(and(...taskConditions(userId, filter)))
+      // Tasks without a date go last: SQLite would sort null before every date.
       // Secondary key keeps ordering stable across pages when the primary ties.
-      .orderBy(order, asc(tasks.sortKey), asc(tasks.id))
+      .orderBy(sql`${column} is null`, order, asc(tasks.sortKey), asc(tasks.id))
       .limit(Math.min(filter.limit ?? 50, 100))
       .offset(filter.offset ?? 0)
   );

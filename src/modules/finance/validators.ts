@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { SUPPORTED_CURRENCIES } from '@nestedflow/domain/money';
 
 /** Bounded so an oversized payload is rejected before it reaches the database. */
-const shortText = z.string().trim().min(1).max(120);
+const shortText = z.string().trim().min(1, 'Give it a name').max(120);
 const description = z.string().trim().min(1, 'Describe this transaction').max(240);
 const isoDate = z
   .string()
@@ -26,7 +26,7 @@ export const accountSchema = z.object({
 });
 
 export const categorySchema = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1, 'Give it a name').max(80),
   kind: z.enum(['income', 'expense']),
   color: z.string().trim().max(16).optional(),
 });

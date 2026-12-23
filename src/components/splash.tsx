@@ -4,15 +4,19 @@ import { brand } from '@/lib/brand';
  * Runs before first paint: the splash shows once per browser session, so a
  * reload or a second tab goes straight to the page. Storage that throws
  * (private modes, blocked site data) just means the splash shows again.
+ * Any tap, key or scroll takes the splash away at once.
  */
-const ONCE_PER_SESSION = `try{var s=sessionStorage;if(s.getItem('nf-splash'))document.documentElement.dataset.splash='seen';else s.setItem('nf-splash','1')}catch(e){}`;
+const ONCE_PER_SESSION = `try{var s=sessionStorage;if(s.getItem('nf-splash'))document.documentElement.dataset.splash='seen';else s.setItem('nf-splash','1')}catch(e){}['pointerdown','keydown','wheel'].forEach(function(t){addEventListener(t,function(){document.documentElement.dataset.splash='seen'},{once:true,passive:true})})`;
+
+/** Just under 1, so a line not drawn yet shows no stray dot from its round cap. */
+const LINE = 0.98;
 
 /**
  * The opening splash, on the theme's canvas: the mark draws itself
  * in ink — the outer square, then the inner one — and the flow line through
  * both in cobalt; the name and tagline rise in beneath it, a cobalt
- * hairline fills, and the whole layer fades away. Calm, and about two
- * seconds.
+ * hairline fills, and the whole layer fades away. Calm, and just over a
+ * second.
  *
  * It is CSS only, so it plays and leaves on its own even before the page's
  * JavaScript arrives, and it never takes a tap: pointer events pass straight
@@ -31,7 +35,7 @@ export function Splash({ nonce }: { nonce?: string }) {
             <g strokeLinecap="round" strokeLinejoin="round">
               <rect
                 className="nf-splash-outer"
-                pathLength={1}
+                pathLength={LINE}
                 x="13"
                 y="13"
                 width="38"
@@ -41,7 +45,7 @@ export function Splash({ nonce }: { nonce?: string }) {
               />
               <rect
                 className="nf-splash-inner"
-                pathLength={1}
+                pathLength={LINE}
                 x="22"
                 y="22"
                 width="20"
@@ -51,7 +55,7 @@ export function Splash({ nonce }: { nonce?: string }) {
               />
               <path
                 className="nf-splash-flow"
-                pathLength={1}
+                pathLength={LINE}
                 d="M14 44c8 0 10-24 18-24s10 24 18 24"
                 strokeWidth="4.5"
               />

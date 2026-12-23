@@ -14,6 +14,7 @@ export function RemoveDevice({ id, label }: { id: string; label: string }) {
         type="submit"
         variant="ghost"
         size="sm"
+        className="max-sm:h-10"
         loading={pending}
         aria-label={`Stop notifications on ${label}`}
       >

@@ -26,8 +26,10 @@ export function DeleteBill({ id }: { id: string }) {
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-text-secondary">Delete this photo for good?</span>
+    <div className="flex w-full flex-wrap items-center gap-2 border-t border-border-subtle pt-4">
+      <p className="w-full text-sm text-text-primary">
+        Delete this photo for good? The expense stays.
+      </p>
       <Button
         type="button"
         variant="danger"
@@ -42,11 +44,12 @@ export function DeleteBill({ id }: { id: string }) {
       >
         Delete
       </Button>
-      <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
+      {/* The button that had focus is gone; land on the harmless choice. */}
+      <Button type="button" variant="ghost" autoFocus onClick={() => setConfirming(false)}>
         Keep
       </Button>
       {failed && (
-        <p role="alert" className="text-xs text-negative">
+        <p role="alert" className="w-full text-sm text-negative">
           It could not be deleted. Try again.
         </p>
       )}

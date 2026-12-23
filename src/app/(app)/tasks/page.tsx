@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { CheckSquare, ListPlus } from 'lucide-react';
+import { CheckSquare } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { paginate, paginationSchema, searchSchema, sortSchema } from '@/lib/query';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
@@ -8,7 +8,8 @@ import { PageHeader } from '@/components/ui/money';
 import * as repo from '@/modules/productivity/repository';
 import { TASK_SORT_COLUMNS } from '@/modules/productivity/repository';
 import { currentInstant } from '@/lib/clock';
-import { AddTaskForm, TaskFilters, TaskList } from './views';
+import { dayIn } from '@/lib/dates';
+import { AddTaskForm, StatusFilter, TaskFilters, TaskList } from './views';
 import { Pagination } from '@/components/ui/pagination';
 import { TasksTabs } from './tabs';
 
@@ -32,7 +33,9 @@ export default async function TasksPage({
   // reach a query builder.
   const pagination = paginationSchema.parse(params);
   const { q } = searchSchema.parse(params);
-  const { sort, direction } = taskSort.parse(params);
+  const { sort } = taskSort.parse(params);
+  // Newest first, but soonest, most urgent or A to Z for the rest.
+  const direction = sort === 'createdAt' ? ('desc' as const) : ('asc' as const);
 
   const showDone = params.status === 'done';
   const status = showDone ? ['done'] : ['todo', 'doing'];
@@ -65,29 +68,30 @@ export default async function TasksPage({
     <div className="flex flex-col gap-8">
       <PageHeader title="Tasks" description="What you've decided to do, and when." />
 
-      <div className="-mt-2">
+      <div className="-mt-2 max-sm:-mb-3">
         <TasksTabs />
       </div>
 
       <Card>
-        <CardHeader title="Add a task" icon={<ListPlus />} />
-        <CardBody>
+        <CardBody className="border-b border-border-subtle pt-4 pb-2 has-[details[open]]:pb-5">
           <AddTaskForm
             projects={projects}
             goals={goals.map((g) => ({ id: g.id, title: g.title }))}
           />
         </CardBody>
-      </Card>
 
-      <Card>
         <CardHeader
           title={showDone ? 'Completed' : 'Open tasks'}
           description={`${total} ${total === 1 ? 'task' : 'tasks'}`}
+          action={<StatusFilter />}
         />
 
-        <CardBody className="border-b border-border-subtle/70 pt-1 pb-4">
-          <TaskFilters projects={projects} />
-        </CardBody>
+        {/* Nothing to search or sort in an empty list. */}
+        {(total > 0 || filtered) && (
+          <CardBody className="border-b border-border-subtle pt-1 pb-4">
+            <TaskFilters projects={projects} />
+          </CardBody>
+        )}
 
         <CardBody className="p-0 sm:p-0">
           {page.items.length === 0 ? (
@@ -115,12 +119,14 @@ export default async function TasksPage({
               goalName={goalName}
               showDone={showDone}
               renderedAt={renderedAt}
+              today={dayIn(new Date(renderedAt), user.timezone)}
+              timeZone={user.timezone}
             />
           )}
         </CardBody>
 
         {page.totalPages > 1 && (
-          <CardBody className="border-t border-border-subtle/70 pt-4">
+          <CardBody className="border-t border-border-subtle pt-4">
             <Pagination page={page} />
           </CardBody>
         )}

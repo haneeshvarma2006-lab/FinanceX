@@ -1,3 +1,4 @@
+import type { Viewport } from 'next';
 import Link from 'next/link';
 import {
   CheckSquare,
@@ -53,6 +54,9 @@ const NAV: readonly NavItem[] = [
   { href: '/rules', label: 'Rules', icon: <Workflow className={ICON} /> },
 ] as const;
 
+/** Without this the safe-area insets the frame pads by are always zero. */
+export const viewport: Viewport = { viewportFit: 'cover' };
+
 /**
  * Every route inside this group is authenticated by this one call. A page that
  * forgets to check is still protected, because the layout runs first.
@@ -77,9 +81,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           fix themselves to the bottom of the screen instead. */}
       <header
         data-vt-anchor="header"
-        className="sticky top-0 z-40 border-b border-border-subtle bg-surface-raised"
+        className="sticky top-0 z-40 border-b border-border-subtle bg-surface-raised pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]"
       >
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-8 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6 lg:gap-8">
           <Link
             href="/today"
             className="inline-flex shrink-0 items-center gap-2 rounded-[var(--radius-control)] text-text-primary"
@@ -90,7 +94,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
           <MainNav items={NAV} />
 
-          <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="-mr-1 ml-auto flex shrink-0 items-center">
             <ThemeToggle />
             <NotificationBell count={unread} />
             <AccountMenu
@@ -101,9 +105,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <button
                     type="submit"
                     role="menuitem"
-                    className="flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm text-text-secondary transition-colors hover:bg-negative-soft hover:text-negative"
+                    className="flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3 py-2.5 text-sm text-text-secondary -outline-offset-2! transition-colors hover:bg-surface-overlay hover:text-text-primary"
                   >
-                    <LogOut aria-hidden className="size-4" />
+                    <LogOut aria-hidden className="size-4 text-text-muted" />
                     Sign out
                   </button>
                 </SignOutForm>
@@ -123,12 +127,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         }))}
       />
 
-      <main
-        id="main"
-        className="cascade mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:pb-16"
-      >
-        {children}
-      </main>
+      <div className="pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+        <main
+          id="main"
+          className="cascade mx-auto w-full max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 md:pb-16"
+        >
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

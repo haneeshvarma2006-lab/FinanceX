@@ -187,7 +187,7 @@ first, not afterwards.
 | Package         | Version | Licence                                              | Use                                                                                       |
 | --------------- | ------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `geist`         | 1.7.2   | SIL Open Font License 1.1 (`npm view geist license`) | Geist Sans and Geist Mono, self-hosted via `next/font/local`; no third-party font request |
-| `framer-motion` | 13.4.4  | MIT                                                  | Landing-page motion                                                                       |
+| `framer-motion` | 13.4.4  | MIT                                                  | Tabs, navigation, figures                                                                 |
 
 Satoshi was requested alongside Geist and Inter but is **not** used: it is not
 distributed on npm and ships under the Indian Type Foundry's own free-font

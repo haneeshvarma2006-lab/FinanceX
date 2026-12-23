@@ -62,7 +62,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label="Switch between the Black and White themes"
       title="Switch theme"
       className={cn(
-        'relative inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full',
+        'relative inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full',
         'text-text-secondary transition-colors duration-[var(--duration-fast)]',
         'hover:bg-surface-overlay hover:text-text-primary',
         className,
@@ -71,14 +71,14 @@ export function ThemeToggle({ className }: { className?: string }) {
       <Moon
         aria-hidden
         className={cn(
-          'theme-icon absolute size-4',
+          'theme-icon absolute size-4.5',
           'light:translate-y-6 light:rotate-90 light:opacity-0',
         )}
       />
       <Sun
         aria-hidden
         className={cn(
-          'theme-icon absolute size-4 -translate-y-6 -rotate-90 opacity-0',
+          'theme-icon absolute size-4.5 -translate-y-6 -rotate-90 opacity-0',
           'light:translate-y-0 light:rotate-0 light:opacity-100',
         )}
       />

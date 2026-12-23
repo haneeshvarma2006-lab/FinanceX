@@ -24,7 +24,7 @@ export function Hero({ signedIn = false }: { signedIn?: boolean }) {
               <ButtonLink
                 href={signedIn ? '/today' : '/sign-up'}
                 variant="onSlab"
-                className="h-13 px-7 text-base"
+                className="h-13 px-7 text-base lg:w-full"
               >
                 {signedIn ? 'Open your dashboard' : 'Get early access'}
                 <ArrowRight aria-hidden className="size-4" />

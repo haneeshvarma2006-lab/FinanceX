@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Bell, CheckCheck, Inbox, SlidersHorizontal } from 'lucide-react';
+import { Bell, SlidersHorizontal } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { dayIn, shortDay } from '@/lib/dates';
 import { requireUser } from '@/lib/auth/current-user';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Card, CardHeader } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/states';
 import { PageHeader } from '@/components/ui/money';
 import * as repo from '@/modules/productivity/repository';
@@ -20,6 +21,19 @@ export default async function NotificationsPage() {
     repo.countUnreadNotifications(user.id),
   ]);
 
+  const today = dayIn(new Date(), user.timezone);
+  const time = new Intl.DateTimeFormat(user.locale || 'en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: user.timezone,
+  });
+  // Newest first already, so each day's notifications arrive together.
+  const days = new Map<string, typeof items>();
+  for (const item of items) {
+    const day = dayIn(item.createdAt, user.timezone);
+    days.set(day, [...(days.get(day) ?? []), item]);
+  }
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -28,7 +42,7 @@ export default async function NotificationsPage() {
         action={
           <Link
             href="/settings/notifications"
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay/70 px-4.5 text-sm text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:border-border-strong hover:bg-surface-overlay sm:w-auto"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-border-strong bg-surface-raised px-4.5 text-sm font-medium text-text-primary transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay sm:w-auto"
           >
             <SlidersHorizontal aria-hidden className="size-4 text-text-muted" />
             Preferences
@@ -37,85 +51,98 @@ export default async function NotificationsPage() {
       />
 
       <Card>
-        <CardHeader
-          title={unread > 0 ? `${unread} unread` : 'All caught up'}
-          icon={unread > 0 ? <Inbox /> : <CheckCheck />}
-          action={unread > 0 ? <MarkAllReadButton /> : undefined}
-        />
-        <CardBody className="p-0 pb-2 sm:p-0 sm:pb-2">
-          {items.length === 0 ? (
-            <EmptyState
-              icon={<Bell aria-hidden className="size-5" />}
-              title="Nothing yet"
-              description={`${brand.name} raises a notification when something in your own records changes state — a streak at risk, a budget passed, a run of losing trades.`}
+        {items.length === 0 ? (
+          <EmptyState
+            icon={<Bell aria-hidden className="size-5" />}
+            title="Nothing yet"
+            description={`${brand.name} raises a notification when something in your own records changes state: a streak at risk, a budget passed, a run of losing trades.`}
+          />
+        ) : (
+          <>
+            <CardHeader
+              title={unread > 0 ? `${unread} unread` : 'All caught up'}
+              action={unread > 0 ? <MarkAllReadButton /> : undefined}
             />
-          ) : (
-            <ul className="divide-y divide-border-subtle/70">
-              {items.map((item) => (
-                <li
-                  key={item.id}
-                  className={cn(
-                    'flex items-start gap-3.5 px-5 py-4 sm:px-6',
-                    'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40',
-                  )}
+            {[...days].map(([day, dayItems]) => (
+              <section key={day} aria-labelledby={`day-${day}`}>
+                <h3
+                  id={`day-${day}`}
+                  className="border-y border-border-subtle/70 bg-surface-sunken px-5 py-2 text-xs font-medium text-text-secondary"
                 >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'relative mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] ring-1 ring-inset',
-                      item.readAt
-                        ? 'bg-surface-inset text-text-muted ring-border-subtle'
-                        : 'bg-surface-overlay text-text-primary ring-border-strong',
-                    )}
-                  >
-                    <Bell className="size-3.5" />
-                    {!item.readAt && (
-                      <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-accent ring-2 ring-surface-raised" />
-                    )}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p
+                  {shortDay(day, today)}
+                </h3>
+                <ul className="divide-y divide-border-subtle/70">
+                  {dayItems.map((item) => (
+                    <li
+                      key={item.id}
                       className={cn(
-                        'text-sm leading-6',
-                        item.readAt ? 'text-text-secondary' : 'font-medium text-text-primary',
+                        'relative flex items-start gap-3 px-5 py-3.5',
+                        item.href &&
+                          'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/40',
                       )}
                     >
-                      {item.href ? (
-                        <Link
-                          href={item.href as '/tasks'}
-                          className="underline-offset-4 hover:underline"
-                        >
-                          {item.title}
-                        </Link>
-                      ) : (
-                        item.title
-                      )}
-                    </p>
-                    {item.body && (
-                      <p
+                      {/* The gutter is kept on read rows, so every title starts on one line. */}
+                      <span
                         className={cn(
-                          'mt-0.5 max-w-prose text-xs leading-5 text-pretty',
-                          item.readAt ? 'text-text-muted' : 'text-text-secondary',
+                          'mt-2 size-2 shrink-0 rounded-full',
+                          !item.readAt && 'bg-accent',
                         )}
                       >
-                        {item.body}
-                      </p>
-                    )}
-                    <p className="numeric mt-1.5 text-xs text-text-muted">
-                      {item.createdAt.toISOString().slice(0, 16).replace('T', ' ')} UTC
-                    </p>
-                  </div>
-
-                  {!item.readAt && (
-                    <div className="-my-0.5 shrink-0">
-                      <MarkReadButton id={item.id} />
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardBody>
+                        {!item.readAt && <span className="sr-only">Unread</span>}
+                      </span>
+                      <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-6">
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className={cn(
+                              'text-sm leading-6 break-words',
+                              item.readAt
+                                ? 'text-text-secondary'
+                                : 'font-semibold text-text-primary',
+                            )}
+                          >
+                            {item.href ? (
+                              <Link
+                                href={item.href as '/tasks'}
+                                className="underline-offset-4 before:absolute before:inset-0 hover:underline"
+                              >
+                                {item.title}
+                              </Link>
+                            ) : (
+                              item.title
+                            )}
+                          </p>
+                          {item.body && (
+                            <p
+                              className={cn(
+                                'max-w-prose text-sm text-pretty break-words',
+                                item.readAt ? 'text-text-muted' : 'text-text-secondary',
+                              )}
+                            >
+                              {item.body}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex min-h-6 items-center justify-between gap-2 max-sm:mt-0.5">
+                          <time
+                            dateTime={item.createdAt.toISOString()}
+                            className="numeric text-xs whitespace-nowrap text-text-muted"
+                          >
+                            {time.format(item.createdAt)}
+                          </time>
+                          {unread > 0 && (
+                            <div className="relative -my-2 flex justify-end sm:w-24">
+                              {!item.readAt && <MarkReadButton id={item.id} title={item.title} />}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </>
+        )}
       </Card>
     </div>
   );

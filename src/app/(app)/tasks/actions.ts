@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/auth/current-user';
+import { fromLocalField } from '@/lib/dates';
 import { fieldErrorsFrom, toFormState, type FormState } from '@/lib/result';
 import * as repo from '@/modules/productivity/repository';
 import * as productivity from '@/modules/productivity/service';
@@ -25,7 +26,7 @@ export async function createTaskAction(_prev: FormState, formData: FormData): Pr
     projectId: formData.get('projectId') || undefined,
     goalId: formData.get('goalId') || undefined,
     priority: formData.get('priority') || 3,
-    dueAt: formData.get('dueAt') || undefined,
+    dueAt: fromLocalField(String(formData.get('dueAt') ?? ''), user.timezone) || undefined,
     scheduledFor: formData.get('scheduledFor') || undefined,
     estimateMinutes: formData.get('estimateMinutes') || undefined,
     repeat: formData.get('repeat') || undefined,
@@ -45,7 +46,7 @@ export async function completeTaskAction(_prev: FormState, formData: FormData): 
   const user = await requireUser();
   const id = String(formData.get('id') ?? '');
 
-  const result = await productivity.completeTask(user.id, id);
+  const result = await productivity.completeTask(user.id, id, new Date(), user.timezone);
   if (!result.ok) return toFormState(result.error);
 
   revalidateAll();

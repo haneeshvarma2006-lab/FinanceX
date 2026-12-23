@@ -20,24 +20,24 @@ export default function ForgotPasswordPage() {
 
       {available ? (
         <>
-          <p className="mt-3 mb-8 text-sm text-pretty text-text-secondary">
+          <p className="mt-3 mb-6 text-sm text-pretty sm:mb-8 text-text-secondary">
             Enter the address you signed up with and we will email you a link to choose a new
             password.
           </p>
           <ForgotPasswordForm />
         </>
       ) : (
-        <p className="mt-6 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset px-4 py-3.5 text-sm text-pretty text-text-secondary">
+        <p className="mt-3 text-sm text-pretty text-text-secondary">
           Password reset needs email, and this deployment cannot send email yet. Nothing you entered
           would reach you, so the form is switched off rather than pretending otherwise.
         </p>
       )}
 
-      <p className="mt-8 border-t border-border-subtle pt-6 text-center text-sm text-text-secondary">
+      <p className="mt-8 border-t border-border-subtle pt-3 text-sm text-text-secondary">
         Remembered it?{' '}
         <Link
           href="/sign-in"
-          className="font-medium text-accent underline-offset-4 hover:underline"
+          className="inline-flex min-h-10 items-center font-medium text-accent underline-offset-4 hover:underline"
         >
           Back to sign in
         </Link>

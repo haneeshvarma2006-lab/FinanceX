@@ -1,12 +1,13 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { useClearingField } from '@/components/ui/use-clearing-field';
-import { CheckCircle2, Circle, Link2, Target, Trash2 } from 'lucide-react';
-import { Card } from '@/components/ui/card';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CheckboxField, Field, FormAlert, SelectField, TextareaField } from '@/components/ui/form';
 import { Badge, Progress } from '@/components/ui/money';
+import { cn } from '@/lib/cn';
+import { shortDay } from '@/lib/dates';
 import { SUPPORTED_CURRENCIES } from '@nestedflow/domain/money';
 import { GOAL_KINDS } from '@/modules/productivity/validators';
 import {
@@ -29,6 +30,8 @@ type SerialisedProgress = {
     kind: string;
     status: string;
     unit: string | null;
+    currency: string | null;
+    startsOn: string | null;
     targetDate: string | null;
   };
   percent: number;
@@ -69,6 +72,14 @@ export function AddGoalForm({
   const [accountId, setAccountId] = useState('');
   const [tradingAccountId, setTradingAccountId] = useState('');
 
+  const form = useRef<HTMLFormElement>(null);
+
+  // The form is taller than a phone, so a failed submit goes to what needs fixing.
+  useEffect(() => {
+    if (state.fieldErrors) form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus();
+  }, [state]);
+
+  const isMilestone = source === 'manual' && kind === 'milestone';
   const linked =
     source === 'account'
       ? accounts.find((a) => a.id === accountId)
@@ -78,8 +89,12 @@ export function AddGoalForm({
 
   return (
     <form
+      ref={form}
       action={action}
       onSubmit={titleField.markSubmitted}
+      // React resets a form after its action, which would wipe every answer when
+      // one of them is wrong. On success the sheet closes and the form goes with it.
+      onReset={(event) => event.preventDefault()}
       className="flex flex-col gap-4"
       noValidate
     >
@@ -172,37 +187,38 @@ export function AddGoalForm({
         </SelectField>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label={
-            source === 'trading'
-              ? `Profit target${linked ? ` (${linked.currency})` : ''}`
-              : source === 'account'
-                ? `Target balance${linked ? ` (${linked.currency})` : ''}`
-                : kind === 'milestone'
-                  ? 'Target (1 = done)'
+      {isMilestone ? (
+        <input type="hidden" name="targetValue" value="1" />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label={
+              source === 'trading'
+                ? `Profit target${linked ? ` (${linked.currency})` : ''}`
+                : source === 'account'
+                  ? `Target balance${linked ? ` (${linked.currency})` : ''}`
                   : 'Target'
-          }
-          name="targetValue"
-          required
-          inputMode="decimal"
-          defaultValue={source === 'manual' && kind === 'milestone' ? '1' : ''}
-          error={state.fieldErrors?.targetValue}
-        />
+            }
+            name="targetValue"
+            required
+            inputMode="decimal"
+            error={state.fieldErrors?.targetValue}
+          />
 
-        {source === 'manual' &&
-          (kind === 'financial' ? (
-            <SelectField label="Currency" name="currency" error={state.fieldErrors?.currency}>
-              {SUPPORTED_CURRENCIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </SelectField>
-          ) : (
-            <Field label="Unit" name="unit" maxLength={24} placeholder="books, km, sessions" />
-          ))}
-      </div>
+          {source === 'manual' &&
+            (kind === 'financial' ? (
+              <SelectField label="Currency" name="currency" error={state.fieldErrors?.currency}>
+                {SUPPORTED_CURRENCIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </SelectField>
+            ) : (
+              <Field label="Unit" name="unit" maxLength={24} placeholder="books, km, sessions" />
+            ))}
+        </div>
+      )}
 
       {source === 'manual' && kind === 'habit' && (
         <SelectField label="Which habit" name="habitId" error={state.fieldErrors?.habitId}>
@@ -248,42 +264,51 @@ export function AddGoalForm({
   );
 }
 
-function CheckpointForm({ goalId, unit }: { goalId: string; unit: string | null }) {
+function CheckpointForm({ goal }: { goal: SerialisedProgress['goal'] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(recordCheckpointAction, {});
+  const unit = goal.unit ?? goal.currency;
 
   return (
-    <form action={action} className="flex flex-wrap items-end gap-2">
-      <input type="hidden" name="goalId" value={goalId} />
+    <form action={action} className="flex flex-col gap-2">
+      <input type="hidden" name="goalId" value={goal.id} />
 
-      <div className="min-w-0 flex-1 sm:max-w-48">
+      {goal.kind === 'milestone' ? (
+        // Done or not done: nothing to type, so checking in is one tap.
+        <>
+          <input type="hidden" name="value" value="1" />
+          <Button type="submit" variant="secondary" loading={pending} className="sm:self-start">
+            Mark as done
+          </Button>
+        </>
+      ) : (
         <Field
           label={unit ? `Now at (${unit})` : 'Now at'}
           name="value"
           required
           inputMode="decimal"
+          autoComplete="off"
           error={state.fieldErrors?.value}
+          trailing={
+            <Button type="submit" variant="secondary" loading={pending}>
+              Record
+            </Button>
+          }
         />
-      </div>
-
-      <Button type="submit" variant="secondary" loading={pending}>
-        Record
-      </Button>
+      )}
 
       {state.message && (
-        <span
+        <p
           role="status"
-          className={
-            state.tone === 'error' ? 'w-full text-xs text-negative' : 'w-full text-xs text-positive'
-          }
+          className={state.tone === 'error' ? 'text-xs text-negative' : 'text-xs text-positive'}
         >
           {state.message}
-        </span>
+        </p>
       )}
     </form>
   );
 }
 
-function DeleteGoalButton({ id }: { id: string }) {
+function DeleteGoalButton({ id, title }: { id: string; title: string }) {
   const [, action, pending] = useActionState<FormState, FormData>(deleteGoalAction, {});
 
   return (
@@ -292,124 +317,164 @@ function DeleteGoalButton({ id }: { id: string }) {
       <Button
         type="submit"
         variant="ghost"
-        size="sm"
         loading={pending}
-        aria-label="Delete goal"
-        className="w-8 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
+        aria-label={`Delete goal: ${title}`}
+        className="w-10 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
       >
-        <Trash2 aria-hidden className="size-3.5" />
+        <Trash2 aria-hidden className="size-4" />
       </Button>
     </form>
   );
 }
 
+/**
+ * How far along a steady pace would be today, or null without both dates.
+ * Matches the sum behind `offTrack` in describeProgress.
+ */
+function steadyPercent({ goal, daysRemaining }: SerialisedProgress): number | null {
+  if (!goal.startsOn || !goal.targetDate || daysRemaining === null) return null;
+  const total = (Date.parse(goal.targetDate) - Date.parse(goal.startsOn)) / 86_400_000;
+  if (total <= 0 || daysRemaining > total) return null;
+  return Math.round(((total - Math.max(0, daysRemaining)) / total) * 100);
+}
+
+function timeLeft(targetDate: string | null, days: number | null, today: string): string {
+  if (targetDate === null || days === null) return 'No end date';
+  if (days === 0) return 'Due today';
+  if (days < 0) return `Was due ${days === -1 ? 'yesterday' : shortDay(targetDate, today)}`;
+  return `${days} ${days === 1 ? 'day' : 'days'} left, by ${shortDay(targetDate, today)}`;
+}
+
 export type GoalTasks = { open: { id: string; title: string }[]; done: number };
 
-export function GoalCard({
+/** One goal: how far along on the left, what moves it on the right. */
+export function GoalRow({
   progress,
   source,
   tasks,
+  today,
 }: {
   progress: SerialisedProgress;
-  /** "Savings (balance)" or similar when the goal follows an account. */
+  /** "the balance of Savings" or similar when the goal follows an account. */
   source: string | null;
   tasks: GoalTasks;
+  /** Today in the user's timezone, as YYYY-MM-DD. */
+  today: string;
 }) {
-  const { goal } = progress;
+  const { goal, percent, daysRemaining, offTrack } = progress;
   const openCount = tasks.open.length;
+  const isMilestone = goal.kind === 'milestone';
+  const isOverdue = daysRemaining !== null && daysRemaining < 0;
+  const steady = isMilestone || isOverdue ? null : steadyPercent(progress);
 
   return (
-    <Card as="article" className="flex flex-col">
-      <div className="flex items-start justify-between gap-3 px-5 pt-5 sm:px-6">
-        <div className="flex min-w-0 items-start gap-3">
-          <span
-            aria-hidden
-            className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-warning/12 text-warning ring-1 ring-warning/25 ring-inset"
-          >
-            <Target className="size-4" />
-          </span>
+    <article className="grid gap-x-10 gap-y-6 p-5 lg:grid-cols-5">
+      <div className="min-w-0 lg:col-span-3">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="flex flex-wrap items-center gap-2 text-base leading-6 font-semibold tracking-tight text-pretty text-text-primary">
+            <h3 className="text-base leading-6 font-semibold tracking-tight text-pretty wrap-anywhere text-text-primary">
               {goal.title}
-              {progress.offTrack && <Badge tone="warning">Behind pace</Badge>}
             </h3>
-            <p className="numeric mt-0.5 text-xs text-text-muted">
-              {progress.currentLabel} of {progress.targetLabel}
-              {goal.unit ? ` ${goal.unit}` : ''}
-              {progress.daysRemaining !== null
-                ? progress.daysRemaining >= 0
-                  ? ` · ${progress.daysRemaining} day${progress.daysRemaining === 1 ? '' : 's'} left`
-                  : ` · ${Math.abs(progress.daysRemaining)} days overdue`
-                : ''}
-            </p>
+            {goal.description && (
+              <p className="mt-0.5 max-w-prose text-sm text-pretty wrap-anywhere text-text-secondary">
+                {goal.description}
+              </p>
+            )}
+          </div>
+          <div className="-mt-2 -mr-3">
+            <DeleteGoalButton id={goal.id} title={goal.title} />
           </div>
         </div>
-        <div className="-mt-1 -mr-2">
-          <DeleteGoalButton id={goal.id} />
+
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p
+            className={cn(
+              'numeric font-display leading-none font-bold tracking-display text-text-primary',
+              isMilestone ? 'text-2xl' : 'text-4xl',
+            )}
+          >
+            {isMilestone ? 'Not done yet' : `${percent}%`}
+          </p>
+          {!isMilestone && (
+            <p className="numeric text-sm text-text-secondary">
+              <span className="whitespace-nowrap">{progress.currentLabel}</span> of{' '}
+              <span className="whitespace-nowrap">{progress.targetLabel}</span>
+              {goal.unit ? ` ${goal.unit}` : ''}
+            </p>
+          )}
         </div>
+
+        {!isMilestone && (
+          <div className="relative mt-4">
+            <Progress
+              value={percent}
+              label={`${goal.title} progress`}
+              tone={offTrack || isOverdue ? 'warning' : 'accent'}
+            />
+            {steady !== null && (
+              <span
+                aria-hidden
+                className="absolute -inset-y-1 w-0.5 -translate-x-1/2 bg-text-primary"
+                style={{ left: `${steady}%` }}
+              />
+            )}
+          </div>
+        )}
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+          {isOverdue ? (
+            <Badge tone="warning">Overdue</Badge>
+          ) : offTrack ? (
+            <Badge tone="warning">Behind pace</Badge>
+          ) : (
+            steady !== null && <Badge tone="accent">On pace</Badge>
+          )}
+          <p className="numeric text-text-secondary">
+            {timeLeft(goal.targetDate, daysRemaining, today)}
+          </p>
+        </div>
+        {steady !== null && (
+          <p className="numeric mt-1.5 text-xs text-text-muted">
+            The mark shows {steady}%, where a steady pace would be today.
+          </p>
+        )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-5 px-5 pt-6 pb-5 sm:px-6">
-        <div>
-          <span className="numeric block font-display text-5xl leading-none font-bold tracking-display text-text-primary">
-            {progress.percent}%
-          </span>
-          <div className="mt-4">
-            <Progress
-              value={progress.percent}
-              label={`${goal.title} progress`}
-              tone={progress.offTrack ? 'warning' : 'positive'}
-            />
-          </div>
-        </div>
-
-        {goal.description && (
-          <p className="max-w-prose text-sm text-pretty text-text-secondary">{goal.description}</p>
+      <div className="flex min-w-0 flex-col gap-5 lg:col-span-2 lg:border-l lg:border-border-subtle lg:pl-10">
+        {source ? (
+          <p className="text-sm text-pretty text-text-secondary">Updates by itself from {source}</p>
+        ) : (
+          <CheckpointForm goal={goal} />
         )}
 
         {/* The tasks that serve this goal: how it actually gets done. */}
-        <div className="rounded-[var(--radius-card)] border border-border-subtle/70 bg-surface-inset/50 px-4 py-3.5">
-          <p className="flex items-center justify-between gap-3 text-xs font-medium text-text-muted">
-            <span>Tasks for this goal</span>
-            <span className="numeric font-medium tracking-normal normal-case">
-              {openCount} open · {tasks.done} done
-            </span>
-          </p>
-          {openCount === 0 ? (
-            <p className="mt-2.5 text-xs text-text-muted">
-              {tasks.done > 0
-                ? 'Everything open is done.'
-                : 'None yet — on the Tasks page, pick this goal when you add one.'}
-            </p>
-          ) : (
-            <ul className="mt-2.5 flex flex-col gap-2">
-              {tasks.open.slice(0, 4).map((task) => (
-                <li key={task.id} className="flex items-center gap-2.5 text-sm text-text-primary">
-                  <Circle aria-hidden className="size-3.5 shrink-0 text-text-muted" />
-                  <span className="truncate">{task.title}</span>
-                </li>
-              ))}
-              {openCount > 4 && (
-                <li className="pl-6 text-xs text-text-muted">and {openCount - 4} more</li>
-              )}
-            </ul>
-          )}
-          {tasks.done > 0 && openCount === 0 && (
-            <CheckCircle2 aria-hidden className="mt-2 size-4 text-positive" />
-          )}
-        </div>
-      </div>
-
-      <div className="mt-auto border-t border-border-subtle/70 px-5 py-4 sm:px-6">
-        {source ? (
-          <p className="inline-flex items-center gap-1.5 text-xs text-text-secondary">
-            <Link2 aria-hidden className="size-3.5 text-text-muted" />
-            Updates by itself from {source}
+        {openCount + tasks.done === 0 ? (
+          <p className="text-xs text-pretty text-text-muted">
+            No tasks yet. On the Tasks page, pick this goal when you add one.
           </p>
         ) : (
-          <CheckpointForm goalId={goal.id} unit={goal.unit} />
+          <div>
+            <p className="flex items-baseline justify-between gap-3 text-xs text-text-muted">
+              <span className="font-medium text-text-secondary">Tasks for this goal</span>
+              <span className="numeric">
+                {openCount} open, {tasks.done} done
+              </span>
+            </p>
+            {openCount > 0 && (
+              <ul className="mt-2 divide-y divide-border-subtle border-t border-border-subtle text-sm text-text-primary">
+                {tasks.open.slice(0, 4).map((task) => (
+                  <li key={task.id} className="truncate py-2">
+                    {task.title}
+                  </li>
+                ))}
+                {openCount > 4 && (
+                  <li className="numeric py-2 text-xs text-text-muted">and {openCount - 4} more</li>
+                )}
+              </ul>
+            )}
+          </div>
         )}
       </div>
-    </Card>
+    </article>
   );
 }

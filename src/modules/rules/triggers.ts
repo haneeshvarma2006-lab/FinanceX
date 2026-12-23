@@ -35,6 +35,8 @@ const amountConfig = z.object({
   amount: z.string().trim().min(1).max(24),
 });
 
+const losses = (n: number) => `${n} ${n === 1 ? 'loss' : 'losses'}`;
+
 export const TRIGGERS = {
   tasks_overdue: {
     label: 'Tasks are overdue',
@@ -45,7 +47,7 @@ export const TRIGGERS = {
      */
     notificationKind: 'task_overdue' satisfies NotificationKind,
     describe: (c: { count: number }) =>
-      `${c.count} or more task${c.count === 1 ? ' is' : 's are'} past due`,
+      c.count === 1 ? 'any task is past due' : `${c.count} or more tasks are past due`,
     config: countConfig,
     evaluate(config: z.infer<typeof countConfig>, s: TodaySnapshot): Observation {
       const matched = s.tasks.overdue >= config.count;
@@ -138,15 +140,16 @@ export const TRIGGERS = {
      * this every rule would collapse into one undifferentiated switch.
      */
     notificationKind: 'trading_review_due' satisfies NotificationKind,
-    describe: (c: { count: number }) => `${c.count} or more losing trades in a row`,
+    describe: (c: { count: number }) =>
+      c.count === 1 ? 'any losing trade' : `${c.count} or more losing trades in a row`,
     config: countConfig,
     evaluate(config: z.infer<typeof countConfig>, s: TodaySnapshot): Observation {
       const matched = s.trading.consecutiveLosses >= config.count;
       return {
         matched,
         reason: matched
-          ? `${s.trading.consecutiveLosses} losses in a row, threshold is ${config.count}`
-          : `${s.trading.consecutiveLosses} losses in a row, below ${config.count}`,
+          ? `${losses(s.trading.consecutiveLosses)} in a row, threshold is ${config.count}`
+          : `${losses(s.trading.consecutiveLosses)} in a row, below ${config.count}`,
         observed: { losses: s.trading.consecutiveLosses, threshold: config.count },
         dedupeSuffix: `${s.today}:${s.trading.consecutiveLosses}`,
       };

@@ -4,7 +4,7 @@ import { SUPPORTED_CURRENCIES } from '@nestedflow/domain/money';
 const decimalString = z
   .string()
   .trim()
-  .min(1)
+  .min(1, 'Enter a number')
   .max(32)
   .regex(/^[+-]?\d*(\.\d{1,8})?$/, 'Use up to 8 decimal places');
 
@@ -12,7 +12,7 @@ export const TRADE_ENVIRONMENTS = ['live', 'paper', 'backtest'] as const;
 export const ASSET_CLASSES = ['equity', 'crypto', 'forex', 'futures', 'option'] as const;
 
 export const tradingAccountSchema = z.object({
-  name: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(1, 'Give it a name').max(120),
   broker: z.string().trim().max(120).optional(),
   currency: z.enum(SUPPORTED_CURRENCIES),
   startingBalance: z.string().trim().max(24).default('0'),
@@ -21,7 +21,7 @@ export const tradingAccountSchema = z.object({
 });
 
 export const strategySchema = z.object({
-  name: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(1, 'Give it a name').max(120),
   description: z.string().trim().max(2000).optional(),
   rules: z.string().trim().max(8000).optional(),
 });
@@ -29,7 +29,7 @@ export const strategySchema = z.object({
 export const tradeSchema = z.object({
   tradingAccountId: z.string().length(36),
   strategyId: z.string().length(36).optional().or(z.literal('')),
-  symbol: z.string().trim().min(1).max(32).toUpperCase(),
+  symbol: z.string().trim().min(1, 'Enter a symbol').max(32).toUpperCase(),
   assetClass: z.enum(ASSET_CLASSES).default('equity'),
   direction: z.enum(['long', 'short']),
   stopPrice: decimalString.optional().or(z.literal('')),
@@ -51,7 +51,7 @@ export const executionSchema = z.object({
   quantity: decimalString,
   price: decimalString,
   fee: z.string().trim().max(24).default('0'),
-  executedAt: z.string().min(1).max(40),
+  executedAt: z.string().min(1, 'Pick a date and time').max(40),
 });
 
 /**

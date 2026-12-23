@@ -55,10 +55,8 @@ export function AddRuleForm({
         error={state.fieldErrors?.name}
       />
 
-      <fieldset className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset/30 p-4">
-        <legend className="rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay px-2.5 py-0.5 text-xs font-medium text-text-muted">
-          When
-        </legend>
+      <fieldset className="flex min-w-0 flex-col gap-4 border-t border-border-subtle pt-2">
+        <legend className="pr-3 text-base font-semibold text-text-primary">When</legend>
 
         <SelectField
           label="Condition"
@@ -99,10 +97,8 @@ export function AddRuleForm({
         )}
       </fieldset>
 
-      <fieldset className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset/30 p-4">
-        <legend className="rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay px-2.5 py-0.5 text-xs font-medium text-text-primary">
-          Then
-        </legend>
+      <fieldset className="flex min-w-0 flex-col gap-4 border-t border-border-subtle pt-2">
+        <legend className="pr-3 text-base font-semibold text-text-primary">Then</legend>
 
         <SelectField
           label="Action"
@@ -168,77 +164,65 @@ export function RuleRow({
     previewRuleAction,
     {},
   );
-  const [, remove, removing] = useActionState<FormState, FormData>(deleteRuleAction, {});
+  const [removeState, remove, removing] = useActionState<FormState, FormData>(deleteRuleAction, {});
+  const failed = [toggleState, removeState].find((state) => state.tone === 'error');
 
   return (
-    <li
-      className={cn(
-        'ui-card group/rule relative flex flex-col overflow-clip rounded-[var(--radius-card)]',
-        'transition-[border-color] duration-[var(--duration-base)] ease-(--ease-out-soft) hover:border-border-strong',
-      )}
-    >
-      <div className="flex flex-1 flex-col px-5 pt-5 pb-4 sm:px-6">
-        <p className="flex flex-wrap items-center gap-2 text-base leading-6 font-semibold tracking-tight text-text-primary">
+    <li className="flex flex-col gap-x-8 gap-y-1 px-5 pt-4 pb-2 md:flex-row md:items-center md:py-4">
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
           <span
-            aria-hidden
             className={cn(
-              'size-2 shrink-0 rounded-full',
-              rule.enabled ? 'bg-positive' : 'bg-border-strong',
+              'font-semibold wrap-anywhere',
+              rule.enabled ? 'text-text-primary' : 'text-text-secondary',
             )}
-          />
-          {rule.name}
-          {!rule.enabled && <Badge>paused</Badge>}
+          >
+            {rule.name}
+          </span>
+          {!rule.enabled && <Badge>Paused</Badge>}
+          {rule.lastFiredAt && (
+            <span className="numeric text-xs">
+              Last fired {rule.lastFiredAt.charAt(0).toLowerCase() + rule.lastFiredAt.slice(1)}
+            </span>
+          )}
         </p>
 
         <p
           className={cn(
-            'mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-2.5 text-sm leading-6 text-pretty',
-            rule.enabled ? 'text-text-primary' : 'text-text-secondary',
+            'mt-1 max-w-prose text-base text-pretty wrap-anywhere',
+            rule.enabled ? 'text-text-primary' : 'text-text-muted',
           )}
         >
-          <span className="inline-flex h-6 w-14 items-center justify-center rounded-full bg-surface-overlay text-xs font-medium text-text-muted">
-            When
-          </span>{' '}
-          <span className="min-w-0">{rule.condition}</span>{' '}
-          <span className="inline-flex h-6 w-14 items-center justify-center rounded-full bg-surface-overlay text-xs font-semibold text-text-primary">
-            <span className="inline-block rotate-90">→</span>
-          </span>{' '}
-          <span className="min-w-0">{rule.action.toLowerCase()}</span>
+          When {rule.condition}, {rule.action}.
         </p>
-
-        {rule.lastFiredAt && (
-          <p className="numeric mt-4 text-xs text-text-muted">last fired {rule.lastFiredAt} UTC</p>
-        )}
 
         {previewState.message && (
           <p
             role="status"
             className={cn(
-              'mt-3 rounded-[var(--radius-control)] border px-3 py-2 text-xs',
-              previewState.tone === 'success'
-                ? 'border-positive/30 bg-positive-soft text-positive'
-                : 'border-border-subtle bg-surface-inset/60 text-text-muted',
+              'mt-1.5 text-sm text-text-secondary',
+              previewState.tone === 'success' && 'font-medium text-text-primary',
             )}
           >
             {previewState.message}
           </p>
         )}
-        {toggleState.tone === 'error' && toggleState.message && (
-          <p role="alert" className="mt-3 text-xs text-negative">
-            {toggleState.message}
+        {failed?.message && (
+          <p role="alert" className="mt-1.5 text-sm text-negative">
+            {failed.message}
           </p>
         )}
       </div>
 
-      <div className="flex items-center justify-end gap-1 border-t border-border-subtle/70 px-3 py-2.5 sm:px-4">
-        <form action={preview} className="mr-auto">
+      <div className="-mx-3 flex shrink-0 items-center">
+        <form action={preview}>
           <input type="hidden" name="id" value={rule.id} />
           <Button
             type="submit"
             variant="ghost"
-            size="sm"
             loading={previewing}
-            className="text-text-muted hover:text-text-primary"
+            aria-label={`Test ${rule.name}`}
+            className="px-3"
           >
             Test
           </Button>
@@ -249,26 +233,25 @@ export function RuleRow({
           <input type="hidden" name="enabled" value={String(rule.enabled)} />
           <Button
             type="submit"
-            variant="secondary"
-            size="sm"
+            variant="ghost"
             loading={toggling}
             aria-label={rule.enabled ? `Pause ${rule.name}` : `Resume ${rule.name}`}
+            className="px-3 md:w-20"
           >
             {rule.enabled ? 'Pause' : 'Resume'}
           </Button>
         </form>
 
-        <form action={remove}>
+        <form action={remove} className="max-md:ml-auto">
           <input type="hidden" name="id" value={rule.id} />
           <Button
             type="submit"
             variant="ghost"
-            size="sm"
             loading={removing}
             aria-label={`Delete ${rule.name}`}
-            className="w-8 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
+            className="w-10 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
           >
-            <Trash2 aria-hidden className="size-3.5" />
+            <Trash2 aria-hidden className="size-4" />
           </Button>
         </form>
       </div>
@@ -283,8 +266,8 @@ export function PruneButton() {
   );
 
   return (
-    <form action={action} className="flex items-center gap-2">
-      <Button type="submit" variant="ghost" size="sm" loading={pending}>
+    <form action={action} className="flex flex-wrap items-center justify-end gap-x-2">
+      <Button type="submit" variant="ghost" size="sm" loading={pending} className="-mr-3.5 h-10">
         Clear old activity
       </Button>
       {state.message && (

@@ -305,21 +305,17 @@ export function InkPad({
   const gap = INK_LINE_GAP * scale;
   const toolButton = (active: boolean) =>
     cn(
-      'inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs transition-colors duration-[var(--duration-fast)]',
+      'inline-flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-3 text-xs transition-colors duration-[var(--duration-fast)]',
       active
-        ? 'bg-text-primary font-medium text-surface-sunken'
+        ? 'bg-accent-soft font-semibold text-accent'
         : 'text-text-secondary hover:bg-surface-overlay hover:text-text-primary',
     );
   const iconButton =
-    'inline-flex size-9 items-center justify-center rounded-full text-text-secondary transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay hover:text-text-primary disabled:opacity-35 disabled:hover:bg-transparent';
+    'inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] text-text-secondary transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay hover:text-text-primary disabled:opacity-35 disabled:hover:bg-transparent';
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        role="toolbar"
-        aria-label="Writing tools"
-        className="ui-card flex flex-wrap items-center gap-1 self-start rounded-[var(--radius-control)] p-1 "
-      >
+      <div role="toolbar" aria-label="Writing tools" className="flex flex-wrap items-center gap-1">
         <button
           type="button"
           aria-pressed={tool === 'pen'}
@@ -338,7 +334,7 @@ export function InkPad({
           <Eraser aria-hidden className="size-3.5" />
           Eraser
         </button>
-        <span aria-hidden className="mx-1 h-5 w-px bg-border-subtle" />
+        <span aria-hidden className="mx-1 h-5 w-px max-sm:hidden bg-border-subtle" />
         {(Object.keys(PEN_SIZES) as PenSize[]).map((key) => (
           <button
             key={key}
@@ -351,7 +347,7 @@ export function InkPad({
             }}
             className={cn(
               iconButton,
-              size === key && tool === 'pen' && 'bg-surface-overlay text-text-primary',
+              size === key && tool === 'pen' && 'bg-accent-soft text-accent',
             )}
           >
             <span
@@ -361,7 +357,7 @@ export function InkPad({
             />
           </button>
         ))}
-        <span aria-hidden className="mx-1 h-5 w-px bg-border-subtle" />
+        <span aria-hidden className="mx-1 h-5 w-px max-sm:hidden bg-border-subtle" />
         <button
           type="button"
           aria-label="Undo"
@@ -396,7 +392,7 @@ export function InkPad({
 
       <div
         ref={wrapRef}
-        className="relative w-full overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-surface-raised text-text-primary "
+        className="relative w-full overflow-hidden rounded-[var(--radius-control)] border border-border-strong bg-surface-raised text-text-primary"
         style={{
           height: height * scale || INK_SHEET / 2,
           backgroundImage: gap
@@ -436,7 +432,7 @@ export function InkPad({
         <button
           type="button"
           onClick={() => setHeight((h) => Math.min(INK_MAX_HEIGHT, h + INK_SHEET))}
-          className="inline-flex items-center gap-1.5 self-start rounded-[var(--radius-control)] px-2 py-1 text-xs font-medium text-text-secondary transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/70 hover:text-text-primary"
+          className="-ml-3 inline-flex h-10 items-center gap-1.5 self-start rounded-[var(--radius-control)] px-3 text-xs font-medium text-text-secondary transition-colors duration-[var(--duration-fast)] hover:bg-surface-overlay/70 hover:text-text-primary"
         >
           <Plus aria-hidden className="size-3.5" />
           More paper

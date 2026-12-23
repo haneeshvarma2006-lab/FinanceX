@@ -11,7 +11,7 @@ import { ButtonLink, Container } from './primitives';
  */
 export function FinalCta({ signedIn = false }: { signedIn?: boolean }) {
   return (
-    <section className="bg-slab py-20 text-slab-ink sm:py-28">
+    <section className="bg-slab py-16 text-slab-ink sm:py-24">
       <Container className="grid gap-10 lg:grid-cols-2 lg:items-end">
         <div>
           <h2 className="font-display text-5xl leading-none font-bold tracking-display text-balance sm:text-6xl">

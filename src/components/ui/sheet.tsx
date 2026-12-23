@@ -61,12 +61,24 @@ export function Sheet({
   children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(defaultOpen);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     if (defaultOpen) dialog.current?.showModal();
   }, [defaultOpen]);
+
+  // With a mouse and keyboard the first field is ready to type in. On a touch
+  // screen that would throw the keyboard over the form, so the panel itself
+  // takes focus instead. Either way the Close button does not.
+  useEffect(() => {
+    if (!open) return;
+    const field = matchMedia('(pointer: fine)').matches
+      ? dialog.current?.querySelector<HTMLElement>('input:not([type="hidden"]), select, textarea')
+      : null;
+    (field ?? dialog.current)?.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!toast) return;
@@ -89,6 +101,7 @@ export function Sheet({
   return (
     <>
       <button
+        ref={trigger}
         type="button"
         onClick={show}
         aria-haspopup="dialog"
@@ -111,17 +124,22 @@ export function Sheet({
       <dialog
         ref={dialog}
         aria-label={title ?? label}
-        onClose={() => setOpen(false)}
+        tabIndex={-1}
+        onClose={() => {
+          setOpen(false);
+          // A sheet opened by a link has no button for the browser to go back to.
+          if (document.activeElement === document.body) trigger.current?.focus();
+        }}
         // A click on the backdrop lands on the dialog element itself.
         onClick={(event) => {
           if (event.target === event.currentTarget) dialog.current?.close();
         }}
-        className="nf-sheet"
+        className="nf-sheet outline-none!"
       >
         {open && (
           <div className="flex max-h-[inherit] min-h-0 flex-col">
             <div aria-hidden className="nf-sheet-handle" />
-            <header className="flex items-start justify-between gap-4 px-5 pt-4 pb-3 sm:px-6 sm:pt-5">
+            <header className="flex items-start justify-between gap-4 border-b border-border-subtle px-5 pt-4 pb-4 sm:px-6 sm:pt-5">
               <div className="min-w-0">
                 <h2 className="font-display text-2xl leading-tight font-bold tracking-normal text-text-primary">
                   {title ?? label}
@@ -134,12 +152,27 @@ export function Sheet({
                 type="button"
                 aria-label="Close"
                 onClick={() => dialog.current?.close()}
-                className="-mr-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
+                className="-mt-1 -mr-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-surface-overlay hover:text-text-primary"
               >
                 <X aria-hidden className="size-4" />
               </button>
             </header>
-            <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-6">
+            <div
+              // React resets a form after every action, a failed one included,
+              // which would wipe what was typed. Success unmounts the form.
+              onReset={(event) => event.preventDefault()}
+              className={cn(
+                'min-h-0 scroll-pb-20 overflow-y-auto overscroll-contain px-5 pt-4 pb-6 sm:px-6',
+                // In a form taller than the panel the submit button stays in reach.
+                "[&>form>button[type='submit']]:sticky [&>form>button[type='submit']]:bottom-0",
+                // Hard shadows in the panel's colour mask the fields scrolling past,
+                // from just above the button to beyond the panel's bottom edge.
+                "[&>form>button[type='submit']]:shadow-[0_0.5rem_0_1rem_var(--surface-raised),0_1.5rem_0_1rem_var(--surface-raised)]",
+                // Fading the button while it saves would fade that mask too.
+                "[&>form>button[type='submit']]:disabled:bg-[color-mix(in_oklch,var(--accent)_55%,var(--surface-raised))]",
+                "[&>form>button[type='submit']]:disabled:opacity-100",
+              )}
+            >
               <SheetContext.Provider value={api}>{children}</SheetContext.Provider>
             </div>
           </div>
@@ -156,10 +189,10 @@ export function Toast({ message, icon }: { message: string; icon?: ReactNode }) 
   return createPortal(
     <div
       role="status"
-      className="nf-toast fixed inset-x-0 bottom-28 z-[60] flex justify-center px-4 sm:bottom-8"
+      className="nf-toast fixed inset-x-0 bottom-28 z-[60] flex justify-center px-4 md:bottom-8"
     >
       <p className="inline-flex items-center gap-2 rounded-[var(--radius-control)] border border-border-subtle bg-surface-overlay py-2 pr-4 pl-2 text-sm text-text-primary shadow-(--shadow-sheet)">
-        <span className="inline-flex size-6 items-center justify-center rounded-full bg-positive text-surface-sunken [&>svg]:size-3.5">
+        <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-positive text-surface-sunken [&>svg]:size-3.5">
           {icon ?? <Check aria-hidden />}
         </span>
         {message}

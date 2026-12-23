@@ -295,91 +295,6 @@ p {
   animation: nestedflow-grow 900ms var(--ease-out-soft) 200ms both;
 }
 
-/* ======================================================== LANDING PAGE */
-
-/**
- * Charts that draw themselves when scrolled into view. A region is marked by
- * the InView component; the line is revealed left to right, the area fades
- * up behind it, the end point pops, bars rise from the baseline, meters fill.
- * Only for people who have not asked for less motion — everyone else simply
- * sees the finished chart.
- */
-@keyframes lp-reveal-x {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes lp-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes lp-rise {
-  from {
-    transform: scaleY(0);
-  }
-}
-@keyframes lp-fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes lp-pop {
-  0% {
-    transform: scale(0);
-  }
-  70% {
-    transform: scale(1.5);
-  }
-}
-
-.lp-bar,
-.lp-pop {
-  transform-box: fill-box;
-}
-.lp-bar {
-  transform-origin: center bottom;
-}
-.lp-bar-down {
-  transform-origin: center top;
-}
-.lp-pop {
-  transform-origin: center;
-}
-.lp-grow {
-  transform-origin: left center;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-inview='false'] :is(.lp-draw, .lp-area, .lp-bar, .lp-pop, .lp-grow) {
-    visibility: hidden;
-  }
-  [data-inview='true'] .lp-draw {
-    animation: lp-reveal-x 1.6s var(--ease-out-soft) both;
-  }
-  [data-inview='true'] .lp-area {
-    animation: lp-fade-in 1.4s ease 0.4s both;
-  }
-  [data-inview='true'] .lp-bar {
-    animation: lp-rise 0.7s var(--ease-out-soft) both;
-  }
-  [data-inview='true'] .lp-pop {
-    animation: lp-pop 0.6s var(--ease-out-soft) 1.4s both;
-  }
-  [data-inview='true'] .lp-grow {
-    animation: lp-fill 1.2s var(--ease-out-soft) 0.2s both;
-  }
-}
-
-/* Display titles: an <em> inside is upright and softer. */
-.lp-ink em {
-  font-style: normal;
-  color: var(--brand-ink-muted);
-}
-
 /* ======================================================== APP SURFACES */
 
 /** The card surface, as a utility so it takes responsive variants. */
@@ -442,11 +357,6 @@ p {
  * rather than travelling. Opacity is not what makes people motion-sick.
  */
 @media (prefers-reduced-motion: reduce) {
-  /* Continuous motion stops; the landing light simply is there. */
-  .lp-breathe {
-    animation: none !important;
-  }
-
   /* A sparkline appears whole rather than drawing itself. */
   .spark-draw {
     stroke-dashoffset: 0;
@@ -457,8 +367,7 @@ p {
   .enter,
   .cascade > * > *,
   .cascade-grid > *,
-  .stat-roll,
-  .lp-nav-in {
+  .stat-roll {
     animation-name: nestedflow-fade !important;
   }
 
@@ -482,9 +391,10 @@ p {
 /**
  * Opening splash (src/components/splash.tsx).
  *
- * About two seconds, once per browser session, and calm: the tile settles, the mark draws itself in ink (outer
- * square, inner square) and then the flow line in cobalt, the name and
- * tagline rise into place, and the layer fades away. No glow, no blur.
+ * About 1.3 seconds, once per browser session, and calm: the tile settles,
+ * the mark draws itself in ink (outer square, inner square) and then the flow
+ * line in cobalt, the name and tagline rise into place, and the layer fades
+ * away. No glow, no blur.
  * Pointer events pass through the whole time, so a quick tap is never
  * swallowed. With reduced motion nothing draws or moves — the finished mark
  * is shown and fades.
@@ -498,7 +408,7 @@ p {
   overflow: hidden;
   pointer-events: none;
   background: var(--brand-canvas);
-  animation: nf-splash-out 0.5s var(--ease-in-out-soft) 1.7s forwards;
+  animation: nf-splash-out 0.3s var(--ease-in-out-soft) 1s forwards;
 }
 [data-splash='seen'] .nf-splash {
   display: none;
@@ -508,7 +418,7 @@ p {
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: nf-splash-lift 0.5s var(--ease-in-out-soft) 1.7s forwards;
+  animation: nf-splash-lift 0.3s var(--ease-in-out-soft) 1s forwards;
 }
 .nf-splash-mark {
   width: 5.5rem;
@@ -520,7 +430,7 @@ p {
   stroke: var(--brand-line);
   stroke-width: 1;
   transform-origin: center;
-  animation: nf-splash-tile 0.6s var(--ease-out-soft) both;
+  animation: nf-splash-tile 0.35s var(--ease-out-soft) both;
 }
 .nf-splash-outer,
 .nf-splash-inner,
@@ -531,16 +441,16 @@ p {
 .nf-splash-outer {
   stroke: var(--brand-ink);
   stroke-opacity: 0.28;
-  animation: nf-splash-draw 0.55s var(--ease-out-soft) 0.2s forwards;
+  animation: nf-splash-draw 0.35s var(--ease-out-soft) 0.1s forwards;
 }
 .nf-splash-inner {
   stroke: var(--brand-ink);
   stroke-opacity: 0.5;
-  animation: nf-splash-draw 0.5s var(--ease-out-soft) 0.35s forwards;
+  animation: nf-splash-draw 0.3s var(--ease-out-soft) 0.2s forwards;
 }
 .nf-splash-flow {
   stroke: var(--brand-signal);
-  animation: nf-splash-draw 0.7s var(--ease-out-soft) 0.5s forwards;
+  animation: nf-splash-draw 0.4s var(--ease-out-soft) 0.3s forwards;
 }
 .nf-splash-word {
   margin-top: 1.5rem;
@@ -550,7 +460,7 @@ p {
   letter-spacing: -0.02em;
   line-height: 1;
   color: var(--brand-ink);
-  animation: nf-splash-rise 0.6s var(--ease-out-soft) 0.75s both;
+  animation: nf-splash-rise 0.35s var(--ease-out-soft) 0.4s both;
 }
 .nf-splash-word::before {
   content: attr(data-lead);
@@ -565,7 +475,7 @@ p {
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--brand-ink-subtle);
-  animation: nf-splash-rise 0.6s var(--ease-out-soft) 0.95s both;
+  animation: nf-splash-rise 0.35s var(--ease-out-soft) 0.5s both;
 }
 .nf-splash-tagline::before {
   content: attr(data-text);
@@ -579,7 +489,7 @@ p {
   border-radius: 1px;
   background: var(--brand-signal);
   transform-origin: left center;
-  animation: nf-splash-fill 0.9s var(--ease-out-soft) 0.8s both;
+  animation: nf-splash-fill 0.5s var(--ease-out-soft) 0.45s both;
 }
 
 @keyframes nf-splash-tile {
@@ -624,7 +534,7 @@ p {
 
 @media (prefers-reduced-motion: reduce) {
   .nf-splash {
-    animation-delay: 0.8s;
+    animation-delay: 0.6s;
   }
   .nf-splash::before,
   .nf-splash-stack,
@@ -660,7 +570,7 @@ p {
   max-height: min(88dvh, 52rem);
   padding: 0;
   border: 1px solid var(--border-subtle);
-  border-radius: 1.5rem;
+  border-radius: var(--radius-sheet);
   background: var(--surface-raised);
   color: var(--text-primary);
   box-shadow: var(--shadow-sheet);
@@ -673,7 +583,6 @@ p {
 }
 .nf-sheet::backdrop {
   background: oklch(0 0 0 / 0.55);
-  backdrop-filter: blur(6px);
   animation: nf-sheet-fade 0.25s ease;
 }
 .nf-sheet-handle {
@@ -689,7 +598,7 @@ html:has(.nf-sheet[open]) {
     width: 100%;
     max-height: 92dvh;
     border-width: 1px 0 0;
-    border-radius: 1.75rem 1.75rem 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
   }
   .nf-sheet[open] {

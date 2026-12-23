@@ -4,7 +4,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { markAllReadAction, markReadAction, type FormState } from './actions';
 
-export function MarkReadButton({ id }: { id: string }) {
+export function MarkReadButton({ id, title }: { id: string; title: string }) {
   const [, action, pending] = useActionState<FormState, FormData>(markReadAction, {});
 
   return (
@@ -15,7 +15,8 @@ export function MarkReadButton({ id }: { id: string }) {
         variant="ghost"
         size="sm"
         loading={pending}
-        className="text-text-muted hover:text-text-primary"
+        aria-label={`Mark read: ${title}`}
+        className="-mr-3.5 text-accent hover:text-accent max-sm:h-10"
       >
         Mark read
       </Button>
@@ -31,7 +32,7 @@ export function MarkAllReadButton() {
 
   return (
     <form action={action} className="flex items-center gap-2">
-      <Button type="submit" variant="secondary" size="sm" loading={pending}>
+      <Button type="submit" variant="secondary" size="sm" className="max-sm:h-10" loading={pending}>
         Mark all read
       </Button>
       {state.message && (

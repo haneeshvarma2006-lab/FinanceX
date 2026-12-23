@@ -39,7 +39,9 @@ export function Card({
     <Tag
       aria-labelledby={labelledBy}
       className={cn(
-        'relative isolate overflow-clip rounded-[var(--radius-card)] border bg-surface-raised',
+        // min-w-0: as a grid item it takes the width it is given, so nothing
+        // inside a card can push a phone page wider than the screen.
+        'relative isolate min-w-0 overflow-clip rounded-[var(--radius-card)] border bg-surface-raised',
         tone
           ? {
               warning: 'border-warning/50',
@@ -69,8 +71,9 @@ export function CardHeader({
   id?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-5 pt-5 pb-3">
-      <div className="flex min-w-0 items-center gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 px-5 pt-5 pb-3">
+      {/* The title wraps between words first; only then does the action drop below. */}
+      <div className="flex max-w-full flex-1 items-center gap-3">
         {icon && (
           <span aria-hidden className="shrink-0 text-text-muted [&>svg]:size-4.5">
             {icon}
@@ -79,7 +82,7 @@ export function CardHeader({
         <div className="min-w-0">
           <h2
             id={id}
-            className="text-base leading-6 font-semibold tracking-tight text-text-primary"
+            className="text-base leading-6 font-semibold tracking-tight break-words text-text-primary"
           >
             {title}
           </h2>
@@ -103,7 +106,8 @@ export function CardAction({ href, children }: { href: string; children: ReactNo
     <Link
       href={href as '/tasks'}
       className={cn(
-        'group inline-flex items-center gap-0.5 text-sm font-medium text-accent',
+        // Padding a thumb can hit, taken back by the margin so nothing moves.
+        'group -my-2.5 inline-flex items-center gap-0.5 py-2.5 text-sm font-medium text-accent',
         'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
         'hover:underline',
       )}
@@ -130,30 +134,32 @@ export function CardBody({ children, className }: { children: ReactNode; classNa
  *
  * Hairline rules between the columns rather than whitespace alone: a set of
  * numbers that is visibly one object reads as a summary, where three floating
- * numbers read as three unrelated facts. The rules disappear when the columns
- * stack, because a horizontal rule between stacked rows would say the wrong
- * thing.
+ * numbers read as three unrelated facts. The rules disappear in a narrow card,
+ * where the figures sit two to a row.
+ *
+ * It measures its own card, not the screen, and a figure that does not fit
+ * beside its neighbour takes the next line whole.
  */
 export function StatGrid({ children, columns = 3 }: { children: ReactNode; columns?: 2 | 3 | 4 }) {
-  const cols = { 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4' }[columns];
-
   return (
-    <dl
-      className={cn(
-        // Phone: two columns rather than a tall stack. With three figures the
-        // first — the headline, a balance or a total — takes the full width,
-        // set larger, and the other two sit side by side beneath it.
-        'grid grid-cols-2 gap-x-4 gap-y-5',
-        columns === 3 && 'max-sm:[&>*:first-child]:col-span-2 max-sm:[&>*:first-child_dd]:text-3xl',
-        cols,
-        'sm:gap-0 sm:divide-x sm:divide-border-subtle',
-        // Pulls the first column flush with the card padding while the
-        // dividers still sit centred in the gutter.
-        'sm:[&>*]:px-5 sm:[&>*:first-child]:pl-0 sm:[&>*:last-child]:pr-0',
-      )}
-    >
-      {children}
-    </dl>
+    <div className="@container">
+      <dl
+        className={cn(
+          'flex flex-wrap gap-x-4 gap-y-5 *:grow *:basis-2/5',
+          // Three in a narrow card: the first is the headline, a balance or a
+          // total, so it takes the full width, set larger, above the others.
+          columns === 3 &&
+            '@max-lg:[&>*:first-child]:basis-full @max-lg:[&>*:first-child_dd]:text-3xl @max-lg:[&>*:first-child_dd:has([data-long])]:text-2xl',
+          columns !== 2 && '@lg:*:basis-0',
+          '@lg:gap-x-0 @lg:divide-x @lg:divide-border-subtle',
+          // Pulls the first column flush with the card padding while the
+          // dividers still sit centred in the gutter.
+          '@lg:[&>*]:px-5 @lg:[&>*:first-child]:pl-0 @lg:[&>*:last-child]:pr-0',
+        )}
+      >
+        {children}
+      </dl>
+    </div>
   );
 }
 
@@ -181,17 +187,18 @@ export function Stat({
   }[tone ?? 'muted'];
 
   return (
-    <div className="min-w-0">
+    <div>
       <dt className="text-xs font-medium text-text-muted">{label}</dt>
       <dd
         className={cn(
-          // Never truncated: an elided figure is worse than a wrapped one,
-          // and money is the whole reason the tile exists.
-          'numeric mt-2 overflow-hidden text-xl leading-tight font-semibold tracking-tight break-words sm:text-2xl',
+          // Never truncated and never broken inside the number: StatGrid gives
+          // a wide figure its own line. Clipped upwards only, for the roll-in.
+          'numeric mt-2 overflow-y-clip text-xl leading-tight font-semibold tracking-tight whitespace-nowrap',
+          'sm:text-2xl sm:has-data-long:text-xl',
           tone ? valueTone : 'text-text-primary',
         )}
       >
-        <span className="stat-roll max-w-full">{value}</span>
+        <span className="stat-roll">{value}</span>
       </dd>
       {detail && <p className="numeric mt-1 text-xs text-text-muted">{detail}</p>}
     </div>

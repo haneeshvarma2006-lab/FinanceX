@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/auth/current-user';
+import { fromLocalField } from '@/lib/dates';
 import { fieldErrorsFrom, toFormState, type FormState } from '@/lib/result';
 
 export type { FormState };
@@ -120,7 +121,7 @@ export async function addExecution(_prev: FormState, formData: FormData): Promis
     quantity: formData.get('quantity'),
     price: formData.get('price'),
     fee: formData.get('fee') || '0',
-    executedAt: formData.get('executedAt'),
+    executedAt: fromLocalField(String(formData.get('executedAt') ?? ''), user.timezone),
   });
 
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };

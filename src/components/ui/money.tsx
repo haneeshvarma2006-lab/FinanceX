@@ -31,7 +31,10 @@ export function Money({
 
   return (
     <span
-      className={cn('numeric', tone, className)}
+      // A figure never breaks inside the number. The container sizes it instead,
+      // and reads this to step the type down for lakhs and crores.
+      data-long={formatted.length > 12 || undefined}
+      className={cn('numeric whitespace-nowrap', tone, className)}
       aria-label={
         signed && minor !== 0n
           ? `${minor > 0n ? 'gain' : 'loss'} of ${formatMoney(minor < 0n ? -minor : minor, currency, { locale })}`
@@ -76,7 +79,7 @@ export function Progress({
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="h-1.5 w-full overflow-hidden rounded-full bg-surface-inset"
+      className="h-1.5 w-full overflow-hidden rounded-full bg-border-subtle"
     >
       <div
         className={cn(
@@ -139,8 +142,9 @@ export function PageHeader({
   eyebrow?: string;
 }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-      <div className="min-w-0">
+    <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+      {/* The words give way first, so the actions stay beside the title. */}
+      <div className="min-w-0 max-sm:w-full sm:grow sm:basis-80">
         {eyebrow && <p className="mb-1 text-sm text-text-muted">{eyebrow}</p>}
         <h1 className="ui-ink font-display text-3xl leading-none font-bold tracking-display">
           {title}
@@ -149,7 +153,7 @@ export function PageHeader({
           <p className="mt-2 max-w-prose text-sm text-pretty text-text-muted">{description}</p>
         )}
       </div>
-      {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
+      {action && <div className="w-full max-w-full shrink-0 sm:w-auto">{action}</div>}
     </header>
   );
 }

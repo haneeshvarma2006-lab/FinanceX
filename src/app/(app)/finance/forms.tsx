@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, FormAlert, SelectField } from '@/components/ui/form';
@@ -23,8 +23,6 @@ import { CADENCE_LABEL, type Cadence } from '@/modules/finance/recurring';
 type Account = { id: string; name: string; currency: string };
 type Category = { id: string; name: string; kind: string };
 
-const today = () => new Date().toISOString().slice(0, 10);
-
 function Status({ state }: { state: FormState }) {
   if (!state.message) return null;
   return (
@@ -41,7 +39,7 @@ export function AddAccountForm({ defaultCurrency }: { defaultCurrency: string })
 
       <Field label="Name" name="name" required maxLength={120} error={state.fieldErrors?.name} />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-4">
         <SelectField label="Type" name="kind" defaultValue="bank" error={state.fieldErrors?.kind}>
           {ACCOUNT_KINDS.map((kind) => (
             <option key={kind} value={kind}>
@@ -83,9 +81,12 @@ export function AddAccountForm({ defaultCurrency }: { defaultCurrency: string })
 export function AddTransactionForm({
   accounts,
   categories,
+  today,
 }: {
   accounts: Account[];
   categories: Category[];
+  /** The person's own calendar day. */
+  today: string;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTransaction, {});
 
@@ -101,7 +102,7 @@ export function AddTransactionForm({
         error={state.fieldErrors?.description}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-4">
         <SelectField
           label="Type"
           name="kind"
@@ -145,7 +146,7 @@ export function AddTransactionForm({
         label="Date"
         name="occurredOn"
         type="date"
-        defaultValue={today()}
+        defaultValue={today}
         required
         error={state.fieldErrors?.occurredOn}
       />
@@ -157,7 +158,14 @@ export function AddTransactionForm({
   );
 }
 
-export function AddTransferForm({ accounts }: { accounts: Account[] }) {
+export function AddTransferForm({
+  accounts,
+  today,
+}: {
+  accounts: Account[];
+  /** The person's own calendar day. */
+  today: string;
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTransfer, {});
 
   return (
@@ -199,7 +207,7 @@ export function AddTransferForm({ accounts }: { accounts: Account[] }) {
           label="Date"
           name="occurredOn"
           type="date"
-          defaultValue={today()}
+          defaultValue={today}
           required
           error={state.fieldErrors?.occurredOn}
         />
@@ -216,20 +224,43 @@ export function AddTransferForm({ accounts }: { accounts: Account[] }) {
 
 export function DeleteTransactionButton({ id }: { id: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(deleteTransaction, {});
+  const [confirming, setConfirming] = useState(false);
 
-  return (
-    <form action={action}>
-      <input type="hidden" name="id" value={id} />
+  if (!confirming) {
+    return (
       <Button
-        type="submit"
+        type="button"
         variant="ghost"
         size="sm"
-        loading={pending}
         aria-label="Delete transaction"
-        title={state.message ?? 'Delete'}
+        title="Delete"
+        onClick={() => setConfirming(true)}
       >
         <Trash2 aria-hidden className="size-3.5" />
       </Button>
+    );
+  }
+  return (
+    <form action={action} className="flex items-center gap-1">
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" variant="danger" size="sm" loading={pending}>
+        Delete
+      </Button>
+      {/* The button that had focus is gone; land on the harmless choice. */}
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        autoFocus
+        onClick={() => setConfirming(false)}
+      >
+        Keep
+      </Button>
+      {state.message && state.tone !== 'success' && (
+        <span role="alert" className="text-xs text-negative">
+          {state.message}
+        </span>
+      )}
     </form>
   );
 }
@@ -352,7 +383,7 @@ export function AddRecurringForm({
           name="accountId"
           hint={
             accounts.length
-              ? 'Paid records the expense here.'
+              ? 'Marking the bill paid records the expense here.'
               : 'Add an account to record payments.'
           }
           error={state.fieldErrors?.accountId}

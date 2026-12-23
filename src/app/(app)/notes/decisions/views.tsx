@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useEffect, useState } from 'react';
-import { RotateCcw, Scale, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, FormAlert, SelectField, TextareaField } from '@/components/ui/form';
 import { Badge } from '@/components/ui/money';
@@ -92,7 +92,7 @@ export function DecisionForm({ suggestedReview }: { suggestedReview: string }) {
         error={state.fieldErrors?.expected}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <SelectField label="Area" name="area" defaultValue="life">
           {DECISION_AREAS.map((area) => (
             <option key={area} value={area}>
@@ -113,14 +113,16 @@ export function DecisionForm({ suggestedReview }: { suggestedReview: string }) {
             </option>
           ))}
         </SelectField>
-        <Field
-          label="Review on"
-          name="reviewOn"
-          type="date"
-          defaultValue={suggestedReview}
-          hint="When the result should be clear."
-          error={state.fieldErrors?.reviewOn}
-        />
+        <div className="max-sm:col-span-2">
+          <Field
+            label="Review on"
+            name="reviewOn"
+            type="date"
+            defaultValue={suggestedReview}
+            hint="When the result should be clear."
+            error={state.fieldErrors?.reviewOn}
+          />
+        </div>
       </div>
 
       <Button type="submit" loading={pending} className="self-start">
@@ -137,7 +139,7 @@ export type DecisionView = {
   reasoning: string | null;
   expected: string | null;
   confidence: number | null;
-  /** Formatted on the server, in the user's timezone. */
+  /** Both days are worded on the server, in the user's timezone. */
   madeOn: string;
   reviewOnLabel: string | null;
   due: boolean;
@@ -145,68 +147,92 @@ export type DecisionView = {
   outcome: string | null;
 };
 
+/** Long reasoning opens folded, so the list stays a list. */
+const FOLD_AT = 280;
+
 export function DecisionItem({ decision }: { decision: DecisionView }) {
   const [reviewing, setReviewing] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  const texts = [
+    { label: 'Why', text: decision.reasoning },
+    { label: 'Expected', text: decision.expected },
+    { label: 'What happened', text: decision.verdict && decision.outcome },
+  ].filter((t) => t.text);
+  const long = texts.some(({ text }) => text!.length > FOLD_AT || text!.split('\n').length > 5);
+
+  const facts = [
+    DECISION_AREA_LABELS[decision.area],
+    `Logged ${decision.madeOn}`,
+    decision.confidence && `${decision.confidence}/5 sure`,
+    !decision.verdict && decision.reviewOnLabel && `Review ${decision.reviewOnLabel}`,
+  ].filter(Boolean);
 
   return (
-    <article className="px-5 py-5 transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft) hover:bg-surface-overlay/20 sm:px-6 sm:py-6">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
-            <span className="numeric">{decision.madeOn}</span>
-            <Badge>{DECISION_AREA_LABELS[decision.area]}</Badge>
-            {decision.confidence && <span>sure {decision.confidence}/5</span>}
-            {decision.verdict ? (
-              <Badge tone={VERDICT_TONE[decision.verdict]}>
-                {VERDICT_LABELS[decision.verdict]}
-              </Badge>
-            ) : decision.due ? (
-              <Badge tone="warning">Ready to review</Badge>
-            ) : decision.reviewOnLabel ? (
-              <span>review {decision.reviewOnLabel}</span>
-            ) : null}
-          </p>
-          <h3 className="mt-2 font-display text-2xl leading-tight font-bold tracking-display text-pretty break-words text-text-primary">
-            {decision.title}
-          </h3>
+    // On a phone the buttons follow the text; from sm up they sit beside the title.
+    <article className="grid gap-x-6 px-5 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-6">
+      <div className="min-w-0">
+        <h3 className="max-w-prose text-base leading-snug font-semibold tracking-tight text-pretty break-words text-text-primary">
+          {decision.title}
+        </h3>
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          {decision.verdict && (
+            <Badge tone={VERDICT_TONE[decision.verdict]}>{VERDICT_LABELS[decision.verdict]}</Badge>
+          )}
+          <p className="numeric text-xs text-text-muted">{facts.join(' · ')}</p>
         </div>
+      </div>
+
+      {texts.length > 0 && (
+        <div className="mt-4 min-w-0 sm:col-span-2">
+          <dl
+            className={cn(
+              'grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2',
+              decision.verdict && 'lg:grid-cols-3',
+            )}
+          >
+            {texts.map(({ label, text }) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs font-medium text-text-muted">{label}</dt>
+                <dd
+                  className={cn(
+                    'mt-1 max-w-prose leading-6 break-words whitespace-pre-wrap text-text-secondary',
+                    long && !open && 'line-clamp-4',
+                  )}
+                >
+                  {text}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {long && (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              className="mt-1 inline-flex h-10 items-center rounded-[var(--radius-control)] text-xs font-medium text-accent hover:underline sm:h-8"
+            >
+              {open ? 'Show less' : 'Read more'}
+            </button>
+          )}
+        </div>
+      )}
+
+      <div className="mt-4 sm:col-start-2 sm:row-start-1 sm:mt-0">
         <DecisionActions decision={decision} onReview={() => setReviewing(true)} />
       </div>
 
-      {(decision.reasoning || decision.expected) && (
-        <dl className="mt-4 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
-          {decision.reasoning && (
-            <div className="border-l border-border-subtle pl-3.5">
-              <dt className="text-xs font-medium text-text-muted">Why</dt>
-              <dd className="mt-1 leading-6 break-words whitespace-pre-wrap text-text-secondary">
-                {decision.reasoning}
-              </dd>
-            </div>
-          )}
-          {decision.expected && (
-            <div className="border-l border-border-subtle pl-3.5">
-              <dt className="text-xs font-medium text-text-muted">Expected</dt>
-              <dd className="mt-1 leading-6 break-words whitespace-pre-wrap text-text-secondary">
-                {decision.expected}
-              </dd>
-            </div>
-          )}
-        </dl>
-      )}
-
-      {decision.verdict && decision.outcome && (
-        <div className="mt-4 rounded-[var(--radius-card)] border border-border-subtle/70 bg-surface-inset/50 px-4 py-3 text-sm">
-          <p className="text-xs font-medium text-text-muted">What happened</p>
-          <p className="mt-1 leading-6 break-words whitespace-pre-wrap text-text-primary">
-            {decision.outcome}
-          </p>
+      {reviewing && (
+        <div className="min-w-0 sm:col-span-2">
+          <ReviewForm decision={decision} onDone={() => setReviewing(false)} />
         </div>
       )}
-
-      {reviewing && <ReviewForm decision={decision} onDone={() => setReviewing(false)} />}
     </article>
   );
 }
+
+/** Small beside a title on a wide screen, thumb-sized on a phone. */
+const TAP = 'max-sm:h-10';
 
 function DecisionActions({ decision, onReview }: { decision: DecisionView; onReview: () => void }) {
   const [reopenState, reopenAction, reopening] = useActionState<FormState, FormData>(
@@ -224,13 +250,19 @@ function DecisionActions({ decision, onReview }: { decision: DecisionView; onRev
 
   if (confirming) {
     return (
-      <form action={deleteAction} className="flex shrink-0 items-center gap-1.5">
+      <form action={deleteAction} className="flex items-center gap-1.5">
         <input type="hidden" name="id" value={decision.id} />
-        <span className="text-xs text-text-secondary max-sm:sr-only">Delete for good?</span>
-        <Button type="submit" variant="danger" size="sm" loading={deleting}>
+        <span className="mr-1.5 text-xs text-text-secondary max-sm:flex-1">Delete for good?</span>
+        <Button type="submit" variant="danger" size="sm" loading={deleting} className={TAP}>
           Delete
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => setConfirming(false)}
+          className={TAP}
+        >
           Keep
         </Button>
       </form>
@@ -238,8 +270,8 @@ function DecisionActions({ decision, onReview }: { decision: DecisionView; onRev
   }
 
   return (
-    <div className="flex shrink-0 flex-col items-end gap-1">
-      <div className="-mt-1 -mr-2 flex items-center gap-0.5">
+    <div className="flex flex-col gap-1 sm:items-end">
+      <div className="flex items-center gap-1 max-sm:justify-between sm:-mt-1 sm:-mr-2">
         {decision.verdict ? (
           <form action={reopenAction}>
             <input type="hidden" name="id" value={decision.id} />
@@ -250,9 +282,9 @@ function DecisionActions({ decision, onReview }: { decision: DecisionView; onRev
               loading={reopening}
               aria-label={`Reopen ${decision.title}`}
               title="Judge it again later"
-              className="w-8 px-0 text-text-muted hover:text-text-primary"
+              className={cn(TAP, 'text-text-muted max-sm:-ml-3.5')}
             >
-              {!reopening && <RotateCcw aria-hidden className="size-3.5" />}
+              Reopen
             </Button>
           </form>
         ) : (
@@ -262,8 +294,8 @@ function DecisionActions({ decision, onReview }: { decision: DecisionView; onRev
             size="sm"
             onClick={onReview}
             aria-label={`Review ${decision.title}`}
+            className={cn(TAP, decision.due ? 'max-sm:flex-1' : 'max-sm:-ml-3.5')}
           >
-            <Scale aria-hidden className="size-3.5" />
             Review
           </Button>
         )}
@@ -274,7 +306,7 @@ function DecisionActions({ decision, onReview }: { decision: DecisionView; onRev
           onClick={() => setConfirming(true)}
           aria-label={`Delete ${decision.title}`}
           title="Delete"
-          className="w-8 px-0 text-text-muted hover:bg-negative-soft hover:text-negative"
+          className="size-10 px-0 text-text-muted hover:bg-negative-soft hover:text-negative max-sm:-mr-2 sm:size-8"
         >
           <Trash2 aria-hidden className="size-3.5" />
         </Button>
@@ -301,7 +333,7 @@ function ReviewForm({ decision, onDone }: { decision: DecisionView; onDone: () =
   return (
     <form
       action={action}
-      className="mt-5 flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-subtle bg-surface-inset/40 p-4 sm:p-5"
+      className="mt-5 flex flex-col gap-5 border-t border-border-subtle pt-5"
       noValidate
     >
       <input type="hidden" name="id" value={decision.id} />
@@ -311,10 +343,10 @@ function ReviewForm({ decision, onDone }: { decision: DecisionView; onDone: () =
       )}
 
       <fieldset>
-        <legend className="mb-2.5 text-xs font-medium text-text-secondary">
+        <legend className="mb-2.5 text-sm font-semibold text-text-primary">
           Looking back, was it the right call?
         </legend>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-3 gap-2 sm:flex">
           {VERDICTS.map((v) => {
             const selected = verdict === v;
             return (
@@ -324,11 +356,11 @@ function ReviewForm({ decision, onDone }: { decision: DecisionView; onDone: () =
                 aria-pressed={selected}
                 onClick={() => setVerdict(v)}
                 className={cn(
-                  'inline-flex h-8 items-center rounded-[var(--radius-control)] border px-3.5 text-xs',
+                  'inline-flex h-10 items-center justify-center rounded-[var(--radius-control)] border px-2 text-sm sm:px-4',
                   'transition-colors duration-[var(--duration-fast)] ease-(--ease-out-soft)',
                   selected
                     ? cn('font-medium', VERDICT_SELECTED[v])
-                    : 'border-border-subtle bg-surface-overlay/40 text-text-secondary hover:border-border-strong hover:bg-surface-overlay hover:text-text-primary',
+                    : 'border-border-strong text-text-secondary hover:bg-surface-overlay hover:text-text-primary',
                 )}
               >
                 {VERDICT_LABELS[v]}
@@ -336,20 +368,22 @@ function ReviewForm({ decision, onDone }: { decision: DecisionView; onDone: () =
             );
           })}
         </div>
-        {state.fieldErrors?.verdict && (
+        {state.fieldErrors?.verdict && !verdict && (
           <p role="alert" className="mt-1.5 text-xs text-negative">
             {state.fieldErrors.verdict}
           </p>
         )}
       </fieldset>
 
-      <TextareaField
-        label="What actually happened?"
-        name="outcome"
-        rows={3}
-        maxLength={4000}
-        error={state.fieldErrors?.outcome}
-      />
+      <div className="max-w-3xl">
+        <TextareaField
+          label="What actually happened?"
+          name="outcome"
+          rows={3}
+          maxLength={4000}
+          error={state.fieldErrors?.outcome}
+        />
+      </div>
 
       <div className="flex flex-wrap gap-2">
         <Button type="submit" loading={pending}>

@@ -63,8 +63,13 @@ export function RemoveAlertButton({ id, label }: { id: string; label: string }) 
   return (
     <form action={deleteAlert}>
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="ghost" size="sm" aria-label={`Remove alert: ${label}`}>
-        <BellOff aria-hidden className="size-3.5" />
+      <Button
+        type="submit"
+        variant="ghost"
+        aria-label={`Remove alert: ${label}`}
+        className="w-10 px-0"
+      >
+        <BellOff aria-hidden className="size-4" />
       </Button>
     </form>
   );
@@ -74,7 +79,12 @@ export function RearmAlertButton({ id, label }: { id: string; label: string }) {
   return (
     <form action={rearmAlert}>
       <input type="hidden" name="id" value={id} />
-      <Button type="submit" variant="secondary" size="sm" aria-label={`Set again: ${label}`}>
+      <Button
+        type="submit"
+        variant="secondary"
+        aria-label={`Set again: ${label}`}
+        className="px-3.5"
+      >
         <RotateCcw aria-hidden className="size-3.5" />
         Set again
       </Button>

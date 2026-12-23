@@ -1,42 +1,13 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import {
-  Activity,
-  Bell,
-  CalendarDays,
-  Flag,
-  ListChecks,
-  Sprout,
-  Target,
-  TrendingDown,
-  Trophy,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
 import { cn } from '@/lib/cn';
-import type { Tone } from './charts';
 
-/** Icons referenced by name from data.ts, so the data stays serialisable. */
-export const ICONS = {
-  activity: Activity,
-  bell: Bell,
-  calendar: CalendarDays,
-  flag: Flag,
-  listChecks: ListChecks,
-  sprout: Sprout,
-  target: Target,
-  trendingDown: TrendingDown,
-  trophy: Trophy,
-  wallet: Wallet,
-} satisfies Record<string, LucideIcon>;
-
-export type IconName = keyof typeof ICONS;
-
-export const TONE_DOT: Record<Tone, string> = {
-  tasks: 'bg-brand-tasks',
-  finance: 'bg-brand-finance',
-  trading: 'bg-brand-trading',
-};
+/** The bar and the phone menu link to the same three sections. */
+export const SECTIONS = [
+  { href: '#features', label: 'Product' },
+  { href: '#connected', label: 'How it connects' },
+  { href: '#analytics', label: 'Analytics' },
+] as const;
 
 export function Container({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('mx-auto w-full max-w-6xl px-4 sm:px-6', className)}>{children}</div>;
@@ -45,8 +16,8 @@ export function Container({ children, className }: { children: ReactNode; classN
 /** A section's opening: a wide display title and one line under it. */
 export function SectionHeader({ title, body }: { title: ReactNode; body: ReactNode }) {
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
-      <h2 className="lp-ink font-display text-4xl leading-[1.05] font-bold tracking-display text-balance sm:text-5xl">
+    <div className="flex max-w-4xl flex-col gap-4">
+      <h2 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-balance sm:text-6xl">
         {title}
       </h2>
       <p className="max-w-2xl text-base text-pretty text-brand-ink-muted sm:text-lg">{body}</p>

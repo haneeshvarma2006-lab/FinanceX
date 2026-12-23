@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { canDeliverToUsers } from '@/modules/email/service';
 import * as emailRepo from '@/modules/email/repository';
 import { EMAIL_CATEGORIES, EMAIL_CATEGORY_KEYS } from '@/modules/email/categories';
 import { PreferenceToggle } from './toggle';
@@ -19,14 +20,14 @@ export default async function EmailSettingsPage() {
       <Card>
         <CardHeader
           title="Email preferences"
-          description={`Choose what ${brand.name} may send you. Changes take effect immediately.`}
+          description={`Choose what ${brand.name} may send you. A change takes effect as soon as you save it.`}
         />
-        <CardBody className="p-0 sm:px-0">
+        <CardBody className="p-0">
           <ul className="divide-y divide-border-subtle/70 border-t border-border-subtle/70">
             {EMAIL_CATEGORY_KEYS.map((key) => {
               const category = EMAIL_CATEGORIES[key];
               return (
-                <li key={key} className="px-5 py-4 sm:px-6">
+                <li key={key}>
                   <PreferenceToggle
                     category={key}
                     label={category.label}
@@ -44,26 +45,21 @@ export default async function EmailSettingsPage() {
       <Card>
         <CardHeader title="How unsubscribing works" />
         <CardBody>
-          <ul className="flex list-disc flex-col gap-2.5 pl-5 text-sm text-pretty text-text-secondary marker:text-text-muted">
+          <ul className="flex list-disc max-w-prose flex-col gap-2.5 pl-5 text-sm text-pretty text-text-secondary marker:text-text-muted">
             <li>
-              Every optional email carries an unsubscribe link and a{' '}
-              <code className="rounded-md bg-surface-overlay px-1.5 py-0.5 text-xs text-text-primary">
-                List-Unsubscribe
-              </code>{' '}
-              header, so mail clients that support one-click unsubscribe can offer it.
-            </li>
-            <li>
-              Whether your mail client shows its own unsubscribe button is decided by that client,
-              not by {brand.name}. We supply the header; Gmail and others decide how to present it.
+              Every optional email carries an unsubscribe link. Mail apps that support one-click
+              unsubscribe, such as Gmail, may also show a button of their own.
             </li>
             <li>
               Unsubscribing from one category never changes the others, and essential account email
               continues while your account is open.
             </li>
-            <li>
-              No email provider is configured on this deployment, so nothing is being sent at
-              present. These preferences are still recorded and honoured.
-            </li>
+            {!canDeliverToUsers() && (
+              <li>
+                Email is not set up here yet, so nothing is being sent at present. Your choices are
+                saved and will be followed once it is.
+              </li>
+            )}
           </ul>
         </CardBody>
       </Card>
