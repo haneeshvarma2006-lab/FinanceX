@@ -121,6 +121,9 @@ try {
   step = 'sign up';
   await tap(/^Create an account$/);
   await type(/^Name$/, 'Phone Tester');
+  await type(/^Date of birth$/, '01442007');
+  await find(/^That day does not exist/, { scroll: false });
+  shell('input', 'keyevent', ...Array(10).fill('KEYCODE_DEL'));
   await type(/^Date of birth$/, '01011990');
   shot('02-sign-up-typing');
   // With the keyboard still open, as most people would.

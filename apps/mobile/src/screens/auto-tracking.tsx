@@ -11,7 +11,7 @@ import Smartphone from 'lucide-react-native/icons/smartphone';
 import ToggleRight from 'lucide-react-native/icons/toggle-right';
 import Wallet from 'lucide-react-native/icons/wallet';
 import { alerts } from '../alerts';
-import { api, useApi, type Account, type Money } from '../api';
+import { api, ORIGIN, useApi, type Account, type Money } from '../api';
 import { Nest, Tile, type Icon } from '../art';
 import { feel, Rise } from '../motion';
 import { useColors } from '../theme';
@@ -214,18 +214,26 @@ export function AutoTrackingScreen() {
       <FormScreen>
         <State
           icon={BellOff}
-          title={Platform.OS === 'ios' ? 'Not on iPhone' : 'Not in this version'}
+          title={Platform.OS === 'ios' ? 'Not on iPhone' : 'Use a helper app'}
           text={
             Platform.OS === 'ios'
               ? 'Apple does not let any app read your bank messages or payment notifications, so an iPhone cannot do this by itself.'
-              : 'This version of the app cannot read notifications, so it cannot save payments by itself. The other version can.'
+              : 'This version cannot read notifications. MacroDroid, a free app from the Play Store, can pass your bank messages on instead. Sign in on the website with the same email to see the steps.'
           }
-        />
+        >
+          {Platform.OS === 'android' && (
+            <Button
+              kind="slab"
+              label="See the steps"
+              onPress={() => void Linking.openURL(`${ORIGIN}/finance/auto`)}
+            />
+          )}
+        </State>
         <Card order={1}>
           <Row
             first
             left={<Tile icon={Wallet} />}
-            title="You can still add each payment in Finance"
+            title="You can always add a payment in Finance"
             detail="It takes a few seconds."
           />
         </Card>

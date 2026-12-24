@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { api, ApiError, ORIGIN, type Session } from '../api';
 import { Mark, Nest, type Icon } from '../art';
-import { toIsoDate, typedDate } from '../format';
+import { isRealDay, toIsoDate, typedDate } from '../format';
 import { feel, Press, Rise, useProgress } from '../motion';
 import { SessionContext } from '../session';
 import { font, useColors } from '../theme';
@@ -63,7 +63,7 @@ export function AuthScreen() {
     if (!name.trim()) fail(new ApiError('Tell us what to call you', 'displayName'));
     else if (born.length < 10)
       fail(new ApiError('Enter your date of birth as DD/MM/YYYY', 'dateOfBirth'));
-    else go('account');
+    else if (isRealDay(born)) go('account');
   };
 
   const submit = () =>
@@ -101,7 +101,13 @@ export function AuthScreen() {
   }
 
   if (step === 'about') {
-    const errors = [form.at('displayName'), form.at('dateOfBirth')];
+    const errors = [
+      form.at('displayName'),
+      // Said as soon as it is typed, not a step later.
+      born.length === 10 && !isRealDay(born)
+        ? 'That day does not exist. Type the day, then the month, then the year.'
+        : form.at('dateOfBirth'),
+    ];
     return (
       <FormStep
         key={step}
@@ -124,7 +130,7 @@ export function AuthScreen() {
           onChangeText={(text) => setBorn(typedDate(text))}
           keyboardType="number-pad"
           placeholder="DD/MM/YYYY"
-          hint="Nested Flow is for people aged 18 and over."
+          hint="Day, month, year. Nested Flow is for people aged 18 and over."
           error={errors[1]}
         />
         <Button kind="link" label="I already have an account" onPress={() => go('signIn')} />

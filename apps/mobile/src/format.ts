@@ -48,6 +48,12 @@ export const typedDate = (text: string) =>
 export const toIsoDate = (typed: string) =>
   typed.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, '$3-$2-$1');
 
+/** False for days no calendar has, such as `01/44/2007` or 30 February. */
+export const isRealDay = (typed: string) => {
+  const day = toIsoDate(typed);
+  return /^\d{4}-/.test(day) && dayAfter(day, 0) === day;
+};
+
 /** `12.50000000` as `12.5`. */
 export const plainNumber = (decimal: string) =>
   decimal.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');

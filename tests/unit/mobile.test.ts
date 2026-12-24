@@ -7,6 +7,7 @@ import {
   toIsoDate,
   typedDate,
   goalText,
+  isRealDay,
   monthsAfter,
 } from '../../apps/mobile/src/format';
 import { toRgb } from '../../apps/mobile/src/oklch';
@@ -33,6 +34,10 @@ describe('phone app helpers', () => {
     expect(typedDate('2412199')).toBe('24/12/199');
     expect(toIsoDate('24/12/1999')).toBe('1999-12-24');
     expect(toIsoDate('24/12/19')).toBe('24/12/19');
+    expect(isRealDay('29/02/2008')).toBe(true);
+    expect(isRealDay('01/44/2007')).toBe(false);
+    expect(isRealDay('30/02/2007')).toBe(false);
+    expect(isRealDay('01/04/20')).toBe(false);
     expect(dayAfter('2026-12-31', 1)).toBe('2027-01-01');
     expect(shortDay('2026-12-23', '2026-12-24')).toBe('Yesterday');
     expect(shortDay('2025-10-17', '2026-12-24')).toBe('17 Oct 2025');

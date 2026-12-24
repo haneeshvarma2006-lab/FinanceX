@@ -95,7 +95,7 @@ export function MoreScreen() {
               ? 'Save payments from bank messages'
               : Platform.OS === 'ios'
                 ? 'Not possible on an iPhone'
-                : 'Not in this version of the app'
+                : 'Set it up with a helper app'
           }
           right={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

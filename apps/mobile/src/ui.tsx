@@ -112,6 +112,7 @@ export function Screen({
   const focused = useIsFocused();
   const { top, bottom } = useSafeAreaInsets();
   const onSlab = hero !== undefined;
+  const [scrolled, setScrolled] = useState(false);
   return (
     <View style={{ flex: 1, backgroundColor: colors.surfaceSunken }}>
       {onSlab && focused && <StatusBar style="light" />}
@@ -132,6 +133,8 @@ export function Screen({
         contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={16}
+        onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 8)}
         refreshControl={
           onRefresh && (
             <RefreshControl
@@ -204,6 +207,20 @@ export function Screen({
           {children}
         </View>
       </ScrollView>
+      {/* Keeps the clock readable over what scrolls up under it. */}
+      {scrolled && (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: top,
+            backgroundColor: onSlab ? colors.slab : colors.surfaceSunken,
+          }}
+        />
+      )}
     </View>
   );
 }
