@@ -17,6 +17,7 @@ import {
   isGoogleConfigured,
   safeRedirectPath,
 } from '@/modules/identity/oauth';
+import { challengeIn, returnToApp } from '@/modules/identity/app-sign-in';
 import { resolveGoogleIdentity } from '@/modules/identity/linking';
 import * as repo from '@/modules/identity/repository';
 import { startSessionForUser } from '@/modules/identity/service';
@@ -119,6 +120,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     await clearOAuthStateCookie();
 
     return NextResponse.redirect(new URL('/complete-signup', request.url));
+  }
+
+  // The app gets its own session, not one for the browser it borrowed.
+  const challenge = challengeIn(handshake.redirectTo);
+  if (challenge) {
+    await clearOAuthStateCookie();
+    return NextResponse.redirect(
+      new URL(await returnToApp(outcome.user.id, challenge), request.url),
+    );
   }
 
   // Already linked, or just linked: issue a session.

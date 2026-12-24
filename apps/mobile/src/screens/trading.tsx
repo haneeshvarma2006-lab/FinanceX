@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Animated, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import {
   exponentOf,
@@ -21,9 +21,8 @@ import Landmark from 'lucide-react-native/icons/landmark';
 import Layers from 'lucide-react-native/icons/layers';
 import NotebookPen from 'lucide-react-native/icons/notebook-pen';
 import Plus from 'lucide-react-native/icons/plus';
-import Trash2 from 'lucide-react-native/icons/trash-2';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
-import { api, messageOf, useApi, type Page, type Trade, type TradingAccount } from '../api';
+import { api, useApi, type Page, type Trade, type TradingAccount } from '../api';
 import { Nest, Tile, type Icon } from '../art';
 import { isoDay, money, plainNumber, shortDay } from '../format';
 import { feel, Rise, useProgress } from '../motion';
@@ -35,6 +34,7 @@ import {
   Button,
   Card,
   Choice,
+  DeleteButton,
   DayField,
   Empty,
   Field,
@@ -764,27 +764,7 @@ export function TradeScreen({ route }: StaticScreenProps<Screens['Trade']>) {
           <DayField label="Day" value={day} onChange={setDay} />
         </Rise>
       )}
-      <View style={{ alignSelf: 'center' }}>
-        <Button
-          small
-          kind="danger"
-          label="Delete trade"
-          icon={Trash2}
-          onPress={() =>
-            Alert.alert('Delete this trade?', trade.symbol, [
-              { text: 'Keep', style: 'cancel' },
-              {
-                text: 'Delete',
-                style: 'destructive',
-                onPress: () =>
-                  api('DELETE', `trades/${trade.id}`).then(goBack, (e) =>
-                    Alert.alert('Not deleted', messageOf(e)),
-                  ),
-              },
-            ])
-          }
-        />
-      </View>
+      <DeleteButton what="trade" name={trade.symbol} path={`trades/${trade.id}`} />
     </FormScreen>
   );
 }

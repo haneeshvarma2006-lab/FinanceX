@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 
 /** EXPO_PUBLIC_ORIGIN points a test build at a local server. */
 export const ORIGIN = process.env.EXPO_PUBLIC_ORIGIN ?? 'https://nested-flow.skrally.workers.dev';
+
+/** What Settings on the website calls this phone, so it can be signed out from there. */
+export const DEVICE = Platform.OS === 'ios' ? 'iPhone app' : 'Android app';
 
 export type User = {
   id: string;
@@ -190,6 +194,34 @@ export type Transaction = {
   currency: string;
   kind: 'income' | 'expense' | 'transfer';
   description: string;
+};
+export type Budget = {
+  id: string;
+  category: string;
+  currency: string;
+  limitMinor: Minor;
+  spentMinor: Minor;
+};
+export type Bill = {
+  id: string;
+  name: string;
+  amountMinor: Minor;
+  currency: string;
+  cadence: 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+  nextDueOn: string;
+  accountId: string | null;
+  /** `Due in 5 days`, `2 days overdue`. */
+  due: string;
+  daysLeft: number;
+};
+export type Note = {
+  id: string;
+  title: string | null;
+  body: string;
+  pinned: boolean;
+  /** A handwritten page, which only the website can draw. */
+  hasInk: boolean;
+  createdAt: string;
 };
 export type Page<T> = { items: T[]; page: number; total: number; hasNext: boolean };
 export type TradingAccount = {

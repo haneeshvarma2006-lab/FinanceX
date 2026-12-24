@@ -5,10 +5,18 @@ Android and iPhone, in the website's colours and with its money code
 (`packages/tokens`, `packages/domain`). It talks to `/api/v1` with a session
 token kept in the phone's keystore.
 
-**In it:** sign-in and sign-up, Today, tasks, accounts and payments, automatic
-tracking, goals, the trading journal, account deletion. **Not yet:** statement import,
-bill scanning, budgets, notes, rules, working offline,
-Google sign-in.
+**In it:** sign-in and sign-up, with Google once the server has its keys, Today,
+tasks, habits, accounts, payments and transfers, budgets, bills, automatic
+tracking, goals, notes, the trading journal, account deletion. **Not yet:**
+statement import, bill scanning, rules, working offline.
+
+## Google sign-in
+
+Google refuses to run inside an app, so it happens in the phone's browser, which
+then opens `nestedflow://signed-in?code=…`. Another app could catch that link, so
+the code only works with a secret that never left the app
+(`src/modules/identity/app-sign-in.ts`). The app hides the button until the server
+has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (`docs/DEPLOY-CLOUDFLARE.md`).
 
 ## Automatic tracking
 

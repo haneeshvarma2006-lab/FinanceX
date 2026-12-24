@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import Check from 'lucide-react-native/icons/check';
 import Flag from 'lucide-react-native/icons/flag';
@@ -8,8 +8,7 @@ import HandCoins from 'lucide-react-native/icons/hand-coins';
 import Hash from 'lucide-react-native/icons/hash';
 import Landmark from 'lucide-react-native/icons/landmark';
 import RefreshCw from 'lucide-react-native/icons/refresh-cw';
-import Trash2 from 'lucide-react-native/icons/trash-2';
-import { api, messageOf, useApi, type Goal, type Money } from '../api';
+import { api, useApi, type Goal, type Money } from '../api';
 import { Nest, Ring, Tile } from '../art';
 import { goalText, isoDay, monthsAfter, shortDay } from '../format';
 import { feel, Rise } from '../motion';
@@ -20,6 +19,7 @@ import {
   Button,
   Card,
   Choice,
+  DeleteButton,
   Empty,
   Field,
   FormScreen,
@@ -241,7 +241,6 @@ export function AddGoalScreen() {
 }
 
 export function GoalScreen({ route }: StaticScreenProps<Screens['Goal']>) {
-  const { goBack } = useNavigation();
   const colors = useColors();
   const { data, error, reload } = useApi<Goal[]>('goals');
   const [value, setValue] = useState('');
@@ -347,27 +346,7 @@ export function GoalScreen({ route }: StaticScreenProps<Screens['Goal']>) {
           />
         </Card>
       )}
-      <View style={{ alignSelf: 'center' }}>
-        <Button
-          small
-          kind="danger"
-          label="Delete goal"
-          icon={Trash2}
-          onPress={() =>
-            Alert.alert('Delete this goal?', goal.title, [
-              { text: 'Keep', style: 'cancel' },
-              {
-                text: 'Delete',
-                style: 'destructive',
-                onPress: () =>
-                  api('DELETE', `goals/${goal.id}`).then(goBack, (e) =>
-                    Alert.alert('Not deleted', messageOf(e)),
-                  ),
-              },
-            ])
-          }
-        />
-      </View>
+      <DeleteButton what="goal" name={goal.title} path={`goals/${goal.id}`} />
     </FormScreen>
   );
 }

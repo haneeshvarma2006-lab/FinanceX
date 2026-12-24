@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { barColor, dark, light } from '@nestedflow/tokens';
 import {
+  budgetText,
+  budgetsText,
+  noteLines,
+  spentPercent,
   dayAfter,
   plainNumber,
   shortDay,
@@ -96,5 +100,21 @@ describe('phone app helpers', () => {
     ).toBe('Not yet');
     expect(monthsAfter('2026-08-31', 6)).toBe('2027-02-28');
     expect(monthsAfter('2026-12-24', 1)).toBe('2027-01-24');
+  });
+
+  it('says what is left of a limit, and what a note is about', () => {
+    const food = { limitMinor: '60000', spentMinor: '12050', currency: 'INR' };
+    expect(budgetText(food)).toBe('₹479.50 left of ₹600.00');
+    expect(spentPercent(food)).toBe(20);
+    expect(budgetText({ ...food, spentMinor: '60100' })).toBe('Over by ₹1.00');
+    expect(budgetsText([food, { ...food, spentMinor: '60001' }])).toBe(
+      '1 over the limit this month',
+    );
+    expect(noteLines({ title: null, body: '\n Milk \n\nEggs' })).toEqual({
+      title: 'Milk',
+      detail: 'Eggs',
+    });
+    expect(noteLines({ title: 'Trip', body: '' })).toEqual({ title: 'Trip', detail: '' });
+    expect(noteLines({ title: null, body: '' }).title).toBe('Handwritten page');
   });
 });

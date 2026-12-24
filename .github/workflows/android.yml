@@ -68,7 +68,9 @@ jobs:
         run: |
           pnpm cf:build
           pnpm db:migrate:local --persist-to .wrangler/e2e
-          nohup pnpm exec wrangler dev --env local --env-file tests/e2e/worker.env \
+          # Not real keys: enough for the app to offer Google, whose answer the test plays itself.
+          (cat tests/e2e/worker.env; printf 'GOOGLE_CLIENT_ID=test\nGOOGLE_CLIENT_SECRET=test\n') > /tmp/worker.env
+          nohup pnpm exec wrangler dev --env local --env-file /tmp/worker.env \
             --persist-to .wrangler/e2e --ip 127.0.0.1 --port 3100 > /tmp/server.log 2>&1 &
           curl -fsS --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:3100/api/health
 

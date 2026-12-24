@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { dayIn } from '../../src/lib/dates';
 
 /** The SQLite file behind the running server's local D1 database. */
 function database(): DatabaseSync {
@@ -41,9 +42,8 @@ export async function openTaskOptions(page: import('@playwright/test').Page): Pr
  * passes only on that one day. Two of them rotted exactly that way.
  */
 export function isoDay(offsetDays = 0): string {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
+  // New accounts live in India, where the day turns at 18:30 UTC.
+  return dayIn(new Date(Date.now() + offsetDays * 86_400_000), 'Asia/Kolkata');
 }
 
 /**

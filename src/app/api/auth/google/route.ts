@@ -8,6 +8,7 @@ import {
   OAUTH_STATE_TTL_SECONDS,
   safeRedirectPath,
 } from '@/modules/identity/oauth';
+import { markFor } from '@/modules/identity/app-sign-in';
 import * as repo from '@/modules/identity/repository';
 
 /**
@@ -26,7 +27,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(new URL('/sign-in?error=google_unavailable', request.url));
   }
 
-  const redirectTo = safeRedirectPath(request.nextUrl.searchParams.get('redirectTo'));
+  const redirectTo =
+    markFor(request.nextUrl.searchParams.get('app')) ??
+    safeRedirectPath(request.nextUrl.searchParams.get('redirectTo'));
   const linkMode = request.nextUrl.searchParams.get('mode') === 'link';
 
   // Linking requires an existing session; signing in must not have one.

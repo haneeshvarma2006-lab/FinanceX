@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Animated,
   KeyboardAvoidingView,
   Platform,
@@ -14,10 +15,11 @@ import {
   type TextProps,
 } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import Trash2 from 'lucide-react-native/icons/trash-2';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ApiError, messageOf } from './api';
+import { api, ApiError, messageOf } from './api';
 import { Nest, type Icon } from './art';
 import { dayAfter, isoDay, money, shortDay } from './format';
 import { feel, isCalm, Press, Rise } from './motion';
@@ -593,6 +595,34 @@ export function Button({
   );
 }
 
+/** The small red button at the foot of a page, which asks once more. */
+export function DeleteButton({ what, name, path }: { what: string; name: string; path: string }) {
+  const { goBack } = useNavigation();
+  return (
+    <View style={{ alignSelf: 'center' }}>
+      <Button
+        small
+        kind="danger"
+        label={`Delete ${what}`}
+        icon={Trash2}
+        onPress={() =>
+          Alert.alert(`Delete this ${what}?`, name, [
+            { text: 'Keep', style: 'cancel' },
+            {
+              text: 'Delete',
+              style: 'destructive',
+              onPress: () =>
+                void api('DELETE', path).then(goBack, (e) =>
+                  Alert.alert('Not deleted', messageOf(e)),
+                ),
+            },
+          ])
+        }
+      />
+    </View>
+  );
+}
+
 /** A round button that is only a picture; the label is for screen readers. */
 export function IconButton({
   icon: Picture,
@@ -634,6 +664,7 @@ export function Field({
   label,
   error,
   hint,
+  style,
   ...input
 }: TextInputProps & { label: string; error?: string; hint?: string }) {
   const colors = useColors();
@@ -650,17 +681,24 @@ export function Field({
         selectionColor={colors.accentBrand}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={{
-          minHeight: 56,
-          borderRadius: 18,
-          borderWidth: focused || error ? 2 : 1,
-          borderColor: error ? colors.negative : focused ? colors.accentBrand : colors.borderStrong,
-          paddingHorizontal: focused || error ? 17 : 18,
-          backgroundColor: colors.surfaceRaised,
-          color: colors.textPrimary,
-          fontFamily: font.regular,
-          fontSize: 16,
-        }}
+        style={[
+          {
+            minHeight: 56,
+            borderRadius: 18,
+            borderWidth: focused || error ? 2 : 1,
+            borderColor: error
+              ? colors.negative
+              : focused
+                ? colors.accentBrand
+                : colors.borderStrong,
+            paddingHorizontal: focused || error ? 17 : 18,
+            backgroundColor: colors.surfaceRaised,
+            color: colors.textPrimary,
+            fontFamily: font.regular,
+            fontSize: 16,
+          },
+          style,
+        ]}
         {...input}
       />
       {(error ?? hint) && (
@@ -806,27 +844,30 @@ export function Segments<T extends string>({
   );
 }
 
-/** Today and yesterday in one tap, any other past day from the phone's own calendar. */
+/** Today and the day next to it in one tap, any other from the phone's own calendar. */
 export function DayField({
   label,
   value,
   onChange,
+  ahead,
 }: {
   label: string;
   value: string;
   onChange: (day: string) => void;
+  /** For something still to come. Otherwise only days that have been can be picked. */
+  ahead?: boolean;
 }) {
   const today = isoDay();
-  const yesterday = dayAfter(today, -1);
+  const near = dayAfter(today, ahead ? 1 : -1);
   const [picking, setPicking] = useState(false);
   const [y = 0, m = 1, d = 1] = value.split('-').map(Number);
   const picker = {
     value: new Date(y, m - 1, d),
     mode: 'date' as const,
-    maximumDate: new Date(),
+    maximumDate: ahead ? undefined : new Date(),
     onValueChange: (_: unknown, date: Date) => onChange(isoDay(date)),
   };
-  const other = value !== today && value !== yesterday;
+  const other = value !== today && value !== near;
   return (
     <View style={{ gap: 8 }}>
       <Choice
@@ -834,7 +875,7 @@ export function DayField({
         value={other ? 'other' : value}
         options={[
           { value: today, label: 'Today' },
-          { value: yesterday, label: 'Yesterday' },
+          { value: near, label: shortDay(near) },
           { value: 'other', label: other ? shortDay(value) : 'Another day' },
         ]}
         onChange={(next) => {

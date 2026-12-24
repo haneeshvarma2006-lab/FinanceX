@@ -29,8 +29,16 @@ import {
 } from './screens/finance';
 import { AddGoalScreen, GoalScreen, GoalsScreen } from './screens/goals';
 import { DeleteAccountScreen, MoreScreen } from './screens/more';
+import { NoteScreen, NotesScreen } from './screens/notes';
+import {
+  AddBillScreen,
+  BillScreen,
+  BillsScreen,
+  BudgetScreen,
+  BudgetsScreen,
+} from './screens/plans';
 import { AddTaskScreen, TasksScreen } from './screens/tasks';
-import { TodayScreen } from './screens/today';
+import { AddHabitScreen, TodayScreen } from './screens/today';
 import {
   AddTradeScreen,
   AddTradingAccountScreen,
@@ -154,6 +162,30 @@ export default function App() {
                 component={AddGoalScreen}
                 options={{ title: 'Set a goal', animation: 'slide_from_bottom' }}
               />
+              <Stack.Screen
+                name="AddHabit"
+                component={AddHabitScreen}
+                options={{ title: 'Start a habit', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen
+                name="Budgets"
+                component={BudgetsScreen}
+                options={{ title: 'Budgets' }}
+              />
+              <Stack.Screen
+                name="Budget"
+                component={BudgetScreen}
+                options={{ title: 'Monthly limit', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen name="Bills" component={BillsScreen} options={{ title: 'Bills' }} />
+              <Stack.Screen
+                name="AddBill"
+                component={AddBillScreen}
+                options={{ title: 'Add a bill', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen name="Bill" component={BillScreen} options={{ title: 'Bill' }} />
+              <Stack.Screen name="Notes" component={NotesScreen} options={{ title: 'Notes' }} />
+              <Stack.Screen name="Note" component={NoteScreen} options={{ title: 'Note' }} />
               <Stack.Screen
                 name="AddPayment"
                 component={AddPaymentScreen}

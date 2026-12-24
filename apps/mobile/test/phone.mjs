@@ -6,7 +6,9 @@
  *   node apps/mobile/test/phone.mjs <app.apk> <app without alerts.apk>
  */
 import { execFileSync, execSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 
 const [app, withoutAlerts] = process.argv.slice(2);
 const APP = 'dev.workers.skrally.nestedflow';
@@ -87,6 +89,10 @@ async function tab(name) {
   }
   touch(hit);
 }
+/** Pulls the page down twice, which reaches the top of any page here. */
+const toTop = () => {
+  for (let i = 0; i < 2; i += 1) shell('input', 'swipe', '540', '900', '540', '2000', '200');
+};
 async function type(label, text) {
   touch(await find(label, { field: true }));
   await pause(500);
@@ -103,9 +109,9 @@ let step = 'start';
 const say = (text) => process.stdout.write(`::notice title=Phone test::${text}\n`);
 // Whatever hangs, say where.
 setTimeout(() => {
-  process.stdout.write(`::error title=Phone test, ${step}::Stopped after 12 minutes\n`);
+  process.stdout.write(`::error title=Phone test, ${step}::Stopped after 18 minutes\n`);
   process.exit(1);
-}, 720_000).unref();
+}, 1_080_000).unref();
 
 try {
   step = 'install and open';
@@ -171,6 +177,47 @@ try {
   await find(/^Tea stall$/);
   shot('08-finance');
 
+  step = 'move money between two accounts';
+  toTop();
+  await tap(/^Add account$/);
+  await tap(/^Cash$/);
+  await type(/^Name$/, 'Wallet');
+  await hideKeyboard();
+  await tap(/^Add account$/);
+  await tap(/^Add$/);
+  await tap(/^Transfer$/);
+  await type(/^Amount$/, '500');
+  await hideKeyboard();
+  shot('08a-transfer');
+  await tap(/^Save$/);
+  await find(/^-?₹500\.00$/);
+
+  step = 'set a limit and pay a bill';
+  toTop();
+  await tap(/^Budgets$/);
+  await tap(/^Set a limit$/);
+  await type(/^Amount$/, '100');
+  await hideKeyboard();
+  await tap(/^Food$/);
+  await tap(/^Save limit$/);
+  await find(/^Over by ₹20\.50$/);
+  shot('08b-budgets');
+  shell('input', 'keyevent', 'BACK');
+  await tap(/^Bills$/);
+  await tap(/^Add a bill$/);
+  await type(/^Amount$/, '349');
+  await type(/^What is it/, 'Phone plan');
+  await hideKeyboard();
+  await tap(/^Save bill$/);
+  await tap(/^Phone plan$/);
+  await find(/^Due today/);
+  await tap(/^Mark as paid$/);
+  await find(/^Due in \d+ days$/);
+  shot('08c-bills');
+  shell('input', 'keyevent', 'BACK');
+  await pause(1000);
+  toTop();
+
   step = 'turn on tracking';
   await tap(/^Auto tracking$/);
   await tap(/^Turn on$/);
@@ -185,7 +232,7 @@ try {
   shell('cmd', 'notification', 'allow_listener', LISTENER);
   open();
   await pause(1500);
-  shell('input', 'swipe', '540', '900', '540', '2000', '200'); // Back up to the top.
+  toTop();
   await find(/^On\. Make a small payment/, { scroll: false });
   shot('11-tracking-on');
 
@@ -238,9 +285,9 @@ try {
   await pause(800);
   await tap(/^Set a goal$/);
   await type(/^What are you aiming for/, 'New phone');
-  await type(/^Amount$/, '19259');
+  await type(/^Amount$/, '18259');
   await tap(/^Save goal$/);
-  // 10,000 less the tea and the meal is half of it.
+  // 10,000 less the tea and the meal is half of it, the 500 moved to the wallet included.
   await tap(/^New phone$/);
   await find(/^50%$/);
   shot('13b-goal');
@@ -249,6 +296,7 @@ try {
   step = 'dark theme and sign out';
   shell('cmd', 'uimode', 'night', 'yes');
   await tab(/^Today$/);
+  toTop();
   await find(/^Total balance$/);
   await pause(1500);
   shot('14-today-dark');
@@ -256,11 +304,55 @@ try {
   await find(/^Phone Tester$/);
   shot('15-more-dark');
   shell('cmd', 'uimode', 'night', 'no');
+  await tap(/^Notes$/);
+  await tap(/^Write a note$/);
+  await type(/^Note$/, 'Buy milk');
+  await hideKeyboard();
+  await tap(/^Save note$/);
+  await find(/^Buy milk$/);
+  shot('15a-notes');
+  shell('input', 'keyevent', 'BACK');
   await tap(/^Sign out$/);
   await pause(1000);
   touch(await find(/^sign out$/i, { scroll: false }));
   await find(/^Sign in$/);
   say('Signed up, added money, a task and a trade, and a bank SMS became a payment.');
+
+  step = 'sign in with Google';
+  // Chrome's welcome pages would be in the way.
+  shell('am', 'set-debug-app', '--persistent', 'com.android.chrome');
+  shell('echo "_ --disable-fre --no-first-run" > /data/local/tmp/chrome-command-line');
+  await tap(/^Continue with Google$/);
+  // Google cannot be asked here, so the test writes what the website writes once Google said yes.
+  const folder = '.wrangler/e2e/v3/d1/miniflare-D1DatabaseObject';
+  const file = readdirSync(folder).find((f) => /^[0-9a-f]{64}\.sqlite$/.test(f));
+  const db = new DatabaseSync(`${folder}/${file}`, { timeout: 5000 });
+  const asked = db.prepare(`select redirect_to from oauth_states where redirect_to like 'app:%'`);
+  let challenge;
+  for (let i = 0; i < 30 && !challenge; i += 1) {
+    await pause(1500);
+    challenge = asked.get()?.redirect_to.slice(4);
+  }
+  shot('15b-google');
+  if (!challenge) throw new Error('The browser did not open the sign-in page');
+  const code = randomBytes(32).toString('base64url');
+  db.prepare(
+    `insert into oauth_states (state_hash, code_verifier, nonce, link_to_user_id, expires_at)
+     select ?, ?, 'app', id, ? from users where display_name = 'Phone Tester' limit 1`,
+  ).run(createHash('sha256').update(code).digest('hex'), challenge, Date.now() + 300_000);
+  db.close();
+  shell(
+    'am',
+    'start',
+    '-W',
+    '-a',
+    'android.intent.action.VIEW',
+    '-d',
+    `'nestedflow://signed-in?code=${code}'`,
+  );
+  await tab(/^More$/);
+  await find(/^Phone Tester$/);
+  say('Signed in by the link the browser comes back with.');
 
   step = 'open the build without notification access';
   adb('uninstall', APP);

@@ -87,3 +87,39 @@ export function goalText(
           : `, ${days} ${days === 1 ? 'day' : 'days'} left`;
   return `${far}${unit ? ` ${unit}` : ''}${left}${offTrack && (days ?? 0) > 0 ? ', behind' : ''}`;
 }
+
+/** What is left of a monthly limit, or how far past it. */
+export function budgetText(budget: { limitMinor: string; spentMinor: string; currency: string }) {
+  const { currency } = budget;
+  const left = BigInt(budget.limitMinor) - BigInt(budget.spentMinor);
+  return left < 0n
+    ? `Over by ${money(String(-left), currency)}`
+    : `${money(String(left), currency)} left of ${money(budget.limitMinor, currency)}`;
+}
+
+/** How much of a limit is spent, in whole percent. */
+export const spentPercent = (budget: { limitMinor: string; spentMinor: string }) =>
+  Number((BigInt(budget.spentMinor) * 100n) / BigInt(budget.limitMinor));
+
+/** All budgets in one line. */
+export function budgetsText(budgets?: { limitMinor: string; spentMinor: string }[]) {
+  if (!budgets?.length) return 'Set a monthly limit for food, fuel, anything';
+  const over = budgets.filter((b) => BigInt(b.spentMinor) > BigInt(b.limitMinor)).length;
+  if (over) return `${over} over the limit this month`;
+  return budgets.length === 1 ? 'Within its limit' : `All ${budgets.length} within their limits`;
+}
+
+/** The next bill in one line. */
+export const billsText = (bills?: { name: string; due: string }[]) =>
+  bills?.[0]
+    ? `${bills[0].name}: ${bills[0].due.toLowerCase()}`
+    : 'Rent, phone, Netflix: see what is due next';
+
+/** A note in a list: its title, or its first line when it has none, then what follows. */
+export function noteLines({ title, body }: { title: string | null; body: string }) {
+  const lines = body.split('\n').flatMap((line) => line.trim() || []);
+  const cut = (text = '') => (text.length > 80 ? `${text.slice(0, 79).trimEnd()}…` : text);
+  return title
+    ? { title, detail: cut(lines[0]) }
+    : { title: cut(lines[0]) || 'Handwritten page', detail: cut(lines[1]) };
+}

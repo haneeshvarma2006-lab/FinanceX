@@ -1,5 +1,6 @@
 'use server';
 
+import type { Route } from 'next';
 import { after } from 'next/server';
 import { redirect } from 'next/navigation';
 import { getRequestContext } from '@/lib/auth/request-context';
@@ -10,6 +11,9 @@ import {
   readSessionCookie,
   setSessionCookie,
 } from '@/lib/auth/cookies';
+import { hashToken } from '@/lib/security/tokens';
+import { challengeIn, returnToApp } from '@/modules/identity/app-sign-in';
+import { findPendingRegistration } from '@/modules/identity/repository';
 import * as identity from '@/modules/identity/service';
 import * as passwordReset from '@/modules/identity/password-reset';
 import { PASSWORD_RESET_TOKEN_TTL_MINUTES } from '@/modules/email/service';
@@ -204,6 +208,8 @@ export async function completeOAuthSignUpAction(
   }
 
   const ctx = await getRequestContext();
+  // Read first: finishing the sign-up uses the row up.
+  const begun = await findPendingRegistration(hashToken(token), new Date());
   const result = await identity.completeOAuthSignUp(token, parsed.data, ctx);
 
   if (!result.ok) {
@@ -221,5 +227,6 @@ export async function completeOAuthSignUpAction(
 
   await clearPendingRegistrationCookie();
   await setSessionCookie(result.token, result.expiresAt);
-  redirect('/today');
+  const challenge = challengeIn(begun?.redirectTo);
+  redirect(challenge ? ((await returnToApp(result.user.id, challenge)) as Route) : '/today');
 }

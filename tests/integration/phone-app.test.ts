@@ -3,8 +3,18 @@ import { reset } from '../db';
 import * as account from '@/app/api/v1/account/route';
 import * as accounts from '@/app/api/v1/accounts/route';
 import * as capture from '@/app/api/v1/accounts/[id]/capture/route';
+import * as budget from '@/app/api/v1/budgets/[id]/route';
+import * as budgets from '@/app/api/v1/budgets/route';
 import * as goal from '@/app/api/v1/goals/[id]/route';
 import * as goals from '@/app/api/v1/goals/route';
+import * as habit from '@/app/api/v1/habits/[id]/route';
+import * as habits from '@/app/api/v1/habits/route';
+import * as note from '@/app/api/v1/notes/[id]/route';
+import * as notes from '@/app/api/v1/notes/route';
+import * as bill from '@/app/api/v1/recurring/[id]/route';
+import * as pay from '@/app/api/v1/recurring/[id]/pay/route';
+import * as bills from '@/app/api/v1/recurring/route';
+import * as transfers from '@/app/api/v1/transfers/route';
 import * as signUp from '@/app/api/v1/auth/sign-up/route';
 import * as task from '@/app/api/v1/tasks/[id]/route';
 import * as tasks from '@/app/api/v1/tasks/route';
@@ -160,6 +170,102 @@ describe('what the phone app needs', () => {
     expect((await call(goal.DELETE, theirs, undefined, made.id)).status).toBe(404);
     expect((await call(goal.DELETE, mine, undefined, made.id)).status).toBe(200);
     expect((await call(goals.GET, mine)).data).toEqual([]);
+  });
+
+  it('sets a limit, spends against it, changes it, and takes it away', async () => {
+    const token = await join('budget@example.com');
+    const { data: account } = await call(accounts.POST as Route, token, bank);
+    await call(budgets.POST as Route, token, { category: 'Food', amount: '500' });
+    await call(transactions.POST as Route, token, {
+      accountId: account.id,
+      kind: 'expense',
+      amount: '120.50',
+      description: 'Tea',
+      occurredOn: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
+      category: 'food',
+    });
+    await call(budgets.POST as Route, token, { category: 'food', amount: '600' });
+
+    const { data } = await call(budgets.GET as Route, token, undefined);
+    expect(data).toMatchObject([
+      { category: 'Food', currency: 'INR', limitMinor: '60000', spentMinor: '12050' },
+    ]);
+    const other = await join('not-budget@example.com');
+    expect((await call(budget.DELETE as Route, other, undefined, data[0].id)).status).toBe(404);
+    expect((await call(budget.DELETE as Route, token, undefined, data[0].id)).status).toBe(200);
+  });
+
+  it('pays a bill once however often it is tapped, and moves it to the next month', async () => {
+    const token = await join('bills@example.com');
+    const { data: account } = await call(accounts.POST as Route, token, bank);
+    await call(bills.POST as Route, token, {
+      name: 'Rent',
+      amount: '300',
+      cadence: 'monthly',
+      nextDueOn: '2026-01-31',
+      accountId: account.id,
+      category: 'Rent',
+    });
+    const { data } = await call(bills.GET as Route, token, undefined);
+    expect(data).toMatchObject([{ name: 'Rent', amountMinor: '30000', nextDueOn: '2026-01-31' }]);
+
+    const other = await join('not-bills@example.com');
+    const tap = (who: string) =>
+      call(pay.POST as Route, who, { dueOn: '2026-01-31' }, data[0].id).then((r) => r.status);
+    expect(await tap(other)).toBe(404);
+    expect(await tap(token)).toBe(200);
+    expect(await tap(token)).toBe(409);
+
+    expect((await call(bills.GET as Route, token, undefined)).data[0].nextDueOn).toBe('2026-02-28');
+    expect((await list(token)).items).toMatchObject([
+      { description: 'Rent', amountMinor: '-30000' },
+    ]);
+    expect((await call(bill.DELETE as Route, other, undefined, data[0].id)).status).toBe(404);
+    expect((await call(bill.DELETE as Route, token, undefined, data[0].id)).status).toBe(200);
+  });
+
+  it('moves money between two accounts without losing any', async () => {
+    const token = await join('transfer@example.com');
+    const { data: from } = await call(accounts.POST as Route, token, bank);
+    const { data: to } = await call(accounts.POST as Route, token, { ...bank, name: 'Cash' });
+    const move = (toAccountId: string) =>
+      call(transfers.POST as Route, token, {
+        fromAccountId: from.id,
+        toAccountId,
+        amount: '250',
+        occurredOn: '2026-12-24',
+      });
+    expect((await move(from.id)).status).toBe(422);
+    expect((await move(to.id)).status).toBe(200);
+
+    const { data } = await call(accounts.GET as Route, token, undefined);
+    const left = Object.fromEntries(
+      data.accounts.map((a: { name: string; balanceMinor: string }) => [a.name, a.balanceMinor]),
+    );
+    expect(left).toEqual({ HDFC: '75000', Cash: '125000' });
+  });
+
+  it('takes a habit off the list, for its owner only', async () => {
+    const token = await join('habit@example.com');
+    const other = await join('not-habit@example.com');
+    const { data: made } = await call(habits.POST as Route, token, { name: 'Walk' });
+    expect((await call(habit.DELETE as Route, other, undefined, made.id)).status).toBe(404);
+    expect((await call(habit.DELETE as Route, token, undefined, made.id)).status).toBe(200);
+    expect((await call(habits.GET as Route, token, undefined)).data).toEqual([]);
+  });
+
+  it('writes, changes, pins and deletes a note', async () => {
+    const token = await join('notes@example.com');
+    const { data: made } = await call(notes.POST as Route, token, { title: 'Trip', body: 'Pack' });
+    const other = await join('not-notes@example.com');
+    expect((await call(note.PATCH as Route, other, { body: 'Mine' }, made.id)).status).toBe(404);
+    expect((await call(note.PATCH as Route, token, { body: ' ' }, made.id)).status).toBe(422);
+    await call(note.PATCH as Route, token, { body: 'Pack light', pinned: true }, made.id);
+
+    const { data } = await call(notes.GET as Route, token, undefined);
+    expect(data).toMatchObject([{ title: 'Trip', body: 'Pack light', pinned: true }]);
+    expect((await call(notes.GET as Route, other, undefined)).data).toEqual([]);
+    expect((await call(note.DELETE as Route, token, undefined, made.id)).status).toBe(200);
   });
 
   it('keeps one person out of another’s things', async () => {

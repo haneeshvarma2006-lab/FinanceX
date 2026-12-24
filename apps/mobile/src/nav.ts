@@ -1,4 +1,4 @@
-import type { Trade, Transaction } from './api';
+import type { Bill, Budget, Note, Trade, Transaction } from './api';
 
 export type Screens = {
   Tabs: { screen: 'Today' | 'Tasks' | 'Finance' | 'Trading' | 'More' } | undefined;
@@ -6,7 +6,15 @@ export type Screens = {
   Goals: undefined;
   AddGoal: undefined;
   Goal: { id: string };
+  AddHabit: undefined;
   AddPayment: undefined;
+  Budgets: undefined;
+  Budget: { budget?: Budget };
+  Bills: undefined;
+  AddBill: undefined;
+  Bill: { bill: Bill };
+  Notes: undefined;
+  Note: { note?: Note };
   AddAccount: undefined;
   Payment: { payment: Transaction };
   AutoTracking: undefined;

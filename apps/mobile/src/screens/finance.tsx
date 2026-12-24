@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   Pressable,
   ScrollView,
@@ -15,29 +14,31 @@ import ArrowLeftRight from 'lucide-react-native/icons/arrow-left-right';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import Banknote from 'lucide-react-native/icons/banknote';
 import BellRing from 'lucide-react-native/icons/bell-ring';
+import CalendarClock from 'lucide-react-native/icons/calendar-clock';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import CreditCard from 'lucide-react-native/icons/credit-card';
 import HandCoins from 'lucide-react-native/icons/hand-coins';
 import Landmark from 'lucide-react-native/icons/landmark';
+import PiggyBank from 'lucide-react-native/icons/piggy-bank';
 import Plus from 'lucide-react-native/icons/plus';
 import ReceiptText from 'lucide-react-native/icons/receipt-text';
-import Trash2 from 'lucide-react-native/icons/trash-2';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Wallet from 'lucide-react-native/icons/wallet';
 import { alerts } from '../alerts';
 import {
   api,
-  messageOf,
   useApi,
+  type Bill,
+  type Budget,
   type Dashboard,
   type Money,
   type Page,
   type Transaction,
 } from '../api';
 import { categoryIcon, Tile } from '../art';
-import { dayAfter, isoDay, money, shortDay } from '../format';
+import { billsText, budgetsText, isoDay, money, shortDay } from '../format';
 import { spending } from '../spending';
 import { feel, Press, Rise, useProgress } from '../motion';
 import type { Screens } from '../nav';
@@ -48,6 +49,7 @@ import {
   Button,
   Card,
   Choice,
+  DeleteButton,
   DayField,
   Empty,
   Field,
@@ -230,6 +232,8 @@ export function FinanceScreen() {
   const accounts = useApi<Money>('accounts');
   const first = useApi<Page<Transaction>>(`transactions?pageSize=${PAGE}`);
   const [more, setMore] = useState<Page<Transaction> | null>(null);
+  const budgets = useApi<Budget[]>('budgets');
+  const bills = useApi<Bill[]>('recurring');
   const loading = useSave();
   // A fresh first page may have moved every row: older ones are asked for again.
   useEffect(() => setMore(null), [first.data]);
@@ -238,7 +242,14 @@ export function FinanceScreen() {
   const payments = [...(first.data?.items ?? []), ...(more?.items ?? [])];
   const last = more ?? first.data;
   const category = new Map(accounts.data?.categories.map((c) => [c.id, c.name]));
-  const refreshAll = () => Promise.all([dashboard.refresh(), accounts.reload(), first.reload()]);
+  const refreshAll = () =>
+    Promise.all([
+      dashboard.refresh(),
+      accounts.reload(),
+      first.reload(),
+      budgets.reload(),
+      bills.reload(),
+    ]);
 
   const showMore = () =>
     loading.save(async () => {
@@ -313,6 +324,20 @@ export function FinanceScreen() {
           <Card order={2}>
             <Row
               first
+              left={<Tile icon={PiggyBank} size={40} />}
+              title="Budgets"
+              detail={budgetsText(budgets.data)}
+              right={<ChevronRight size={20} color={colors.textMuted} />}
+              onPress={() => navigate('Budgets')}
+            />
+            <Row
+              left={<Tile icon={CalendarClock} size={40} />}
+              title="Bills"
+              detail={billsText(bills.data)}
+              right={<ChevronRight size={20} color={colors.textMuted} />}
+              onPress={() => navigate('Bills')}
+            />
+            <Row
               left={<Tile icon={BellRing} size={40} />}
               title="Auto tracking"
               detail={
@@ -398,7 +423,7 @@ export function FinanceScreen() {
   );
 }
 
-const categories = (list: string[]) => [
+export const categories = (list: string[]) => [
   { value: '', label: 'None' },
   ...list.map((name) => ({
     value: name,
@@ -509,14 +534,20 @@ export function AddPaymentScreen() {
   const { goBack } = useNavigation();
   const { user } = useAccount();
   const { data, error } = useApi<Money>('accounts');
-  const [kind, setKind] = useState<'expense' | 'income'>('expense');
+  const [kind, setKind] = useState<Transaction['kind']>('expense');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [picked, setAccount] = useState('');
+  const [pickedTo, setTo] = useState('');
   const [category, setCategory] = useState('');
   const [day, setDay] = useState(isoDay());
   const form = useSave();
   const accountId = picked || data?.accounts[0]?.id || '';
+  const others = data?.accounts.filter((a) => a.id !== accountId) ?? [];
+  const toAccountId = (others.find((a) => a.id === pickedTo) ?? others[0])?.id;
+  const moving = kind === 'transfer';
+  const asChoice = (accounts: Money['accounts']) =>
+    accounts.map((a) => ({ value: a.id, label: a.name, icon: kindOf(a.kind).icon }));
   const message = form.message('amount', 'description');
 
   return (
@@ -527,14 +558,23 @@ export function AddPaymentScreen() {
           busy={form.busy}
           onPress={() =>
             form.save(async () => {
-              await api('POST', 'transactions', {
-                accountId,
-                kind,
-                amount,
-                description,
-                occurredOn: day,
-                ...(kind === 'expense' && category ? { category } : {}),
-              });
+              if (moving) {
+                await api('POST', 'transfers', {
+                  fromAccountId: accountId,
+                  toAccountId,
+                  amount,
+                  occurredOn: day,
+                });
+              } else {
+                await api('POST', 'transactions', {
+                  accountId,
+                  kind,
+                  amount,
+                  description,
+                  occurredOn: day,
+                  ...(kind === 'expense' && category ? { category } : {}),
+                });
+              }
               feel.done();
               goBack();
             })
@@ -549,6 +589,7 @@ export function AddPaymentScreen() {
         options={[
           { value: 'expense', label: 'Money out' },
           { value: 'income', label: 'Money in' },
+          ...(others.length ? [{ value: 'transfer' as const, label: 'Transfer' }] : []),
         ]}
         onChange={setKind}
       />
@@ -558,25 +599,26 @@ export function AddPaymentScreen() {
         onChangeText={setAmount}
         error={form.at('amount')}
       />
-      <Field
-        label={kind === 'expense' ? 'Paid to' : 'From'}
-        value={description}
-        onChangeText={setDescription}
-        placeholder={kind === 'expense' ? 'Shop or person' : 'Salary, refund, a person'}
-        error={form.at('description')}
-      />
+      {!moving && (
+        <Field
+          label={kind === 'expense' ? 'Paid to' : 'From'}
+          value={description}
+          onChangeText={setDescription}
+          placeholder={kind === 'expense' ? 'Shop or person' : 'Salary, refund, a person'}
+          error={form.at('description')}
+        />
+      )}
       <DayField label="Day" value={day} onChange={setDay} />
       {data && data.accounts.length > 1 && (
         <Choice
-          label="Account"
+          label={moving ? 'Out of' : 'Account'}
           value={accountId}
-          options={data.accounts.map((a) => ({
-            value: a.id,
-            label: a.name,
-            icon: kindOf(a.kind).icon,
-          }))}
+          options={asChoice(data.accounts)}
           onChange={setAccount}
         />
+      )}
+      {moving && toAccountId && (
+        <Choice label="Into" value={toAccountId} options={asChoice(others)} onChange={setTo} />
       )}
       {kind === 'expense' && data && (
         <Choice
@@ -663,27 +705,7 @@ export function PaymentScreen({ route }: StaticScreenProps<Screens['Payment']>) 
           onChange={setPicked}
         />
       )}
-      <View style={{ alignItems: 'center', paddingTop: 8 }}>
-        <Button
-          small
-          kind="danger"
-          icon={Trash2}
-          label="Delete payment"
-          onPress={() =>
-            Alert.alert('Delete this payment?', payment.description, [
-              { text: 'Keep', style: 'cancel' },
-              {
-                text: 'Delete',
-                style: 'destructive',
-                onPress: () =>
-                  api('DELETE', `transactions/${payment.id}`).then(goBack, (e) =>
-                    Alert.alert('Not deleted', messageOf(e)),
-                  ),
-              },
-            ])
-          }
-        />
-      </View>
+      <DeleteButton what="payment" name={payment.description} path={`transactions/${payment.id}`} />
     </FormScreen>
   );
 }

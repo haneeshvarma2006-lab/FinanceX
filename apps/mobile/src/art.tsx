@@ -159,15 +159,19 @@ export function Ring({
   size = 56,
   width = 6,
   onSlab,
+  over,
   children,
 }: {
   share: number;
   size?: number;
   width?: number;
   onSlab?: boolean;
+  /** Past a limit, so it is drawn as a warning. */
+  over?: boolean;
   children?: React.ReactNode;
 }) {
   const colors = useColors();
+  const ink = onSlab ? colors.slabInk : over ? colors.negative : colors.accentBrand;
   const r = (size - width) / 2;
   const round = 2 * Math.PI * r;
   const drawn = useProgress(Math.max(0, Math.min(1, share)), { duration: 900, native: false });
@@ -179,14 +183,10 @@ export function Ring({
         height={size}
         style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}
       >
-        <Circle
-          {...circle}
-          stroke={onSlab ? colors.slabInk : colors.accentBrand}
-          strokeOpacity={0.18}
-        />
+        <Circle {...circle} stroke={ink} strokeOpacity={0.18} />
         <AnimatedCircle
           {...circle}
-          stroke={onSlab ? colors.slabInk : colors.accentBrand}
+          stroke={ink}
           strokeLinecap="round"
           strokeDasharray={round}
           strokeDashoffset={drawn.interpolate({ inputRange: [0, 1], outputRange: [round, 0] })}

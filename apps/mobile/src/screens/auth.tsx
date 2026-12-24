@@ -4,7 +4,6 @@ import {
   BackHandler,
   KeyboardAvoidingView,
   Linking,
-  Platform,
   ScrollView,
   useWindowDimensions,
   View,
@@ -20,9 +19,10 @@ import EyeOff from 'lucide-react-native/icons/eye-off';
 import Wallet from 'lucide-react-native/icons/wallet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { api, ApiError, ORIGIN, type Session } from '../api';
+import { api, ApiError, DEVICE, ORIGIN, type Session } from '../api';
 import { Mark, Nest, type Icon } from '../art';
 import { isRealDay, toIsoDate, typedDate } from '../format';
+import { GoogleMark, useGoogle } from '../google';
 import { feel, Press, Rise, useProgress } from '../motion';
 import { SessionContext } from '../session';
 import { font, useColors } from '../theme';
@@ -43,6 +43,7 @@ export function AuthScreen() {
   const [agreed, setAgreed] = useState(false);
   const form = useSave();
   const { fail } = form;
+  const google = useGoogle(form.save, signIn);
   const creating = step !== 'signIn';
 
   const go = (next: Step) => {
@@ -71,7 +72,6 @@ export function AuthScreen() {
       if (creating && !agreed) {
         throw new ApiError('Please accept the terms and privacy notice to continue');
       }
-      const deviceName = Platform.OS === 'ios' ? 'iPhone app' : 'Android app';
       try {
         await signIn(
           creating
@@ -82,9 +82,13 @@ export function AuthScreen() {
                 dateOfBirth: toIsoDate(born),
                 acceptedTerms: agreed,
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                deviceName,
+                deviceName: DEVICE,
               })
-            : await api<Session>('POST', 'auth/session', { email, password, deviceName }),
+            : await api<Session>('POST', 'auth/session', {
+                email,
+                password,
+                deviceName: DEVICE,
+              }),
         );
         feel.done();
       } catch (e) {
@@ -97,7 +101,15 @@ export function AuthScreen() {
     });
 
   if (step === 'welcome') {
-    return <Welcome onCreate={() => go('about')} onSignIn={() => go('signIn')} />;
+    return (
+      <Welcome
+        onCreate={() => go('about')}
+        onSignIn={() => go('signIn')}
+        onGoogle={google.available ? google.start : undefined}
+        busy={form.busy}
+        message={form.message()}
+      />
+    );
   }
 
   if (step === 'about') {
@@ -230,7 +242,20 @@ export function AuthScreen() {
   );
 }
 
-function Welcome({ onCreate, onSignIn }: { onCreate: () => void; onSignIn: () => void }) {
+function Welcome({
+  onCreate,
+  onSignIn,
+  onGoogle,
+  busy,
+  message,
+}: {
+  onCreate: () => void;
+  onSignIn: () => void;
+  /** Missing while the server has no Google sign-in set up. */
+  onGoogle?: () => void;
+  busy: boolean;
+  message: string | null;
+}) {
   const colors = useColors();
   const { top, bottom } = useSafeAreaInsets();
   return (
@@ -269,21 +294,39 @@ function Welcome({ onCreate, onSignIn }: { onCreate: () => void; onSignIn: () =>
           backgroundColor: colors.slab,
         }}
       >
-        <Button kind="slab" label="Create an account" onPress={onCreate} />
-        <Press
-          onPress={onSignIn}
-          accessibilityRole="button"
-          accessibilityLabel="Sign in"
-          style={{ minHeight: 52, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Text weight="semibold" tone="slabInk">
-            Sign in
-          </Text>
-        </Press>
+        {message && <Notice>{message}</Notice>}
+        {onGoogle ? (
+          <Button
+            kind="slab"
+            label="Continue with Google"
+            icon={GoogleMark}
+            busy={busy}
+            onPress={onGoogle}
+          />
+        ) : (
+          <Button kind="slab" label="Create an account" onPress={onCreate} />
+        )}
+        <View style={{ flexDirection: 'row' }}>
+          {onGoogle && <SlabLink label="Create an account" onPress={onCreate} />}
+          <SlabLink label="Sign in" onPress={onSignIn} />
+        </View>
       </View>
     </View>
   );
 }
+
+const SlabLink = ({ label, onPress }: { label: string; onPress: () => void }) => (
+  <Press
+    onPress={onPress}
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center' }}
+  >
+    <Text weight="semibold" tone="slabInk">
+      {label}
+    </Text>
+  </Press>
+);
 
 const PEEK = 76;
 

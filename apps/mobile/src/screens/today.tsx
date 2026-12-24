@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
@@ -9,11 +10,11 @@ import Goal from 'lucide-react-native/icons/goal';
 import ListPlus from 'lucide-react-native/icons/list-plus';
 import Plus from 'lucide-react-native/icons/plus';
 import ReceiptIndianRupee from 'lucide-react-native/icons/receipt-indian-rupee';
-import { View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { api, useApi, type Dashboard } from '../api';
 import { Ring, Tile, type Icon } from '../art';
 import { longDay, money } from '../format';
-import { Press, Rise } from '../motion';
+import { feel, Press, Rise } from '../motion';
 import { useAccount } from '../session';
 import { useColors } from '../theme';
 import {
@@ -21,8 +22,10 @@ import {
   Button,
   Card,
   Empty,
+  Field,
   Figure,
   FigureRow,
+  FormScreen,
   LIFT,
   Loading,
   Notice,
@@ -182,9 +185,26 @@ export function TodayScreen() {
             )}
           </Card>
 
-          {data.habits.items.length > 0 && (
-            <Card order={2} title="Habits">
-              {data.habits.items.map(({ id, name, streak }, i) => (
+          <Card
+            order={2}
+            title="Habits"
+            action={
+              data.habits.items.length > 0 && (
+                <Button small kind="link" label="Add" onPress={() => navigate('AddHabit')} />
+              )
+            }
+          >
+            {data.habits.items.length === 0 ? (
+              <Row
+                first
+                left={<Tile icon={Flame} />}
+                title="Start a habit"
+                detail="Tick it each day and keep the count going."
+                right={<ChevronRight size={20} color={colors.textMuted} />}
+                onPress={() => navigate('AddHabit')}
+              />
+            ) : (
+              data.habits.items.map(({ id, name, streak }, i) => (
                 <Row
                   key={id}
                   first={i === 0}
@@ -226,10 +246,24 @@ export function TodayScreen() {
                       </View>
                     )
                   }
+                  onPress={() =>
+                    Alert.alert(name, 'Take this habit off your list?', [
+                      { text: 'Keep', style: 'cancel' },
+                      {
+                        text: 'Take it off',
+                        style: 'destructive',
+                        onPress: () =>
+                          void change.save(async () => {
+                            await api('DELETE', `habits/${id}`);
+                            await reload();
+                          }),
+                      },
+                    ])
+                  }
                 />
-              ))}
-            </Card>
-          )}
+              ))
+            )}
+          </Card>
 
           <Card
             order={3}
@@ -269,5 +303,39 @@ export function TodayScreen() {
         </>
       )}
     </Screen>
+  );
+}
+
+export function AddHabitScreen() {
+  const { goBack } = useNavigation();
+  const [name, setName] = useState('');
+  const form = useSave();
+  return (
+    <FormScreen
+      footer={
+        <Button
+          label="Save habit"
+          busy={form.busy}
+          onPress={() =>
+            form.save(async () => {
+              await api('POST', 'habits', { name });
+              feel.done();
+              goBack();
+            })
+          }
+        />
+      }
+    >
+      {form.message('name') && <Notice>{form.message('name')}</Notice>}
+      <Field
+        label="What do you want to do every day?"
+        value={name}
+        onChangeText={setName}
+        placeholder="Read 10 pages, walk, no sugar"
+        maxLength={120}
+        autoFocus
+        error={form.at('name')}
+      />
+    </FormScreen>
   );
 }

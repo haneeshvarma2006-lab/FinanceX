@@ -8,6 +8,7 @@ import FileText from 'lucide-react-native/icons/file-text';
 import Globe from 'lucide-react-native/icons/globe';
 import Info from 'lucide-react-native/icons/info';
 import LogOut from 'lucide-react-native/icons/log-out';
+import NotebookPen from 'lucide-react-native/icons/notebook-pen';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import config from '../../app.config';
@@ -88,6 +89,13 @@ export function MoreScreen() {
       <Card>
         <Row
           first
+          left={<Tile icon={NotebookPen} />}
+          title="Notes"
+          detail="Write anything down"
+          right={chevron}
+          onPress={() => navigate('Notes')}
+        />
+        <Row
           left={<Tile icon={BellRing} />}
           title="Auto tracking"
           detail={
@@ -125,7 +133,7 @@ export function MoreScreen() {
         <Row
           left={<Tile icon={Globe} />}
           title="Open the website"
-          detail="Bank statements, bill scanning, budgets, notes and rules are there for now. Same account, same data."
+          detail="Bank statements, bill scanning and rules are there for now. Same account, same data."
           right={outside}
           onPress={() => void Linking.openURL(ORIGIN)}
         />
@@ -193,6 +201,11 @@ export function DeleteAccountScreen() {
   const { forget } = useAccount();
   const [password, setPassword] = useState('');
   const form = useSave();
+  const remove = () =>
+    void form.save(async () => {
+      await api('DELETE', 'account', { password });
+      forget();
+    });
 
   return (
     <FormScreen
@@ -202,10 +215,13 @@ export function DeleteAccountScreen() {
           label="Delete my account for good"
           busy={form.busy}
           onPress={() =>
-            form.save(async () => {
-              await api('DELETE', 'account', { password });
-              forget();
-            })
+            // Someone who only uses Google has no password to stop a slip of the finger.
+            password
+              ? remove()
+              : Alert.alert('Delete everything?', 'This cannot be undone.', [
+                  { text: 'Keep my account', style: 'cancel' },
+                  { text: 'Delete', style: 'destructive', onPress: remove },
+                ])
           }
         />
       }
@@ -228,6 +244,7 @@ export function DeleteAccountScreen() {
           secureTextEntry
           autoCapitalize="none"
           autoComplete="current-password"
+          hint="Leave this empty if you only sign in with Google."
         />
       </Rise>
     </FormScreen>
