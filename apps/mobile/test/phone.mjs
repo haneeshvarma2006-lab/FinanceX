@@ -79,7 +79,16 @@ async function find(words, { field = false, scroll = true, tries = 14 } = {}) {
   throw new Error(`${words} is not on the screen: ${visible.join(' | ').slice(0, 700)}`);
 }
 const touch = ({ x, y }) => shell('input', 'tap', String(x), String(y));
-const tap = async (words) => touch(await find(words));
+async function tap(words) {
+  let hit = await find(words);
+  // The bar floats over the page, so a row behind it is moved clear first, as a person would.
+  if (hit.y > 2050 && onScreen().some((n) => n.words.includes('Trading'))) {
+    shell('input', 'swipe', '540', '1500', '540', '900', '300');
+    await pause(800);
+    hit = await find(words);
+  }
+  touch(hit);
+}
 /** The bar is drawn last, so its word is the last one on the glass. */
 async function tab(name) {
   let hit;
@@ -98,6 +107,10 @@ async function type(label, text) {
   await pause(500);
   shell('input', 'text', text.replaceAll(' ', '%s'));
   await pause(300);
+}
+async function back() {
+  shell('input', 'keyevent', 'BACK');
+  await pause(1500); // Until the page before is still.
 }
 async function hideKeyboard() {
   if (!shell('dumpsys', 'input_method').includes('mInputShown=true')) return;
@@ -202,7 +215,7 @@ try {
   await tap(/^Save limit$/);
   await find(/^Over by ₹20\.50$/);
   shot('08b-budgets');
-  shell('input', 'keyevent', 'BACK');
+  await back();
   await tap(/^Bills$/);
   await tap(/^Add a bill$/);
   await type(/^Amount$/, '349');
@@ -214,8 +227,7 @@ try {
   await tap(/^Mark as paid$/);
   await find(/^Due in \d+ days$/);
   shot('08c-bills');
-  shell('input', 'keyevent', 'BACK');
-  await pause(1000);
+  await back();
   toTop();
 
   step = 'turn on tracking';
@@ -291,7 +303,7 @@ try {
   await tap(/^New phone$/);
   await find(/^50%$/);
   shot('13b-goal');
-  shell('input', 'keyevent', 'BACK');
+  await back();
 
   step = 'dark theme and sign out';
   shell('cmd', 'uimode', 'night', 'yes');
@@ -311,7 +323,7 @@ try {
   await tap(/^Save note$/);
   await find(/^Buy milk$/);
   shot('15a-notes');
-  shell('input', 'keyevent', 'BACK');
+  await back();
   await tap(/^Sign out$/);
   await pause(1000);
   touch(await find(/^sign out$/i, { scroll: false }));
