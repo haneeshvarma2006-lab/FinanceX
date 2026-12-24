@@ -28,7 +28,7 @@ import {
   PaymentScreen,
 } from './screens/finance';
 import { DeleteAccountScreen, MoreScreen } from './screens/more';
-import { TasksScreen } from './screens/tasks';
+import { AddTaskScreen, TasksScreen } from './screens/tasks';
 import { TodayScreen } from './screens/today';
 import {
   AddTradeScreen,
@@ -37,6 +37,7 @@ import {
   TradingScreen,
 } from './screens/trading';
 import { SessionContext } from './session';
+import { TabBar } from './tab-bar';
 import { font, useColors } from './theme';
 
 void SplashScreen.preventAutoHideAsync();
@@ -53,35 +54,18 @@ const TABS = [
   ['More', MoreScreen, CircleEllipsis],
 ] as const;
 
-function Tabs() {
-  const colors = useColors();
-  return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.accentBrand,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarLabelStyle: { fontFamily: font.medium, fontSize: 12 },
-        tabBarStyle: {
-          backgroundColor: colors.surfaceRaised,
-          borderTopColor: colors.borderSubtle,
-          elevation: 0,
-        },
-      }}
-    >
-      {TABS.map(([name, component, Icon]) => (
-        <Tab.Screen
-          key={name}
-          name={name}
-          component={component}
-          options={{
-            tabBarIcon: ({ color, size }) => <Icon color={color} size={size} strokeWidth={2} />,
-          }}
-        />
-      ))}
-    </Tab.Navigator>
-  );
-}
+const ICONS = TABS.map(([, , icon]) => icon);
+
+const Tabs = () => (
+  <Tab.Navigator
+    screenOptions={{ headerShown: false, animation: 'fade' }}
+    tabBar={(props) => <TabBar {...props} icons={ICONS} />}
+  >
+    {TABS.map(([name, component]) => (
+      <Tab.Screen key={name} name={name} component={component} />
+    ))}
+  </Tab.Navigator>
+);
 
 /** Whoever was signed in on this phone. A store that cannot be read counts as nobody. */
 async function savedSession(): Promise<Session | null> {
@@ -152,13 +136,20 @@ export default function App() {
                 headerShadowVisible: false,
                 headerStyle: { backgroundColor: colors.surfaceSunken },
                 headerBackButtonDisplayMode: 'minimal',
+                headerTintColor: colors.textPrimary,
+                headerTitleAlign: 'center',
               }}
             >
               <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
               <Stack.Screen
+                name="AddTask"
+                component={AddTaskScreen}
+                options={{ title: 'Add a task', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen
                 name="AddPayment"
                 component={AddPaymentScreen}
-                options={{ title: 'Add a payment' }}
+                options={{ title: 'Add a payment', animation: 'slide_from_bottom' }}
               />
               <Stack.Screen
                 name="Payment"
@@ -168,7 +159,7 @@ export default function App() {
               <Stack.Screen
                 name="AddAccount"
                 component={AddAccountScreen}
-                options={{ title: 'Add an account' }}
+                options={{ title: 'Add an account', animation: 'slide_from_bottom' }}
               />
               <Stack.Screen
                 name="AutoTracking"
@@ -178,12 +169,12 @@ export default function App() {
               <Stack.Screen
                 name="AddTradingAccount"
                 component={AddTradingAccountScreen}
-                options={{ title: 'Add a trading account' }}
+                options={{ title: 'Add a trading account', animation: 'slide_from_bottom' }}
               />
               <Stack.Screen
                 name="AddTrade"
                 component={AddTradeScreen}
-                options={{ title: 'Add a trade' }}
+                options={{ title: 'Add a trade', animation: 'slide_from_bottom' }}
               />
               <Stack.Screen name="Trade" component={TradeScreen} options={{ title: 'Trade' }} />
               <Stack.Screen

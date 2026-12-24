@@ -183,10 +183,12 @@ export type TradingAccount = {
   name: string;
   currency: string;
   environment: string;
-  stats?: { trades: number; winRatePercent: number; netPnlMinor: Minor };
+  stats?: { trades: number; wins: number; winRatePercent: number; netPnlMinor: Minor };
 };
 export type Trade = {
   id: string;
+  tradingAccountId: string;
+  assetClass: string;
   symbol: string;
   direction: 'long' | 'short';
   status: 'planned' | 'open' | 'closed' | 'cancelled';
@@ -196,4 +198,6 @@ export type Trade = {
   realizedPnlMinor: Minor;
   currency: string;
   openedAt: string | null;
+  closedAt: string | null;
+  feesMinor: Minor;
 };

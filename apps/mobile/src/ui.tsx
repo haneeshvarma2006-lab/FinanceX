@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,9 +14,13 @@ import {
   type TextProps,
 } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { useIsFocused } from '@react-navigation/native';
+import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError, messageOf } from './api';
+import { Nest, type Icon } from './art';
 import { dayAfter, isoDay, money, shortDay } from './format';
+import { feel, isCalm, Press, Rise } from './motion';
 import { font, useColors, type Colors } from './theme';
 
 type Tone =
@@ -30,9 +35,9 @@ type Tone =
 const SIZES = {
   small: { fontSize: 13, lineHeight: 18 },
   body: { fontSize: 16, lineHeight: 22 },
-  heading: { fontSize: 18, lineHeight: 24 },
+  heading: { fontSize: 19, lineHeight: 26, letterSpacing: -0.3 },
   title: { fontSize: 30, lineHeight: 36, letterSpacing: -0.6 },
-  figure: { fontSize: 36, lineHeight: 42, letterSpacing: -0.8 },
+  figure: { fontSize: 44, lineHeight: 52, letterSpacing: -1.6 },
 };
 
 export function Text({
@@ -76,58 +81,136 @@ export function Amount({
   );
 }
 
-/** A tab's page: big title, pull down to refresh. */
+/** Room the floating tab bar takes at the bottom of a page. */
+export const TAB_BAR = 96;
+
+/**
+ * A tab's page. With a `hero` it opens on a full-width cobalt block that holds the title and the
+ * page's main figure, and the rest rises over it as a sheet. Pull down to refresh.
+ */
 export function Screen({
   title,
+  eyebrow,
   action,
+  hero,
   error,
-  refreshing,
+  refreshing = false,
   onRefresh,
   children,
 }: {
   title: string;
+  /** A small line above the title. */
+  eyebrow?: string;
   action?: ReactNode;
+  hero?: ReactNode;
   error?: string | null;
-  refreshing: boolean;
-  onRefresh: () => void;
+  refreshing?: boolean;
+  onRefresh?: () => void;
   children: ReactNode;
 }) {
   const colors = useColors();
-  const { top } = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const { top, bottom } = useSafeAreaInsets();
+  const onSlab = hero !== undefined;
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.surfaceSunken }}
-      contentContainerStyle={{
-        paddingTop: top + 20,
-        paddingBottom: 32,
-        paddingHorizontal: 16,
-        gap: 20,
-      }}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          progressViewOffset={top}
-          tintColor={colors.accentBrand}
-          colors={[colors.accentBrand]}
+    <View style={{ flex: 1, backgroundColor: colors.surfaceSunken }}>
+      {onSlab && focused && <StatusBar style="light" />}
+      {/* Behind the page when it is pulled down. */}
+      {onSlab && (
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '45%',
+            backgroundColor: colors.slab,
+          }}
         />
-      }
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text size="title" weight="bold" accessibilityRole="header" style={{ flexShrink: 1 }}>
-          {title}
-        </Text>
-        {action}
-      </View>
-      {error && <Notice>{error}</Notice>}
-      {children}
-    </ScrollView>
+      )}
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          onRefresh && (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              progressViewOffset={top}
+              tintColor={onSlab ? colors.slabInk : colors.accentBrand}
+              colors={[colors.accentBrand]}
+            />
+          )
+        }
+      >
+        <View
+          style={{
+            paddingTop: top + 16,
+            paddingHorizontal: 20,
+            paddingBottom: onSlab ? 28 + SHEET : 0,
+            gap: 20,
+            backgroundColor: onSlab ? colors.slab : undefined,
+          }}
+        >
+          {onSlab && <Nest />}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              minHeight: 48,
+            }}
+          >
+            <View style={{ flexShrink: 1 }}>
+              {eyebrow && (
+                <Text
+                  size="small"
+                  weight="medium"
+                  tone={onSlab ? 'slabInk' : 'textMuted'}
+                  style={onSlab && { opacity: 0.85 }}
+                >
+                  {eyebrow}
+                </Text>
+              )}
+              <Text
+                size={onSlab ? 'heading' : 'title'}
+                weight={onSlab ? 'semibold' : 'bold'}
+                tone={onSlab ? 'slabInk' : 'textPrimary'}
+                accessibilityRole="header"
+              >
+                {title}
+              </Text>
+            </View>
+            {action}
+          </View>
+          {hero}
+        </View>
+        <View
+          style={{
+            flexGrow: 1,
+            marginTop: onSlab ? -SHEET : 0,
+            borderTopLeftRadius: onSlab ? SHEET : 0,
+            borderTopRightRadius: onSlab ? SHEET : 0,
+            backgroundColor: colors.surfaceSunken,
+            paddingTop: 24,
+            paddingHorizontal: 16,
+            paddingBottom: bottom + TAB_BAR,
+            gap: 24,
+          }}
+        >
+          {error && <Notice>{error}</Notice>}
+          {children}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
+const SHEET = 28;
 
-/** A page opened on top of the tabs, with room for the keyboard. */
-export function FormScreen({ children }: { children: ReactNode }) {
+/** A page opened on top of the tabs. The `footer` stays in reach above the keyboard. */
+export function FormScreen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const colors = useColors();
   const { top, bottom } = useSafeAreaInsets();
   return (
@@ -138,11 +221,19 @@ export function FormScreen({ children }: { children: ReactNode }) {
       style={{ flex: 1, backgroundColor: colors.surfaceSunken }}
     >
       <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: bottom + 24, gap: 20 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: footer ? 24 : bottom + 24, gap: 24 }}
+        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
         {children}
       </ScrollView>
+      {footer && (
+        <View
+          style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: bottom + 16, gap: 10 }}
+        >
+          {footer}
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -160,8 +251,8 @@ export function Notice({
       accessibilityRole="alert"
       style={{
         backgroundColor: tone === 'negative' ? colors.negativeSoft : colors.accentSoft,
-        borderRadius: 12,
-        padding: 14,
+        borderRadius: 16,
+        padding: 16,
       }}
     >
       <Text size="small" tone={tone} weight="medium">
@@ -171,18 +262,26 @@ export function Notice({
   );
 }
 
+/** The soft lift under everything that sits on the page. Not seen on black, where the lighter surface does the work. */
+export const LIFT = {
+  boxShadow: '0px 1px 2px rgba(20, 28, 60, 0.05), 0px 10px 28px rgba(20, 28, 60, 0.06)',
+};
+
 export function Card({
   title,
   action,
+  order,
   children,
 }: {
   title?: string;
   action?: ReactNode;
+  /** Its place among the cards that rise into the page together. */
+  order?: number;
   children: ReactNode;
 }) {
   const colors = useColors();
   return (
-    <View style={{ gap: 8 }}>
+    <Rise order={order} style={{ gap: 12 }}>
       {title && (
         <View
           style={{
@@ -190,6 +289,7 @@ export function Card({
             justifyContent: 'space-between',
             alignItems: 'center',
             minHeight: 28,
+            paddingHorizontal: 4,
           }}
         >
           <Text size="heading" weight="semibold" accessibilityRole="header">
@@ -198,54 +298,64 @@ export function Card({
           {action}
         </View>
       )}
-      <View
-        style={{
-          backgroundColor: colors.surfaceRaised,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: colors.borderSubtle,
-          overflow: 'hidden',
-        }}
-      >
-        {children}
+      <View style={[{ backgroundColor: colors.surfaceRaised, borderRadius: 22 }, LIFT]}>
+        <View style={{ borderRadius: 22, overflow: 'hidden' }}>{children}</View>
       </View>
-    </View>
+    </Rise>
   );
 }
 
-/** The one solid block on a page, behind its most important figure. */
-export function Slab({
+/** The figure that matters most on a page, for a `hero`. */
+export function Figure({
   label,
-  figure,
+  value,
   children,
 }: {
   label: string;
-  figure: string;
+  value: string;
   children?: ReactNode;
 }) {
-  const colors = useColors();
   return (
-    <View style={{ backgroundColor: colors.slab, borderRadius: 16, padding: 20, gap: 4 }}>
+    <Rise style={{ gap: 2 }}>
       <Text size="small" weight="medium" tone="slabInk" style={{ opacity: 0.85 }}>
         {label}
       </Text>
       <Text size="figure" weight="bold" tone="slabInk" numberOfLines={1} adjustsFontSizeToFit>
-        {figure}
+        {value}
       </Text>
       {children}
-    </View>
+    </Rise>
   );
 }
 
-export function SlabPair({ items }: { items: [string, string][] }) {
+/** Two or three smaller figures under the main one, side by side. */
+export function FigureRow({ items }: { items: { label: string; value: string; icon?: Icon }[] }) {
+  const { slabInk } = useColors();
   return (
-    <View style={{ flexDirection: 'row', gap: 24, marginTop: 14 }}>
-      {items.map(([label, value]) => (
-        <View key={label} style={{ flexShrink: 1 }}>
-          <Text size="small" tone="slabInk" style={{ opacity: 0.85 }}>
-            {label}
-          </Text>
-          <Text weight="semibold" tone="slabInk">
+    <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
+      {items.map(({ label, value, icon: Picture }) => (
+        <View
+          key={label}
+          style={{ flex: 1, borderRadius: 18, padding: 14, gap: 4, overflow: 'hidden' }}
+        >
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+              backgroundColor: slabInk,
+              opacity: 0.12,
+            }}
+          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {Picture && <Picture size={15} color={slabInk} strokeWidth={2.5} />}
+            <Text size="small" tone="slabInk" numberOfLines={1}>
+              {label}
+            </Text>
+          </View>
+          <Text weight="semibold" tone="slabInk" numberOfLines={1} adjustsFontSizeToFit>
             {value}
           </Text>
         </View>
@@ -281,58 +391,129 @@ export function Row({
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-        minHeight: 60,
+        gap: 14,
+        minHeight: 68,
         paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderTopWidth: first ? 0 : 1,
-        borderTopColor: colors.borderSubtle,
+        paddingVertical: 12,
         backgroundColor: pressed && Platform.OS === 'ios' ? colors.surfaceOverlay : undefined,
       })}
     >
       {left}
-      <View style={{ flex: 1, gap: 1 }}>
-        <Text
-          weight="medium"
-          numberOfLines={2}
-          tone={done ? 'textMuted' : 'textPrimary'}
-          style={done && { textDecorationLine: 'line-through' }}
-        >
-          {title}
-        </Text>
-        {detail ? (
-          <Text size="small" tone="textMuted">
-            {detail}
+      <View
+        style={{
+          flex: 1,
+          alignSelf: 'stretch',
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 14,
+        }}
+      >
+        {!first && (
+          <View
+            style={{
+              position: 'absolute',
+              top: -12,
+              right: 0,
+              left: 0,
+              height: 1,
+              backgroundColor: colors.borderSubtle,
+              opacity: 0.7,
+            }}
+          />
+        )}
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text
+            weight="medium"
+            numberOfLines={2}
+            tone={done ? 'textMuted' : 'textPrimary'}
+            style={done && { textDecorationLine: 'line-through' }}
+          >
+            {title}
           </Text>
-        ) : null}
+          {detail ? (
+            <Text size="small" tone="textMuted">
+              {detail}
+            </Text>
+          ) : null}
+        </View>
+        {right}
       </View>
-      {right}
     </Pressable>
   );
 }
 
 export function Empty({
+  icon: Picture,
   title,
   text,
   children,
 }: {
+  icon?: Icon;
   title: string;
   text: string;
   children?: ReactNode;
 }) {
+  const colors = useColors();
   return (
-    <View style={{ padding: 20, gap: 6 }}>
-      <Text weight="semibold">{title}</Text>
-      <Text size="small" tone="textSecondary">
+    <View style={{ padding: 24, gap: 6, alignItems: 'center' }}>
+      {Picture && (
+        <View
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 22,
+            marginBottom: 10,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.accentSoft,
+          }}
+        >
+          <Picture size={28} color={colors.accentBrand} strokeWidth={1.75} />
+        </View>
+      )}
+      <Text size="heading" weight="semibold" style={{ textAlign: 'center' }}>
+        {title}
+      </Text>
+      <Text size="small" tone="textSecondary" style={{ textAlign: 'center', maxWidth: 280 }}>
         {text}
       </Text>
-      {children && <View style={{ marginTop: 10 }}>{children}</View>}
+      {children && <View style={{ marginTop: 14, alignSelf: 'stretch' }}>{children}</View>}
     </View>
   );
 }
 
-export function Loading() {
-  return <ActivityIndicator color={useColors().accentBrand} style={{ padding: 24 }} />;
+/** The shape of what is coming, breathing until it arrives. */
+export function Loading({ rows = 3 }: { rows?: number }) {
+  const { surfaceOverlay } = useColors();
+  const [glow] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (isCalm()) return;
+    const step = (toValue: number) =>
+      Animated.timing(glow, { toValue, duration: 700, useNativeDriver: true });
+    const breathing = Animated.loop(Animated.sequence([step(0.45), step(1)]));
+    breathing.start();
+    return () => breathing.stop();
+  }, [glow]);
+  const bar = { height: 12, borderRadius: 6, backgroundColor: surfaceOverlay };
+  return (
+    <Animated.View
+      accessibilityLabel="Loading"
+      accessibilityRole="progressbar"
+      style={{ padding: 16, gap: 22, opacity: glow }}
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View
+            style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: surfaceOverlay }}
+          />
+          <View style={{ flex: 1, gap: 8 }}>
+            <View style={[bar, { width: '55%' }]} />
+            <View style={[bar, { width: '32%', height: 9 }]} />
+          </View>
+        </View>
+      ))}
+    </Animated.View>
+  );
 }
 
 const BUTTON: Record<string, [background: keyof Colors | null, ink: keyof Colors]> = {
@@ -340,6 +521,7 @@ const BUTTON: Record<string, [background: keyof Colors | null, ink: keyof Colors
   secondary: ['surfaceOverlay', 'textPrimary'],
   danger: ['negativeSoft', 'negative'],
   link: [null, 'accentBrand'],
+  slab: ['slabInk', 'slab'],
 };
 
 export function Button({
@@ -348,44 +530,86 @@ export function Button({
   kind = 'primary',
   busy,
   small,
-  icon,
+  icon: Picture,
 }: {
   label: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'danger' | 'link';
+  /** `slab` is the white button for use on cobalt. */
+  kind?: 'primary' | 'secondary' | 'danger' | 'link' | 'slab';
   busy?: boolean;
   small?: boolean;
-  icon?: ReactNode;
+  icon?: Icon;
 }) {
   const colors = useColors();
   const [background, ink] = BUTTON[kind]!;
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={busy}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ busy, disabled: busy }}
       hitSlop={small ? 8 : 0}
-      style={({ pressed }) => ({
-        minHeight: small ? 40 : 52,
-        paddingHorizontal: small ? (background ? 14 : 0) : 20,
-        borderRadius: 10,
+      style={{
+        minHeight: small ? 40 : 56,
+        paddingHorizontal: small ? (background ? 16 : 4) : 24,
+        borderRadius: 28,
         flexDirection: 'row',
-        gap: 6,
+        gap: 8,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: background ? colors[background] : 'transparent',
-        opacity: pressed || busy ? 0.75 : 1,
-      })}
+        opacity: busy ? 0.75 : 1,
+      }}
     >
-      {busy ? <ActivityIndicator color={colors[ink]} /> : icon}
+      {busy ? (
+        <ActivityIndicator color={colors[ink]} />
+      ) : (
+        Picture && <Picture size={small ? 17 : 20} color={colors[ink]} strokeWidth={2.25} />
+      )}
       <NativeText
         style={{ fontFamily: font.semibold, fontSize: small ? 14 : 16, color: colors[ink] }}
       >
         {label}
       </NativeText>
-    </Pressable>
+    </Press>
+  );
+}
+
+/** A round button that is only a picture; the label is for screen readers. */
+export function IconButton({
+  icon: Picture,
+  label,
+  onPress,
+  onSlab,
+}: {
+  icon: Icon;
+  label: string;
+  onPress: () => void;
+  onSlab?: boolean;
+}) {
+  const colors = useColors();
+  return (
+    <Press
+      onPress={onPress}
+      sink={0.92}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[
+        {
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: onSlab ? colors.slabInk : colors.surfaceRaised,
+        },
+        !onSlab && LIFT,
+      ]}
+    >
+      <Picture size={20} color={onSlab ? colors.slab : colors.textPrimary} strokeWidth={2.25} />
+    </Press>
   );
 }
 
@@ -398,7 +622,7 @@ export function Field({
   const colors = useColors();
   const [focused, setFocused] = useState(false);
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 8 }}>
       <Text size="small" weight="medium" tone="textSecondary">
         {label}
       </Text>
@@ -410,11 +634,11 @@ export function Field({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={{
-          minHeight: 52,
-          borderRadius: 10,
-          borderWidth: focused ? 2 : 1,
+          minHeight: 56,
+          borderRadius: 18,
+          borderWidth: focused || error ? 2 : 1,
           borderColor: error ? colors.negative : focused ? colors.accentBrand : colors.borderStrong,
-          paddingHorizontal: focused ? 13 : 14,
+          paddingHorizontal: focused || error ? 17 : 18,
           backgroundColor: colors.surfaceRaised,
           color: colors.textPrimary,
           fontFamily: font.regular,
@@ -440,48 +664,127 @@ export function Choice<T extends string>({
 }: {
   label?: string;
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; icon?: Icon }[];
   onChange: (value: T) => void;
 }) {
   const colors = useColors();
   return (
-    <View style={{ gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={{ gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {label && (
         <Text size="small" weight="medium" tone="textSecondary">
           {label}
         </Text>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {options.map((option) => {
-          const on = option.value === value;
+        {options.map(({ value: option, label: name, icon: Picture }) => {
+          const on = option === value;
+          const ink = on ? colors.accentContrast : colors.textSecondary;
           return (
-            <Pressable
-              key={option.value}
-              onPress={() => onChange(option.value)}
+            <Press
+              key={option}
+              onPress={() => {
+                feel.tick();
+                onChange(option);
+              }}
               accessibilityRole="radio"
-              accessibilityLabel={option.label}
+              accessibilityLabel={name}
               accessibilityState={{ checked: on }}
               style={{
                 minHeight: 44,
-                justifyContent: 'center',
-                paddingHorizontal: 14,
-                borderRadius: 10,
-                borderWidth: 1,
-                borderColor: on ? colors.accentBrand : colors.borderSubtle,
-                backgroundColor: on ? colors.accentSoft : colors.surfaceRaised,
+                flexDirection: 'row',
+                gap: 7,
+                alignItems: 'center',
+                paddingHorizontal: 16,
+                borderRadius: 22,
+                backgroundColor: on ? colors.accentBrand : colors.surfaceRaised,
               }}
             >
-              <Text
-                size="small"
-                weight={on ? 'semibold' : 'medium'}
-                tone={on ? 'accentBrand' : 'textSecondary'}
-              >
-                {option.label}
+              {Picture && <Picture size={16} color={ink} strokeWidth={2.25} />}
+              <Text size="small" weight={on ? 'semibold' : 'medium'} style={{ color: ink }}>
+                {name}
               </Text>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
+    </View>
+  );
+}
+
+/** Two or three sides of one switch, with a thumb that slides to the chosen one. */
+export function Segments<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  const colors = useColors();
+  const at = options.findIndex((option) => option.value === value);
+  const [width, setWidth] = useState(0);
+  const [thumb] = useState(() => new Animated.Value(at));
+  useEffect(() => {
+    if (isCalm()) thumb.setValue(at);
+    else
+      Animated.spring(thumb, {
+        toValue: at,
+        speed: 22,
+        bounciness: 3,
+        useNativeDriver: true,
+      }).start();
+  }, [thumb, at]);
+  const each = (width - 8) / options.length;
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{
+        flexDirection: 'row',
+        padding: 4,
+        borderRadius: 26,
+        backgroundColor: colors.surfaceRaised,
+      }}
+    >
+      {width > 0 && (
+        <Animated.View
+          style={{
+            position: 'absolute',
+            top: 4,
+            bottom: 4,
+            left: 4,
+            width: each,
+            borderRadius: 22,
+            backgroundColor: colors.accentBrand,
+            transform: [{ translateX: Animated.multiply(thumb, each) }],
+          }}
+        />
+      )}
+      {options.map((option) => (
+        <Pressable
+          key={option.value}
+          onPress={() => {
+            feel.tick();
+            onChange(option.value);
+          }}
+          accessibilityRole="radio"
+          accessibilityLabel={option.label}
+          accessibilityState={{ checked: option.value === value }}
+          style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text
+            size="small"
+            weight="semibold"
+            style={{ color: option.value === value ? colors.accentContrast : colors.textSecondary }}
+          >
+            {option.label}
+          </Text>
+        </Pressable>
+      ))}
     </View>
   );
 }

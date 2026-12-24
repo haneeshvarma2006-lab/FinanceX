@@ -51,6 +51,20 @@ the same design on near-black, with a lighter cobalt so it stays readable.
 Short and decelerating, nothing loops, and `prefers-reduced-motion` is
 respected (`.enter`, `.cascade` and `.stat-roll` already do).
 
+## The phone app
+
+The same colours and rules, with a phone's own manners. The shared pieces are
+in `apps/mobile/src` (`ui.tsx`, `art.tsx`, `motion.tsx`).
+
+- A main tab opens on a full-width cobalt block (`Screen` with a `hero`) that
+  carries the title and the figure that matters most. The rest rises over it
+  as a sheet. `Nest`, the mark's nested squares, is the only pattern on it.
+- Cards are soft and borderless with a 22-point radius; the tab bar floats.
+- The main button of a form stays above the keyboard (`FormScreen`'s
+  `footer`).
+- Touch answers with a small give and the phone's own tick. All of it stops
+  when the person asked their phone for less motion.
+
 ## Invariants (enforced by `tests/unit/architecture.test.ts`)
 
 - Never use an arbitrary Tailwind length (`text-[13px]`, `h-[36rem]`). Use the

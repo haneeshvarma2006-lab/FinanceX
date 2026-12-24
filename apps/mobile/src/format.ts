@@ -15,6 +15,15 @@ export const dayAfter = (day: string, days: number) => {
   return isoDay(new Date(y, m - 1, d + days));
 };
 
+const LONG_MONTHS =
+  'January February March April May June July August September October November December'.split(
+    ' ',
+  );
+const WEEKDAYS = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
+/** `Thursday, 24 December` */
+export const longDay = (date = new Date()) =>
+  `${WEEKDAYS[date.getDay()]}, ${date.getDate()} ${LONG_MONTHS[date.getMonth()]}`;
+
 /** `2026-10-17` as "Today", "Yesterday", "Tomorrow" or "17 Oct", with the year if it is another one. */
 export function shortDay(day: string, today = isoDay()): string {
   if (day === today) return 'Today';

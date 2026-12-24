@@ -57,6 +57,15 @@ async function find(words, { field = false, scroll = true, tries = 14 } = {}) {
 }
 const touch = ({ x, y }) => shell('input', 'tap', String(x), String(y));
 const tap = async (words) => touch(await find(words));
+/** The bar is drawn last, so its word is the last one on the glass. */
+async function tab(name) {
+  let hit;
+  while (!hit) {
+    await pause(600);
+    hit = onScreen().findLast((n) => !n.field && n.words.some((w) => name.test(w)));
+  }
+  touch(hit);
+}
 async function type(label, text) {
   touch(await find(label, { field: true }));
   await pause(500);
@@ -89,10 +98,12 @@ try {
   step = 'sign up';
   await tap(/^Create an account$/);
   await type(/^Name$/, 'Phone Tester');
-  await type(/^Email$/, `phone-${Date.now()}@example.com`);
-  await type(/^Password$/, 'a sufficiently long passphrase');
   await type(/^Date of birth$/, '01011990');
   shot('02-sign-up-typing');
+  await hideKeyboard();
+  await tap(/^Continue$/);
+  await type(/^Email$/, `phone-${Date.now()}@example.com`);
+  await type(/^Password$/, 'a sufficiently long passphrase');
   await hideKeyboard();
   await tap(/^I accept the terms and privacy notice$/);
   await tap(/^Create account$/);
@@ -112,7 +123,8 @@ try {
   shot('05-today');
 
   step = 'add and finish a task';
-  await tap(/^Tasks/);
+  await tab(/^Tasks$/);
+  await tap(/^Add task$/);
   await type(/^New task$/, 'Pay rent');
   await hideKeyboard();
   await tap(/^Today$/);
@@ -123,7 +135,7 @@ try {
   await find(/^Nothing to do$/);
 
   step = 'add a payment';
-  await tap(/^Finance/);
+  await tab(/^Finance$/);
   await tap(/^Add$/);
   await type(/^Amount$/, '120.50');
   await type(/^Paid to$/, 'Tea stall');
@@ -166,7 +178,7 @@ try {
   shell('am', 'force-stop', APP);
   shell('cmd', 'notification', 'allow_listener', LISTENER);
   open();
-  await tap(/^Finance/);
+  await tab(/^Finance$/);
   await find(/^Swiggy$/);
   shot('12-payment-arrived');
   if (onScreen().some((n) => n.words.some((w) => w.includes('999')))) {
@@ -174,7 +186,7 @@ try {
   }
 
   step = 'write down a trade';
-  await tap(/^Trading/);
+  await tab(/^Trading$/);
   await tap(/^Add a trading account$/);
   await type(/^Name$/, 'Zerodha');
   await hideKeyboard();
@@ -194,11 +206,11 @@ try {
 
   step = 'dark theme and sign out';
   shell('cmd', 'uimode', 'night', 'yes');
-  await tap(/^Today/);
+  await tab(/^Today$/);
   await find(/^Total balance$/);
   await pause(1500);
   shot('14-today-dark');
-  await tap(/^More/);
+  await tab(/^More$/);
   await find(/^Phone Tester$/);
   shot('15-more-dark');
   shell('cmd', 'uimode', 'night', 'no');

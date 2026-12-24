@@ -1,7 +1,8 @@
 import type { Trade, Transaction } from './api';
 
 export type Screens = {
-  Tabs: undefined;
+  Tabs: { screen: 'Today' | 'Tasks' | 'Finance' | 'Trading' | 'More' } | undefined;
+  AddTask: undefined;
   AddPayment: undefined;
   AddAccount: undefined;
   Payment: { payment: Transaction };

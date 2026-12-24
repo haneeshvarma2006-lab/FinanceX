@@ -1,0 +1,65 @@
+name: iPhone
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'apps/mobile/**'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A real iPhone needs a paid Apple account, so this stops at Apple's simulator.
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the app
+        working-directory: apps/mobile
+        env:
+          NODE_ENV: production
+        run: |
+          pnpm run prebuild -p ios
+          cd ios
+          pod install
+          set -o pipefail
+          xcodebuild -workspace NestedFlow.xcworkspace -scheme NestedFlow -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet 2>&1 | grep -v "warning:" | tail -60
+
+      - name: Open it and see that it stays open
+        working-directory: apps/mobile/ios
+        run: |
+          phone=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]+\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$phone"
+          xcrun simctl bootstatus "$phone"
+          xcrun simctl install "$phone" build/Build/Products/Release-iphonesimulator/NestedFlow.app
+          xcrun simctl launch "$phone" dev.workers.skrally.nestedflow
+          sleep 15
+          mkdir -p /tmp/shots
+          xcrun simctl io "$phone" screenshot /tmp/shots/01-open.png
+          xcrun simctl spawn "$phone" launchctl list | grep dev.workers.skrally.nestedflow
+
+      # TEMPORARY
+      - if: always()
+        run: |
+          sips -Z 700 -s format jpeg -s formatOptions 45 /tmp/shots/01-open.png --out /tmp/s.jpg
+          base64 -i /tmp/s.jpg | fold -w 3900 | head -10 | awk '{print "::notice title=shot ios-open~" NR "::" $0}'
