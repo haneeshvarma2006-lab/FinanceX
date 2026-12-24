@@ -31,7 +31,7 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile && pnpm exec playwright install android
+      - run: pnpm install --frozen-lockfile
 
       - name: Build the app, signed with a key made for this run
         env:

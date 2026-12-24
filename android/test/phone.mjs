@@ -4,21 +4,61 @@
  * server on port 3100 and the --test build.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { _android } from '@playwright/test';
 
 const APP = 'dev.workers.skrally.nestedflow';
 const SHOTS = 'android/build/shots';
 mkdirSync(SHOTS, { recursive: true });
-const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8' }).trim();
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 60_000 }).trim();
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const say = (text) => process.stdout.write(`::notice title=Phone test::${text}\n`);
 
 const [device] = await _android.devices();
 // Playwright misjudges what is on a WebView's screen, so its own click() waits for ever.
 const press = (locator) => locator.evaluate((element) => element.click());
-const shot = (name) => device.screenshot({ path: `${SHOTS}/${name}.png` });
+const shot = async (name) =>
+  writeFileSync(
+    `${SHOTS}/${name}.png`,
+    execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26, timeout: 30_000 }),
+  );
+
+/** Finds words on the glass, in the app or in Android itself; `tap` puts a finger on them. */
+async function find(words, tap = false) {
+  let seen = '';
+  for (let i = 0; i < 12; i += 1) {
+    try {
+      adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml');
+      seen = adb('shell', 'cat', '/sdcard/ui.xml');
+    } catch {
+      // The screen was still moving.
+    }
+    const node = [...seen.matchAll(/<node [^>]*>/g)]
+      .map(([n]) => n)
+      .find(
+        (n) =>
+          words.test(/ text="([^"]*)"/.exec(n)?.[1]) ||
+          words.test(/ content-desc="([^"]*)"/.exec(n)?.[1]),
+      );
+    if (node) {
+      const [x1, y1, x2, y2] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/
+        .exec(node)
+        .slice(1)
+        .map(Number);
+      if (tap) adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1));
+      return;
+    }
+    await pause(2500);
+  }
+  const visible = [...seen.matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]);
+  throw new Error(`${words} is not on the screen: ${visible.join(' | ').slice(0, 700)}`);
+}
 let step = 'start';
+// Whatever hangs, say where.
+setTimeout(() => {
+  process.stdout.write(`::error title=Phone test, ${step}::Stopped after 8 minutes\n`);
+  process.exit(1);
+}, 480_000).unref();
 
 try {
   step = 'install and open';
@@ -40,7 +80,7 @@ try {
   await pause(3000);
   await shot('1-today');
   // A finger on the glass, not a script: the page is where it looks to be.
-  await device.tap({ text: 'Finance' });
+  await find(/^Finance$/, true);
   await page.waitForURL(/\/finance$/);
   await pause(1500);
   await shot('1-finance');
@@ -51,9 +91,9 @@ try {
   await page.getByRole('dialog').getByLabel('Name').fill('Test bank');
   await press(page.getByRole('dialog').locator('button[type=submit]'));
   await press(page.getByRole('button', { name: /Turn on for Test bank/ }));
-  await device.wait({ text: 'Read payment messages?' }, { timeout: 30_000 });
+  await find(/^Read payment messages/);
   await shot('2-ask');
-  await device.tap({ text: /continue/i });
+  await find(/^continue$/i, true);
   await pause(4000);
   await shot('3-settings');
   const front = adb('shell', 'dumpsys', 'activity', 'activities');
@@ -97,7 +137,7 @@ try {
     adb('uninstall', APP);
     adb('install', `android/build/${build}.apk`);
     adb('shell', 'am', 'start', '-W', '-n', `${APP}/.MainActivity`);
-    await device.wait({ text: /sign in/i }, { timeout: 60_000 });
+    await find(/^sign in$/i);
     await pause(2000);
     await shot(`5-${build}`);
     say(`${build}.apk opens the live site.`);
@@ -124,4 +164,4 @@ try {
   );
   process.exitCode = 1;
 }
-await device.close();
+process.exit();
