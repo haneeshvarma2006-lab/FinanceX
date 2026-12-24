@@ -74,7 +74,7 @@ const KINDS = [
   { value: 'broker', label: 'Broker', icon: ChartCandlestick },
   { value: 'loan', label: 'Loan', icon: HandCoins },
 ];
-const kindOf = (kind?: string) =>
+export const kindOf = (kind?: string) =>
   KINDS.find((k) => k.value === kind) ?? { label: kind ?? '', icon: Wallet };
 
 const paymentIcon = (kind: Transaction['kind'], category?: string) =>
@@ -408,7 +408,7 @@ const categories = (list: string[]) => [
 ];
 
 /** The amount as the page's main figure. Its digits get smaller as there are more of them. */
-function AmountField({
+export function AmountField({
   value,
   currency,
   error,

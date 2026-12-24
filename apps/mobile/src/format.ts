@@ -51,3 +51,33 @@ export const toIsoDate = (typed: string) =>
 /** `12.50000000` as `12.5`. */
 export const plainNumber = (decimal: string) =>
   decimal.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+
+export const monthsAfter = (day: string, months: number) => {
+  const [y = 0, m = 1, d = 1] = day.split('-').map(Number);
+  // Day 0 is the last day of the month before, so 31 August and six months is 28 February.
+  const last = new Date(y, m + months, 0).getDate();
+  return isoDay(new Date(y, m - 1 + months, Math.min(d, last)));
+};
+
+/** `₹1,000.00 of ₹4,000.00, 12 days left`, or `Not yet` for a goal that is done or not. */
+export function goalText(
+  goal: {
+    currentLabel: string;
+    targetLabel: string;
+    daysRemaining: number | null;
+    offTrack: boolean;
+  },
+  unit?: string | null,
+) {
+  const { currentLabel, targetLabel, daysRemaining: days, offTrack } = goal;
+  const far = targetLabel === 'Done' ? currentLabel : `${currentLabel} of ${targetLabel}`;
+  const left =
+    days === null
+      ? ''
+      : days < 0
+        ? ', past its date'
+        : days === 0
+          ? ', due today'
+          : `, ${days} ${days === 1 ? 'day' : 'days'} left`;
+  return `${far}${unit ? ` ${unit}` : ''}${left}${offTrack && (days ?? 0) > 0 ? ', behind' : ''}`;
+}

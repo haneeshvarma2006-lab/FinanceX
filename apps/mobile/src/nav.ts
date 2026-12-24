@@ -3,6 +3,9 @@ import type { Trade, Transaction } from './api';
 export type Screens = {
   Tabs: { screen: 'Today' | 'Tasks' | 'Finance' | 'Trading' | 'More' } | undefined;
   AddTask: undefined;
+  Goals: undefined;
+  AddGoal: undefined;
+  Goal: { id: string };
   AddPayment: undefined;
   AddAccount: undefined;
   Payment: { payment: Transaction };

@@ -3,6 +3,8 @@ import { reset } from '../db';
 import * as account from '@/app/api/v1/account/route';
 import * as accounts from '@/app/api/v1/accounts/route';
 import * as capture from '@/app/api/v1/accounts/[id]/capture/route';
+import * as goal from '@/app/api/v1/goals/[id]/route';
+import * as goals from '@/app/api/v1/goals/route';
 import * as signUp from '@/app/api/v1/auth/sign-up/route';
 import * as task from '@/app/api/v1/tasks/[id]/route';
 import * as tasks from '@/app/api/v1/tasks/route';
@@ -138,6 +140,26 @@ describe('what the phone app needs', () => {
 
     const { data: opened } = await call(trades.POST, token, { ...trade, entry });
     expect(opened).toMatchObject({ symbol: 'RELIANCE', status: 'open' });
+  });
+
+  it('shows a goal that follows an account at its real balance, and deletes it', async () => {
+    const [mine, theirs] = [await join('a@example.com'), await join('b@example.com')];
+    const { data: account } = await call(accounts.POST, mine, bank);
+    const { data: made } = await call(goals.POST, mine, {
+      title: 'New phone',
+      source: 'account',
+      accountId: account.id,
+      targetValue: '4000',
+    });
+
+    const { data } = await call(goals.GET, mine);
+    expect(data).toMatchObject([
+      { percent: 25, currentLabel: '₹1,000.00', targetLabel: '₹4,000.00', goal: { id: made.id } },
+    ]);
+
+    expect((await call(goal.DELETE, theirs, undefined, made.id)).status).toBe(404);
+    expect((await call(goal.DELETE, mine, undefined, made.id)).status).toBe(200);
+    expect((await call(goals.GET, mine)).data).toEqual([]);
   });
 
   it('keeps one person out of another’s things', async () => {

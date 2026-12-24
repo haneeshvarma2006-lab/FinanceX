@@ -7,6 +7,8 @@ import { todayFor } from '@/modules/dashboard/service';
 
 export const GET = authenticated(async ({ user }) => {
   const today = todayFor(user.timezone);
+  // Goals that follow an account catch up before they are read.
+  await productivity.syncLinkedGoals(user.id);
   const goals = await repo.listGoals(user.id);
 
   // Progress, pacing and labels from the shared computation.

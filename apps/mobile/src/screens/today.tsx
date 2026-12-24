@@ -2,8 +2,10 @@ import { useNavigation } from '@react-navigation/native';
 import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import CircleCheckBig from 'lucide-react-native/icons/circle-check-big';
 import Flame from 'lucide-react-native/icons/flame';
+import Goal from 'lucide-react-native/icons/goal';
 import ListPlus from 'lucide-react-native/icons/list-plus';
 import Plus from 'lucide-react-native/icons/plus';
 import ReceiptIndianRupee from 'lucide-react-native/icons/receipt-indian-rupee';
@@ -29,6 +31,7 @@ import {
   Text,
   useSave,
 } from '../ui';
+import { GoalRow } from './goals';
 import { Tick, TaskRow } from './tasks';
 
 const greeting = (hour = new Date().getHours()) =>
@@ -228,25 +231,28 @@ export function TodayScreen() {
             </Card>
           )}
 
-          {data.goals.items.length > 0 && (
-            <Card order={3} title="Goals">
-              {data.goals.items.map((goal, i) => (
-                <Row
-                  key={goal.id}
-                  first={i === 0}
-                  title={goal.title}
-                  detail={`${goal.currentLabel} of ${goal.targetLabel}`}
-                  left={
-                    <Ring size={44} width={5} share={goal.percent / 100}>
-                      <Text size="small" weight="semibold" style={{ fontSize: 11 }}>
-                        {goal.percent}
-                      </Text>
-                    </Ring>
-                  }
-                />
-              ))}
-            </Card>
-          )}
+          <Card
+            order={3}
+            title="Goals"
+            action={
+              data.goals.items.length > 0 && (
+                <Button small kind="link" label="All goals" onPress={() => navigate('Goals')} />
+              )
+            }
+          >
+            {data.goals.items.length === 0 ? (
+              <Row
+                first
+                left={<Tile icon={Goal} />}
+                title="Set a goal"
+                detail="Save for something and watch the ring fill."
+                right={<ChevronRight size={20} color={colors.textMuted} />}
+                onPress={() => navigate('AddGoal')}
+              />
+            ) : (
+              data.goals.items.map((goal, i) => <GoalRow key={goal.id} {...goal} first={i === 0} />)
+            )}
+          </Card>
 
           {data.trading.hasData && (
             <Card order={4} title="Trading">

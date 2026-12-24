@@ -136,6 +136,8 @@ export type Dashboard = {
       percent: number;
       currentLabel: string;
       targetLabel: string;
+      daysRemaining: number | null;
+      offTrack: boolean;
     }[];
   };
   finance: {
@@ -151,6 +153,18 @@ export type Dashboard = {
     closedTrades: number;
     openTrades: number;
     netPnlMinor: Minor;
+  };
+};
+/** What `goals` answers with, one for each. */
+export type Goal = Omit<Dashboard['goals']['items'][number], 'id' | 'title'> & {
+  goal: {
+    id: string;
+    title: string;
+    kind: 'numeric' | 'financial' | 'habit' | 'milestone';
+    status: string;
+    unit: string | null;
+    accountId: string | null;
+    tradingAccountId: string | null;
   };
 };
 export type Account = {

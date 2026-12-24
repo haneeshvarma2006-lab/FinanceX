@@ -6,8 +6,8 @@ Android and iPhone, in the website's colours and with its money code
 token kept in the phone's keystore.
 
 **In it:** sign-in and sign-up, Today, tasks, accounts and payments, automatic
-tracking, the trading journal, account deletion. **Not yet:** statement import,
-bill scanning, budgets, notes, rules, making goals and habits, working offline,
+tracking, goals, the trading journal, account deletion. **Not yet:** statement import,
+bill scanning, budgets, notes, rules, working offline,
 Google sign-in.
 
 ## Automatic tracking

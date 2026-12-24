@@ -27,6 +27,7 @@ import {
   FinanceScreen,
   PaymentScreen,
 } from './screens/finance';
+import { AddGoalScreen, GoalScreen, GoalsScreen } from './screens/goals';
 import { DeleteAccountScreen, MoreScreen } from './screens/more';
 import { AddTaskScreen, TasksScreen } from './screens/tasks';
 import { TodayScreen } from './screens/today';
@@ -145,6 +146,13 @@ export default function App() {
                 name="AddTask"
                 component={AddTaskScreen}
                 options={{ title: 'Add a task', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: 'Goals' }} />
+              <Stack.Screen name="Goal" component={GoalScreen} options={{ title: 'Goal' }} />
+              <Stack.Screen
+                name="AddGoal"
+                component={AddGoalScreen}
+                options={{ title: 'Set a goal', animation: 'slide_from_bottom' }}
               />
               <Stack.Screen
                 name="AddPayment"

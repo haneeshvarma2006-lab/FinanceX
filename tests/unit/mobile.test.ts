@@ -6,6 +6,8 @@ import {
   shortDay,
   toIsoDate,
   typedDate,
+  goalText,
+  monthsAfter,
 } from '../../apps/mobile/src/format';
 import { toRgb } from '../../apps/mobile/src/oklch';
 import { spending } from '../../apps/mobile/src/spending';
@@ -73,5 +75,21 @@ describe('phone app helpers', () => {
       ['Everything else', 300n],
     ]);
     expect(of(six.slice(0, 5), false).rows).toHaveLength(5);
+  });
+
+  it('says how far a goal is, and never lands in the wrong month', () => {
+    const goal = { currentLabel: '3', targetLabel: '12', daysRemaining: 1, offTrack: true };
+    expect(goalText(goal, 'books')).toBe('3 of 12 books, 1 day left, behind');
+    expect(goalText({ ...goal, daysRemaining: -2 })).toBe('3 of 12, past its date');
+    expect(
+      goalText({
+        currentLabel: 'Not yet',
+        targetLabel: 'Done',
+        daysRemaining: null,
+        offTrack: false,
+      }),
+    ).toBe('Not yet');
+    expect(monthsAfter('2026-08-31', 6)).toBe('2027-02-28');
+    expect(monthsAfter('2026-12-24', 1)).toBe('2027-01-24');
   });
 });

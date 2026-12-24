@@ -89,6 +89,8 @@ setTimeout(() => {
 try {
   step = 'install and open';
   adb('reverse', 'tcp:3100', 'tcp:3100');
+  // A slow emulator's own apps hang now and then, and say so on top of this one.
+  shell('settings', 'put', 'global', 'hide_error_dialogs', '1');
   adb('install', '-r', app);
   open();
   await find(/^Sign in$/);
@@ -203,6 +205,18 @@ try {
   await tap(/^Sell$/);
   await find(/^\+₹125\.00$/);
   shot('13-trading');
+
+  step = 'set a goal that follows the bank account';
+  await tab(/^Today$/);
+  await tap(/^Set a goal$/);
+  await type(/^What are you aiming for/, 'New phone');
+  await type(/^Amount$/, '19259');
+  await tap(/^Save goal$/);
+  // 10,000 less the tea and the meal is half of it.
+  await tap(/^New phone$/);
+  await find(/^50%$/);
+  shot('13b-goal');
+  shell('input', 'keyevent', 'BACK');
 
   step = 'dark theme and sign out';
   shell('cmd', 'uimode', 'night', 'yes');
