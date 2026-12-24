@@ -31,7 +31,7 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile && pnpm exec playwright install android
 
       - name: Build the app, signed with a key made for this run
         env:
@@ -39,7 +39,7 @@ jobs:
           KEYSTORE_PASSWORD: only-for-this-run
         run: |
           sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends aapt apksigner zipalign dalvik-exchange
+          sudo apt-get install -yq --no-install-recommends aapt apksigner zipalign dalvik-exchange imagemagick
           keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" -alias app \
             -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
           PATH=/usr/bin:$PATH
