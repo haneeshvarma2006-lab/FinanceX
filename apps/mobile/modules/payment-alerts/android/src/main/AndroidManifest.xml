@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Without this, Android 11 and later say there is no messages app, and every bank SMS is dropped. -->
+    <!-- AlertSender waits for a connection: from Android 14 that throws without this. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Android 11 and later may say there is no messages app unless this asks to see it. -->
     <queries>
         <intent>
             <action android:name="android.provider.Telephony.SMS_DELIVER" />
