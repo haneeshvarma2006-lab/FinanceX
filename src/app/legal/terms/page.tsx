@@ -9,7 +9,7 @@ export default function TermsPage() {
       <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-balance text-text-primary sm:text-5xl">
         Terms of use
       </h1>
-      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-12-23 · Draft</p>
+      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-12-24 · Draft</p>
 
       <p className="mt-2 border-y border-border-subtle py-4 text-sm leading-relaxed">
         <strong>This is a draft, not reviewed by a lawyer.</strong> It describes how {brand.name} is

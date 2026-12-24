@@ -9,7 +9,7 @@ export default function PrivacyPage() {
       <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-balance text-text-primary sm:text-5xl">
         Privacy notice
       </h1>
-      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-12-23 · Draft</p>
+      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-12-24 · Draft</p>
 
       <p className="mt-2 border-y border-border-subtle py-4 text-sm leading-relaxed">
         <strong>This is a draft, not reviewed by a lawyer.</strong> It accurately describes what the
@@ -62,9 +62,14 @@ export default function PrivacyPage() {
       <p>
         Off unless you turn it on. You choose which bank messages an app on your phone passes to{' '}
         {brand.name}. We read the amount, the name, the reference number and whether money came in
-        or went out, save those as a payment, and do not keep the message. The phone app that
-        forwards them is made by someone else and has its own privacy terms. Turn it off at any time
+        or went out, save those as a payment, and do not keep the message. Turn it off at any time
         from Finance → Auto tracking.
+      </p>
+      <p>
+        Our Android app can do this if you allow it to read notifications. It looks only at your
+        messages app and payment apps. Messages about a payment are sent to us; everything else, and
+        every one-time password, stays on your phone. If you use another app to forward messages, it
+        is made by someone else and has its own privacy terms.
       </p>
 
       <h2>Bill photos</h2>

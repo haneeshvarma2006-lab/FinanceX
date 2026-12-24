@@ -1,0 +1,79 @@
+name: Android
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+      - 'src/app/(app)/finance/auto/**'
+      - 'src/app/api/capture/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the app, signed with a key made for this run
+        env:
+          KEYSTORE: /tmp/test.jks
+          KEYSTORE_PASSWORD: only-for-this-run
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends aapt apksigner zipalign dalvik-exchange
+          keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" -alias app \
+            -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
+          PATH=/usr/bin:$PATH
+          android/build.sh
+          android/build.sh --no-alerts
+          ORIGIN=http://127.0.0.1:3100 android/build.sh --test
+
+      - name: Start the website
+        run: |
+          pnpm cf:build
+          pnpm db:migrate:local --persist-to .wrangler/e2e
+          nohup pnpm exec wrangler dev --env local --env-file tests/e2e/worker.env \
+            --persist-to .wrangler/e2e --ip 127.0.0.1 --port 3100 > /tmp/server.log 2>&1 &
+          curl -fsS --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:3100/api/health
+
+      - name: Let the emulator use the hardware
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: node android/test/phone.mjs
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-screens
+          path: android/build/shots
+          retention-days: 7

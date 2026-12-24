@@ -24,3 +24,6 @@ test-results/
 .open-next/
 .wrangler/
 .dev.vars
+
+# Android build output
+/android/build/

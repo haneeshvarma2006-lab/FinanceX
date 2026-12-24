@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What build.sh changes: for the test build, and for the one that cannot read notifications. -->
+<resources>
+    <string name="origin" translatable="false">https://nested-flow.skrally.workers.dev</string>
+    <bool name="reads_alerts">true</bool>
+</resources>
