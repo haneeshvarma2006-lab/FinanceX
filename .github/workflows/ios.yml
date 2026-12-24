@@ -57,9 +57,3 @@ jobs:
           mkdir -p /tmp/shots
           xcrun simctl io "$phone" screenshot /tmp/shots/01-open.png
           xcrun simctl spawn "$phone" launchctl list | grep dev.workers.skrally.nestedflow
-
-      # TEMPORARY
-      - if: always()
-        run: |
-          sips -Z 700 -s format jpeg -s formatOptions 45 /tmp/shots/01-open.png --out /tmp/s.jpg
-          base64 -i /tmp/s.jpg | fold -w 3900 | head -10 | awk '{print "::notice title=shot ios-open~" NR "::" $0}'

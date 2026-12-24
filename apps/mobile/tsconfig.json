@@ -1,4 +1,9 @@
 {
   "extends": "expo/tsconfig.base",
-  "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true }
+  "compilerOptions": {
+    // Hermes lacks some of ES2023, such as toSorted: calling it closes the app on Android.
+    "lib": ["ES2022"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true
+  }
 }

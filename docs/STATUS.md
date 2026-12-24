@@ -378,9 +378,9 @@ client could not share. All five are done and verified in this environment.
 | W4 — `@nestedflow/domain`        | Money, P&L, recurrence and streaks moved out; 81 tests move with it |
 | W5 — `@nestedflow/tokens`        | Tokens authored as data, CSS generated; 9 tests                     |
 
-**iOS and Android remain untested.** This environment is Linux with no Xcode,
-no Android SDK and no emulator, so no claim about either platform is made here.
-W1–W5 remove the architectural blockers; they do not constitute a mobile build.
+The app built on these is described in [MOBILE.md](MOBILE.md), with what its
+tests cover on an Android emulator and an iPhone simulator. **It has not been
+used on a real phone.**
 
 ### How the token extraction was proved to change nothing
 

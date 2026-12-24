@@ -239,7 +239,8 @@ try {
     'adb devices',
     'grep -E "POST|DELETE|rror" /tmp/server.log | tail -12',
     'adb shell dumpsys notification --noredact | grep -E "android.text=|AlertListener" | head -12',
-    'adb logcat -d -b crash,main,system | grep -v NodeInfoDumper | grep -E "FATAL|AndroidRuntime|ReactNativeJS|crash|has died|nestedflow|lowmemory" | cut -c1-200 | tail -25',
+    'adb logcat -d -b crash | cut -c1-300 | head -20',
+    'adb logcat -d -b main,system | grep -vE "NodeInfoDumper|crashrecovery|AndroidRuntime" | grep -E "ReactNativeJS|crash|has died|nestedflow|lowmemory" | cut -c1-200 | tail -25',
   ]) {
     try {
       log += `\n$ ${execSync(command, { encoding: 'utf8', timeout: 30_000 })}`;

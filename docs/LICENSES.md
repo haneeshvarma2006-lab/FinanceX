@@ -73,6 +73,26 @@ inline SVG from the library, so no icon request leaves the origin either.
 | `web-push`                        | 3.6.7   | MPL-2.0      |
 | `zod`                             | 4.6.7   | MIT          |
 
+In the phone app only:
+
+| Package                                  | Version | Licence |
+| ---------------------------------------- | ------- | ------- |
+| `@react-native-community/datetimepicker` | 9.2.1   | MIT     |
+| `@react-navigation/bottom-tabs`          | 7.24.0  | MIT     |
+| `@react-navigation/native`               | 7.5.5   | MIT     |
+| `@react-navigation/native-stack`         | 7.22.0  | MIT     |
+| `expo`                                   | 58.1.5  | MIT     |
+| `expo-font`                              | 58.0.12 | MIT     |
+| `expo-haptics`                           | 58.0.8  | MIT     |
+| `expo-secure-store`                      | 58.0.4  | MIT     |
+| `expo-splash-screen`                     | 58.0.16 | MIT     |
+| `expo-status-bar`                        | 58.0.6  | MIT     |
+| `expo-system-ui`                         | 58.0.7  | MIT     |
+| `react-native`                           | 0.88.2  | MIT     |
+| `react-native-safe-area-context`         | 5.11.1  | MIT     |
+| `react-native-screens`                   | 4.31.0  | MIT     |
+| `react-native-svg`                       | 15.16.0 | MIT     |
+
 ### The bill reader
 
 Scanning a bill runs Tesseract entirely in the browser. `tesseract.js`

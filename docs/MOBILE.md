@@ -43,4 +43,6 @@ cd android
 
 `.github/workflows/android.yml` builds the app and uses it on an Android
 emulator (`test/phone.mjs`). The endpoints are covered by
-`tests/integration/phone-app.test.ts`.
+`tests/integration/phone-app.test.ts`. `.github/workflows/ios.yml` builds the
+iPhone app and checks that it opens on Apple's simulator, no more than that: a
+real iPhone needs a paid Apple developer account.

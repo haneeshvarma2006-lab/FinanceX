@@ -236,9 +236,9 @@ export function TasksScreen() {
   const reload = () => Promise.all([open.reload(), done.reload()]);
 
   const today = isoDay();
-  const toDo = open.data?.items.toSorted((a, b) =>
-    (dayOf(a) ?? '9').localeCompare(dayOf(b) ?? '9'),
-  );
+  const toDo =
+    open.data &&
+    [...open.data.items].sort((a, b) => (dayOf(a) ?? '9').localeCompare(dayOf(b) ?? '9'));
   const groups = GROUPS.map((name) => ({
     name,
     tasks: (toDo ?? []).filter((task) => groupOf(task, today) === name),
