@@ -1,5 +1,6 @@
 package dev.workers.skrally.nestedflow.alerts
 
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
@@ -34,7 +35,13 @@ class PaymentAlertsModule : Module() {
     }
 
     Function("allowed") {
-      NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+      if (Build.VERSION.SDK_INT >= 27) {
+        // The list below is written a moment later, so someone quickly back would still read "no".
+        context.getSystemService(NotificationManager::class.java)
+          .isNotificationListenerAccessGranted(listener)
+      } else {
+        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+      }
     }
 
     Function("running") { AlertSender.address(context) != null }

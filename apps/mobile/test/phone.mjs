@@ -158,7 +158,9 @@ try {
   }
   shell('cmd', 'notification', 'allow_listener', LISTENER);
   open();
-  await find(/^On\. Make a small payment/);
+  await pause(1500);
+  shell('input', 'swipe', '540', '900', '540', '2000', '200'); // Back up to the top.
+  await find(/^On\. Make a small payment/, { scroll: false });
   shot('11-tracking-on');
 
   step = 'receive messages';
@@ -199,7 +201,7 @@ try {
   await type(/^Price each$/, '112.50');
   await hideKeyboard();
   await tap(/^Sell$/);
-  await find(/125\.00/);
+  await find(/^\+₹125\.00$/);
   shot('13-trading');
 
   step = 'dark theme and sign out';
