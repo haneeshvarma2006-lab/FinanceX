@@ -15,6 +15,8 @@ const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const say = (text) => process.stdout.write(`::notice title=Phone test::${text}\n`);
 
 const [device] = await _android.devices();
+// Playwright misjudges what is on a WebView's screen, so its own click() waits for ever.
+const press = (locator) => locator.evaluate((element) => element.click());
 const shot = (name) => device.screenshot({ path: `${SHOTS}/${name}.png` });
 let step = 'start';
 
@@ -32,18 +34,23 @@ try {
   await page.getByLabel('Email').fill(`phone-${Date.now()}@example.com`);
   await page.getByLabel('Password').fill('a sufficiently long passphrase');
   await page.getByLabel('Date of birth').fill('1990-01-01');
-  await page.getByLabel(/accept the terms/i).check();
-  await page.getByRole('button', { name: /create account/i }).click();
+  await press(page.getByLabel(/accept the terms/i));
+  await press(page.getByRole('button', { name: /create account/i }));
   await page.waitForURL(/\/today$/);
   await pause(3000);
   await shot('1-today');
+  // A finger on the glass, not a script: the page is where it looks to be.
+  await device.tap({ text: 'Finance' });
+  await page.waitForURL(/\/finance$/);
+  await pause(1500);
+  await shot('1-finance');
 
   step = 'turn on tracking';
   await page.goto('http://127.0.0.1:3100/finance/auto');
-  await page.getByRole('button', { name: 'New account' }).click();
+  await press(page.getByRole('button', { name: 'New account' }));
   await page.getByRole('dialog').getByLabel('Name').fill('Test bank');
-  await page.getByRole('dialog').locator('button[type=submit]').click();
-  await page.getByRole('button', { name: /Turn on for Test bank/ }).click();
+  await press(page.getByRole('dialog').locator('button[type=submit]'));
+  await press(page.getByRole('button', { name: /Turn on for Test bank/ }));
   await device.wait({ text: 'Read payment messages?' }, { timeout: 30_000 });
   await shot('2-ask');
   await device.tap({ text: /continue/i });
@@ -80,7 +87,7 @@ try {
 
   step = 'turn off';
   await page.goto('http://127.0.0.1:3100/finance/auto');
-  await page.getByRole('button', { name: /Turn off for Test bank/ }).click();
+  await press(page.getByRole('button', { name: /Turn off for Test bank/ }));
   await page.getByRole('button', { name: /Turn on for Test bank/ }).waitFor();
   say('Signed up, connected, and a bank SMS became a payment.');
 

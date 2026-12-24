@@ -71,6 +71,14 @@ jobs:
           disable-animations: true
           script: node android/test/phone.mjs
 
+      # TEMPORARY
+      - if: always()
+        run: |
+          for f in android/build/shots/*.png; do
+            convert "$f" -resize 330x -quality 45 /tmp/s.jpg
+            echo "::notice title=shot $(basename "$f" .png)::$(base64 -w0 /tmp/s.jpg)"
+          done
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
