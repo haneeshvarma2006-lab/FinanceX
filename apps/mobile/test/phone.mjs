@@ -208,6 +208,9 @@ try {
 
   step = 'set a goal that follows the bank account';
   await tab(/^Today$/);
+  await find(/^Set a goal$/);
+  shell('input', 'swipe', '540', '1500', '540', '900', '300'); // Clear of the tab bar.
+  await pause(800);
   await tap(/^Set a goal$/);
   await type(/^What are you aiming for/, 'New phone');
   await type(/^Amount$/, '19259');

@@ -319,7 +319,8 @@ export function GoalScreen({ route }: StaticScreenProps<Screens['Goal']>) {
             {goal.title}
           </Text>
           <Text tone="slabInk" style={{ opacity: 0.88, textAlign: 'center' }}>
-            {reached ? 'You reached it.' : goalText(progress, goal.unit)}
+            {/* The days go on their own line; amounts have no space after a comma. */}
+            {reached ? 'You reached it.' : goalText(progress, goal.unit).replace(', ', '\n')}
           </Text>
         </View>
       </Rise>
