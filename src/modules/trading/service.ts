@@ -8,8 +8,36 @@ import {
   rMultiple,
 } from '@nestedflow/domain/trading';
 import * as repo from './repository';
-import type { Trade, TradeExecution, TradeNote } from './schema';
-import type { ExecutionInput, NoteInput, TradeInput } from './validators';
+import type { Trade, TradeExecution, TradeNote, TradingAccount } from './schema';
+import type { ExecutionInput, NoteInput, TradeInput, TradingAccountInput } from './validators';
+
+export async function createTradingAccount(
+  userId: string,
+  input: TradingAccountInput,
+): Promise<Result<TradingAccount>> {
+  let startingBalanceMinor: bigint;
+  try {
+    startingBalanceMinor = parseAmount(input.startingBalance, input.currency);
+  } catch (error) {
+    return invalid('startingBalance', error instanceof Error ? error.message : 'Invalid amount');
+  }
+
+  try {
+    return ok(
+      await repo.insertTradingAccount(userId, {
+        name: input.name,
+        broker: input.broker ?? null,
+        currency: input.currency,
+        startingBalanceMinor,
+        // Percent to basis points, so the stored value is an exact integer.
+        riskPerTradeBps: Math.round(input.riskPerTradePercent * 100),
+        environment: input.environment,
+      }),
+    );
+  } catch {
+    return invalid('name', 'You already have an account with that name');
+  }
+}
 
 export async function createTrade(userId: string, input: TradeInput): Promise<Result<Trade>> {
   const account = await repo.findTradingAccount(userId, input.tradingAccountId);

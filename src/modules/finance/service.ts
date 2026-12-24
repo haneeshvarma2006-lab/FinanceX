@@ -10,13 +10,14 @@ import * as email from '@/modules/email/service';
 import * as identityRepo from '@/modules/identity/repository';
 import { notify } from '@/modules/productivity/notifications';
 import { daysUntil, dueLabel, monthStart, nextDue, type Cadence } from './recurring';
-import type { Budget, Category, Subscription, Transaction } from './schema';
+import type { Account, Budget, Category, Subscription, Transaction } from './schema';
 import * as repo from './repository';
 import { readAlert } from './alert';
 import { merchantKey, samePlace, suggestCategory } from './categorize';
 import { detectMonthly, type MonthlyCandidate } from './detect-monthly';
 import { importKeys, type ImportRowStatus } from './statement';
 import type {
+  AccountInput,
   StatementImportInput,
   SubscriptionInput,
   TransactionInput,
@@ -43,6 +44,23 @@ function snapshot(row: Transaction): Record<string, unknown> {
     description: row.description,
     merchant: row.merchant,
   };
+}
+
+export async function createAccount(userId: string, input: AccountInput): Promise<Result<Account>> {
+  let openingBalanceMinor: bigint;
+  try {
+    openingBalanceMinor = parseAmount(input.openingBalance, input.currency);
+  } catch (error) {
+    return invalid('openingBalance', error instanceof Error ? error.message : 'Invalid amount');
+  }
+
+  const { name, kind, currency } = input;
+  try {
+    return ok(await repo.insertAccount(userId, { name, kind, currency, openingBalanceMinor }));
+  } catch {
+    // The unique index on (userId, name) is the real guard; this is the message.
+    return invalid('name', 'You already have an account with that name');
+  }
 }
 
 export async function createTransaction(

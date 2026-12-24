@@ -1,0 +1,4 @@
+{
+  "platforms": ["android"],
+  "android": { "modules": ["dev.workers.skrally.nestedflow.alerts.PaymentAlertsModule"] }
+}

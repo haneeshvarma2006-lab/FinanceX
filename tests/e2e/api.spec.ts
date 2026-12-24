@@ -14,14 +14,7 @@ test.beforeEach(resetRateLimits);
 
 const PASSWORD = 'a sufficiently long passphrase';
 
-/**
- * Registration goes through the web UI, because that is where it lives: the
- * age gate and versioned consent are part of the sign-up flow, and the API
- * deliberately does not offer a second way in that could skip them.
- *
- * The API issues sessions for accounts that already exist — which is exactly
- * what a native sign-in screen needs.
- */
+/** Registration goes through the web page here; the app's own sign-up is in tests/integration/phone-app.test.ts. */
 async function register(page: Page, label: string) {
   const email = `api-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.com`;
 

@@ -6,7 +6,6 @@ import { fromLocalField } from '@/lib/dates';
 import { fieldErrorsFrom, toFormState, type FormState } from '@/lib/result';
 
 export type { FormState };
-import { parseAmount, type Currency } from '@nestedflow/domain/money';
 import * as repo from '@/modules/trading/repository';
 import * as trading from '@/modules/trading/service';
 import {
@@ -34,30 +33,8 @@ export async function createTradingAccount(
 
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };
 
-  let starting: bigint;
-  try {
-    starting = parseAmount(parsed.data.startingBalance, parsed.data.currency as Currency);
-  } catch (error) {
-    return {
-      fieldErrors: {
-        startingBalance: error instanceof Error ? error.message : 'Invalid amount',
-      },
-    };
-  }
-
-  try {
-    await repo.insertTradingAccount(user.id, {
-      name: parsed.data.name,
-      broker: parsed.data.broker ?? null,
-      currency: parsed.data.currency,
-      startingBalanceMinor: starting,
-      // Percent to basis points, so the stored value is an exact integer.
-      riskPerTradeBps: Math.round(parsed.data.riskPerTradePercent * 100),
-      environment: parsed.data.environment,
-    });
-  } catch {
-    return { fieldErrors: { name: 'You already have an account with that name' } };
-  }
+  const result = await trading.createTradingAccount(user.id, parsed.data);
+  if (!result.ok) return toFormState(result.error);
 
   revalidatePath('/trading');
   return { message: 'Trading account added', tone: 'success' };

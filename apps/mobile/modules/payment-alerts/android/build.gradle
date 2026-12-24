@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.workers.skrally.nestedflow'
+version = '1.0.0'
+
+android {
+  namespace "dev.workers.skrally.nestedflow.alerts"
+  // -PnoAlerts builds an app that cannot read notifications at all.
+  if (project.hasProperty('noAlerts')) {
+    sourceSets.main.manifest.srcFile 'src/noalerts/AndroidManifest.xml'
+  }
+}

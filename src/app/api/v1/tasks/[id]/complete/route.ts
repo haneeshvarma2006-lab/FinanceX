@@ -12,3 +12,8 @@ export const POST = authenticated(async ({ user, params }) => {
 
   return productivity.completeTask(user.id, id, new Date(), user.timezone);
 });
+
+/** Puts a finished task back on the list. */
+export const DELETE = authenticated(async ({ user, params }) =>
+  params.id ? productivity.reopenTask(user.id, params.id) : notFound(),
+);

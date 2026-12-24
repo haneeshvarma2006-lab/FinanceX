@@ -4,10 +4,10 @@ on:
   push:
     branches: ['**']
     paths:
-      - 'android/**'
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'src/app/api/**'
       - '.github/workflows/android.yml'
-      - 'src/app/(app)/finance/auto/**'
-      - 'src/app/api/capture/**'
   workflow_dispatch:
 
 concurrency:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   phone:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v4
@@ -31,21 +31,38 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
       - run: pnpm install --frozen-lockfile
 
-      - name: Build the app, signed with a key made for this run
-        env:
-          KEYSTORE: /tmp/test.jks
-          KEYSTORE_PASSWORD: only-for-this-run
+      - name: Check which messages may leave the phone
+        working-directory: apps/mobile/modules/payment-alerts
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -yq --no-install-recommends aapt apksigner zipalign dalvik-exchange imagemagick
-          keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASSWORD" -alias app \
-            -keyalg RSA -keysize 2048 -validity 2 -dname CN=test
-          PATH=/usr/bin:$PATH
-          android/build.sh
-          android/build.sh --no-alerts
-          ORIGIN=http://127.0.0.1:3100 android/build.sh --test
+          javac -d /tmp/alerts android/src/main/java/dev/workers/skrally/nestedflow/alerts/AlertText.java test/AlertTextTest.java
+          java -cp /tmp/alerts dev.workers.skrally.nestedflow.alerts.AlertTextTest
+
+      - name: Type-check the app
+        run: pnpm --filter @nestedflow/mobile typecheck
+
+      - name: Build the app, with and without notification access, for the server below
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_ORIGIN: http://127.0.0.1:3100
+          NODE_ENV: production
+        run: |
+          pnpm run prebuild -p android
+          # Only this test talks to a server without https.
+          sed -i 's|<application |<application android:usesCleartextTraffic="true" |' android/app/src/main/AndroidManifest.xml
+          cd android
+          for build in app noalerts; do
+            ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --console=plain \
+              $([ $build = noalerts ] && echo -PnoAlerts)
+            mv app/build/outputs/apk/release/app-release.apk /tmp/$build.apk
+          done
 
       - name: Start the website
         run: |
@@ -70,57 +87,60 @@ jobs:
           profile: pixel_6
           disable-animations: true
           ram-size: 4096M
-          script: node android/test/phone.mjs
-
-      # TEMPORARY
-      - if: always()
-        run: |
-          i=0
-          for f in android/build/shots/*.png; do
-            i=$((i+1)); [ $(( (i+1)/2 )) = 1 ] || continue
-            convert "$f" -resize 330x -quality 25 /tmp/s.webp
-            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
-          done
-
-      - if: always()
-        run: |
-          i=0
-          for f in android/build/shots/*.png; do
-            i=$((i+1)); [ $(( (i+1)/2 )) = 2 ] || continue
-            convert "$f" -resize 330x -quality 25 /tmp/s.webp
-            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
-          done
-
-      - if: always()
-        run: |
-          i=0
-          for f in android/build/shots/*.png; do
-            i=$((i+1)); [ $(( (i+1)/2 )) = 3 ] || continue
-            convert "$f" -resize 330x -quality 25 /tmp/s.webp
-            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
-          done
-
-      - if: always()
-        run: |
-          i=0
-          for f in android/build/shots/*.png; do
-            i=$((i+1)); [ $(( (i+1)/2 )) = 4 ] || continue
-            convert "$f" -resize 330x -quality 25 /tmp/s.webp
-            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
-          done
-
-      - if: always()
-        run: |
-          i=0
-          for f in android/build/shots/*.png; do
-            i=$((i+1)); [ $(( (i+1)/2 )) = 5 ] || continue
-            convert "$f" -resize 330x -quality 25 /tmp/s.webp
-            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
-          done
+          script: node apps/mobile/test/phone.mjs /tmp/app.apk /tmp/noalerts.apk
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: phone-screens
-          path: android/build/shots
+          path: /tmp/shots
           retention-days: 7
+
+      # TEMPORARY
+      - if: always()
+        run: |
+          sudo apt-get install -yq --no-install-recommends imagemagick > /dev/null
+          cat > /tmp/show.sh <<'EOF'
+          i=0
+          for f in /tmp/shots/*.png; do
+            i=$((i+1)); [ $(( (i+1)/2 )) = $1 ] || continue
+            convert "$f" -resize 330x -quality 30 /tmp/s.webp
+            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
+          done
+          EOF
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 1
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 2
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 3
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 4
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 5
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 6
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 7
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 8
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 9

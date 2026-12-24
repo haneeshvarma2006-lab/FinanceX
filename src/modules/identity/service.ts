@@ -27,11 +27,16 @@ export type AuthFailure =
 export type AuthResult =
   { ok: true; user: User; token: string; expiresAt: Date } | { ok: false; error: AuthFailure };
 
-function sessionDeadlines(now: Date): { expiresAt: Date; idleExpiresAt: Date } {
+/** A phone is one person's and keeps the token in its keystore, so there only the absolute limit ends a session. */
+function idleHours(client: string | undefined): number {
   const env = getEnv();
+  return client === 'mobile' ? env.SESSION_ABSOLUTE_DAYS * 24 : env.SESSION_IDLE_HOURS;
+}
+
+function sessionDeadlines(now: Date, client?: string): { expiresAt: Date; idleExpiresAt: Date } {
   return {
-    expiresAt: addDays(now, env.SESSION_ABSOLUTE_DAYS),
-    idleExpiresAt: addHours(now, env.SESSION_IDLE_HOURS),
+    expiresAt: addDays(now, getEnv().SESSION_ABSOLUTE_DAYS),
+    idleExpiresAt: addHours(now, idleHours(client)),
   };
 }
 
@@ -46,7 +51,7 @@ export async function startSessionForUser(
 
 async function startSession(user: User, ctx: RequestContext, now: Date) {
   const token = generateSessionToken();
-  const { expiresAt, idleExpiresAt } = sessionDeadlines(now);
+  const { expiresAt, idleExpiresAt } = sessionDeadlines(now, ctx.client);
 
   await repo.insertSession({
     userId: user.id,
@@ -248,10 +253,10 @@ export async function resolveSession(
   const live = await repo.findLiveSession(hashToken(token), now);
   if (!live) return undefined;
 
-  const env = getEnv();
-  const nextIdle = addHours(now, env.SESSION_IDLE_HOURS);
+  const hours = idleHours(live.session.client);
+  const nextIdle = addHours(now, hours);
   const remainingMs = live.session.idleExpiresAt.getTime() - now.getTime();
-  const windowMs = env.SESSION_IDLE_HOURS * 3600 * 1000;
+  const windowMs = hours * 3600 * 1000;
 
   if (remainingMs < windowMs * 0.9) {
     await repo.touchSession(live.session.id, nextIdle);

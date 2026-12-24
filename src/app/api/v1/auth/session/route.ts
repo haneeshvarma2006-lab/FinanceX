@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getRequestContext } from '@/lib/auth/request-context';
 import { bearerTokenFrom } from '@/lib/auth/bearer';
-import { errorResponse, jsonResponse, readBody } from '@/lib/api/handler';
+import { errorResponse, readBody } from '@/lib/api/handler';
+import { sessionResponse } from '@/lib/api/session-response';
 import * as identity from '@/modules/identity/service';
 import { signInSchema } from '@/modules/identity/validators';
 
@@ -37,41 +38,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     },
   );
 
-  if (!result.ok) {
-    switch (result.error.kind) {
-      case 'rate_limited':
-        return errorResponse({
-          kind: 'rate_limited',
-          message: 'Too many attempts. Please wait a few minutes and try again.',
-          retryAfterSeconds: result.error.retryAfterSeconds,
-        });
-      case 'age_restricted':
-        return errorResponse({ kind: 'forbidden', message: result.error.message });
-      default:
-        // One message for unknown-address and wrong-password alike, matching
-        // the web exactly — a separate API must not become an enumeration
-        // oracle the web form is not.
-        return errorResponse({
-          kind: 'forbidden',
-          message: 'That email and password do not match.',
-        });
-    }
-  }
-
-  return jsonResponse(
-    {
-      token: result.token,
-      expiresAt: result.expiresAt.toISOString(),
-      user: {
-        id: result.user.id,
-        email: result.user.email,
-        displayName: result.user.displayName,
-        timezone: result.user.timezone,
-        baseCurrency: result.user.baseCurrency,
-      },
-    },
-    201,
-  );
+  return sessionResponse(result);
 }
 
 /** Sign out: destroys the session server-side, as the web does. */

@@ -16,7 +16,7 @@ import {
   transferSchema,
 } from '@/modules/finance/validators';
 import { todayFor } from '@/modules/dashboard/service';
-import { parseAmount, type Currency } from '@nestedflow/domain/money';
+import type { Currency } from '@nestedflow/domain/money';
 
 export async function createAccount(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
@@ -30,28 +30,8 @@ export async function createAccount(_prev: FormState, formData: FormData): Promi
 
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };
 
-  let opening: bigint;
-  try {
-    opening = parseAmount(parsed.data.openingBalance, parsed.data.currency as Currency);
-  } catch (error) {
-    return {
-      fieldErrors: {
-        openingBalance: error instanceof Error ? error.message : 'Invalid amount',
-      },
-    };
-  }
-
-  try {
-    await repo.insertAccount(user.id, {
-      name: parsed.data.name,
-      kind: parsed.data.kind,
-      currency: parsed.data.currency,
-      openingBalanceMinor: opening,
-    });
-  } catch {
-    // The unique index on (userId, name) is the real guard; this is the message.
-    return { fieldErrors: { name: 'You already have an account with that name' } };
-  }
+  const result = await finance.createAccount(user.id, parsed.data);
+  if (!result.ok) return toFormState(result.error);
 
   // The whole Finance section: an account added from Scan or Import has to
   // unlock those pages too, not only the overview.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { controlClass, FormAlert } from '@/components/ui/form';
@@ -10,25 +10,16 @@ export function CaptureAccount({
   id,
   name,
   on,
-  inApp,
   status,
 }: {
   id: string;
   name: string;
   on: boolean;
-  /** Inside the Android app, which takes the address itself. */
-  inApp: boolean;
   status: string;
 }) {
   const [state, action, pending] = useActionState<CaptureState, FormData>(turnOnCapture, {});
   const [copied, setCopied] = useState('');
   const address = on ? state.address : undefined;
-
-  useEffect(() => {
-    if (inApp && address) {
-      window.location.href = `nestedflow://auto?address=${encodeURIComponent(address)}`;
-    }
-  }, [inApp, address]);
 
   return (
     <li className="flex flex-col gap-4 px-5 py-4">
@@ -46,7 +37,7 @@ export function CaptureAccount({
               variant={on ? 'secondary' : 'primary'}
               loading={pending}
             >
-              {!on ? 'Turn on' : inApp ? 'Use this phone' : 'New address'}
+              {on ? 'New address' : 'Turn on'}
               <span className="sr-only"> for {name}</span>
             </Button>
           </form>
@@ -62,7 +53,7 @@ export function CaptureAccount({
       </div>
 
       {state.error && <FormAlert>{state.error}</FormAlert>}
-      {address && !inApp && (
+      {address && (
         <div className="flex flex-col gap-2">
           <div className="flex gap-2">
             <input

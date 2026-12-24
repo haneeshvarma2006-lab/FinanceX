@@ -3,7 +3,10 @@ import { ok } from '@/lib/result';
 import { paginate, paginationSchema } from '@/lib/query';
 import * as repo from '@/modules/trading/repository';
 import * as trading from '@/modules/trading/service';
-import { tradeSchema } from '@/modules/trading/validators';
+import { executionSchema, tradeSchema } from '@/modules/trading/validators';
+
+/** A trade may come with the fill that opened it, saved together or not at all. */
+const bodySchema = tradeSchema.extend({ entry: executionSchema.omit({ side: true }).optional() });
 
 export const GET = authenticated(async ({ user, request }) => {
   const params = Object.fromEntries(new URL(request.url).searchParams);
@@ -25,8 +28,15 @@ export const GET = authenticated(async ({ user, request }) => {
 });
 
 export const POST = authenticated(async ({ user, request }) => {
-  const body = await readBody(request, tradeSchema);
+  const body = await readBody(request, bodySchema);
   if (!body.ok) return body;
 
-  return trading.createTrade(user.id, body.value);
+  const { entry, ...input } = body.value;
+  const trade = await trading.createTrade(user.id, input);
+  if (!trade.ok || !entry) return trade;
+
+  const side = input.direction === 'long' ? 'buy' : 'sell';
+  const opened = await trading.addExecution(user.id, trade.value.id, { ...entry, side });
+  if (!opened.ok) await repo.deleteTrade(user.id, trade.value.id);
+  return opened.ok ? ok(opened.value.trade) : opened;
 });

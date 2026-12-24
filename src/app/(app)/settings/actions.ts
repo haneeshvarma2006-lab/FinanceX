@@ -1,14 +1,14 @@
 'use server';
 
-import { deleteAllBillPhotos } from '@/modules/finance/bills';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireUser } from '@/lib/auth/current-user';
 import { clearSessionCookie, readSessionCookie } from '@/lib/auth/cookies';
 import { getRequestContext } from '@/lib/auth/request-context';
+import { toFormState } from '@/lib/result';
 import { hashToken } from '@/lib/security/tokens';
-import { verifyPassword } from '@/lib/security/password';
 import * as repo from '@/modules/identity/repository';
+import { closeAccount } from '@/modules/identity/close-account';
 import { canUnlink } from '@/modules/identity/linking';
 import * as emailRepo from '@/modules/email/repository';
 import { isEmailCategory, EMAIL_CATEGORIES } from '@/modules/email/categories';
@@ -142,30 +142,8 @@ export async function deleteAccount(_prev: ActionState, formData: FormData): Pro
     return { message: 'Type DELETE to confirm', tone: 'error' };
   }
 
-  const linked = await repo.listOAuthAccountsForUser(user.id);
-  const hasPassword = user.passwordHash !== repo.NO_PASSWORD;
-
-  if (hasPassword) {
-    if (!(await verifyPassword(user.passwordHash, password))) {
-      return { message: 'That password is not correct', tone: 'error' };
-    }
-  } else if (linked.length === 0) {
-    return { message: 'Cannot verify this account', tone: 'error' };
-  }
-
-  await repo.insertAuditEntry({
-    userId: user.id,
-    action: 'account.deleted',
-    entityType: 'user',
-    entityId: user.id,
-    ...(await getRequestContext()),
-  });
-
-  // Bill photos live outside the database, so they go first; then every
-  // child table cascades from users.id, which removes the data rather than
-  // hiding it.
-  await deleteAllBillPhotos(user.id);
-  await repo.hardDeleteUser(user.id);
+  const result = await closeAccount(user, password, await getRequestContext());
+  if (!result.ok) return toFormState(result.error);
   await clearSessionCookie();
 
   redirect('/?deleted=1');

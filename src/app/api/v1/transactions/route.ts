@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { authenticated, readBody } from '@/lib/api/handler';
 import { ok } from '@/lib/result';
 import { paginate, paginationSchema } from '@/lib/query';
@@ -32,11 +33,20 @@ export const GET = authenticated(async ({ user, request }) => {
  *
  * Amount arrives as a string and is parsed into integer minor units by the
  * service, exactly as on the web. It never passes through a float on either
- * side of the wire.
+ * side of the wire. Spending may name its category; one that does not exist
+ * yet is made, as it is everywhere else.
  */
+const bodySchema = transactionSchema.extend({
+  category: z.string().trim().min(1).max(80).optional(),
+});
+
 export const POST = authenticated(async ({ user, request }) => {
-  const body = await readBody(request, transactionSchema);
+  const body = await readBody(request, bodySchema);
   if (!body.ok) return body;
 
-  return finance.createTransaction(user.id, body.value);
+  const { category, ...input } = body.value;
+  if (category && input.kind === 'expense') {
+    input.categoryId = (await finance.ensureExpenseCategory(user.id, category)).id;
+  }
+  return finance.createTransaction(user.id, input);
 });

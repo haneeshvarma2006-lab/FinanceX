@@ -25,5 +25,3 @@ test-results/
 .wrangler/
 .dev.vars
 
-# Android build output
-/android/build/

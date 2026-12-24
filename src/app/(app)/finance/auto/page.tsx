@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { Smartphone } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -36,17 +35,8 @@ const STEPS = [
   },
 ];
 
-/** Inside the Android app, which reads the messages itself (android/). */
-const APP_STEPS = [
-  'Tap Turn on for the account your messages are about, then Continue.',
-  'On the screen that opens, switch on notification access for this app.',
-  'If that switch is grey: open the phone’s Settings, Apps, this app, tap the three dots at the top, then Allow restricted settings. Come back and try again.',
-  'Make a small payment. It should show in Finance within a few minutes.',
-];
-
 export default async function AutoTrackingPage() {
   const user = await requireUser();
-  const inApp = (await headers()).get('user-agent')?.includes('reads-alerts') ?? false;
   const [accounts, keys] = await Promise.all([
     repo.listAccounts(user.id),
     repo.listCaptureKeys(user.id),
@@ -69,12 +59,8 @@ export default async function AutoTrackingPage() {
 
       <Card>
         <CardHeader
-          title={inApp ? 'Turn it on' : '1. Get your address'}
-          description={
-            inApp
-              ? 'This phone adds payments to one account: the last one you turned on here.'
-              : 'One for each account. It can only add payments, never read or change anything.'
-          }
+          title="1. Get your address"
+          description="One for each account. It can only add payments, never read or change anything."
         />
         {rupee.length === 0 ? (
           <EmptyState
@@ -97,7 +83,6 @@ export default async function AutoTrackingPage() {
                   id={account.id}
                   name={account.name}
                   on={keys.has(account.id)}
-                  inApp={inApp}
                   status={
                     !keys.has(account.id)
                       ? 'Off'
@@ -112,36 +97,25 @@ export default async function AutoTrackingPage() {
         )}
       </Card>
 
-      {inApp ? (
-        <Card>
-          <CardHeader title="How to set it up" />
-          <ol className="flex list-decimal flex-col gap-2 px-5 pb-5 pl-9 text-sm leading-6 text-pretty text-text-secondary marker:text-text-muted">
-            {APP_STEPS.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-        </Card>
-      ) : (
-        <Card>
-          <CardHeader
-            title="2. Set up your phone"
-            description="Then make a small payment. It should show in Finance within a minute."
-          />
-          <div className="grid gap-x-10 gap-y-8 border-t border-border-subtle px-5 py-5 md:grid-cols-2">
-            {STEPS.map(({ phone, lead, steps }) => (
-              <section key={phone}>
-                <h3 className="text-sm font-semibold text-text-primary">{phone}</h3>
-                <p className="mt-1 text-sm text-pretty text-text-muted">{lead}</p>
-                <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm leading-6 text-pretty text-text-secondary marker:text-text-muted">
-                  {steps.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-              </section>
-            ))}
-          </div>
-        </Card>
-      )}
+      <Card>
+        <CardHeader
+          title="2. Set up your phone"
+          description="Then make a small payment. It should show in Finance within a minute."
+        />
+        <div className="grid gap-x-10 gap-y-8 border-t border-border-subtle px-5 py-5 md:grid-cols-2">
+          {STEPS.map(({ phone, lead, steps }) => (
+            <section key={phone}>
+              <h3 className="text-sm font-semibold text-text-primary">{phone}</h3>
+              <p className="mt-1 text-sm text-pretty text-text-muted">{lead}</p>
+              <ol className="mt-3 flex list-decimal flex-col gap-2 pl-5 text-sm leading-6 text-pretty text-text-secondary marker:text-text-muted">
+                {steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      </Card>
 
       <Card>
         <CardHeader title="Good to know" />

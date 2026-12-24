@@ -11,6 +11,7 @@ const config = [
   {
     ignores: [
       '.next/**',
+      'apps/mobile/**',
       '.open-next/**',
       '.wrangler/**',
       'node_modules/**',
