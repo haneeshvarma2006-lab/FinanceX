@@ -144,3 +144,7 @@ jobs:
       # TEMPORARY
       - if: always()
         run: bash /tmp/show.sh 9
+
+      # TEMPORARY
+      - if: always()
+        run: bash /tmp/show.sh 10

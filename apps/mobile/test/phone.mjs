@@ -100,7 +100,7 @@ try {
   await type(/^Name$/, 'Phone Tester');
   await type(/^Date of birth$/, '01011990');
   shot('02-sign-up-typing');
-  await hideKeyboard();
+  // With the keyboard still open, as most people would.
   await tap(/^Continue$/);
   await type(/^Email$/, `phone-${Date.now()}@example.com`);
   await type(/^Password$/, 'a sufficiently long passphrase');
@@ -117,7 +117,6 @@ try {
   await type(/^Name$/, 'Test bank');
   await type(/^Money in it now$/, '10000');
   shot('04-add-account-typing');
-  await hideKeyboard();
   await tap(/^Add account$/);
   await find(/10,000\.00/);
   shot('05-today');
@@ -126,7 +125,6 @@ try {
   await tab(/^Tasks$/);
   await tap(/^Add task$/);
   await type(/^New task$/, 'Pay rent');
-  await hideKeyboard();
   await tap(/^Today$/);
   await tap(/^Add task$/);
   await find(/^Pay rent$/);
