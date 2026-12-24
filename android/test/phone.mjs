@@ -23,11 +23,18 @@ const shot = async (name) =>
     execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26, timeout: 30_000 }),
   );
 
+const inFront = (app) =>
+  adb('shell', 'dumpsys', 'activity', 'activities')
+    .split('\n')
+    .some((line) => line.includes('ResumedActivity') && line.includes(app));
+
 /** Finds words on the glass, in the app or in Android itself; `tap` puts a finger on them. */
 async function find(words, tap = false) {
   let seen = '';
   for (let i = 0; i < 12; i += 1) {
     try {
+      seen = '';
+      adb('shell', 'rm', '-f', '/sdcard/ui.xml');
       adb('shell', 'uiautomator', 'dump', '/sdcard/ui.xml');
       seen = adb('shell', 'cat', '/sdcard/ui.xml');
     } catch {
@@ -96,8 +103,7 @@ try {
   await find(/^continue$/i, true);
   await pause(4000);
   await shot('3-settings');
-  const front = adb('shell', 'dumpsys', 'activity', 'activities');
-  if (!/ResumedActivity.*com\.android\.settings/.test(front)) throw new Error('No settings screen');
+  if (!inFront('com.android.settings')) throw new Error('No settings screen');
   adb('shell', 'cmd', 'notification', 'allow_listener', `${APP}/${APP}.AlertListener`);
   adb('shell', 'am', 'start', '-W', '-n', `${APP}/.MainActivity`);
   await pause(3000);
@@ -138,7 +144,8 @@ try {
     adb('install', `android/build/${build}.apk`);
     adb('shell', 'am', 'start', '-W', '-n', `${APP}/.MainActivity`);
     await find(/^sign in$/i);
-    await pause(2000);
+    await pause(3000);
+    if (!inFront(APP)) throw new Error('The app is not on the screen');
     await shot(`5-${build}`);
     say(`${build}.apk opens the live site.`);
   }

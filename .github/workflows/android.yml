@@ -78,7 +78,7 @@ jobs:
           i=0
           for f in android/build/shots/*.png; do
             i=$((i+1)); [ $(( (i+1)/2 )) = 1 ] || continue
-            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            convert "$f" -resize 330x -quality 25 /tmp/s.webp
             base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
           done
 
@@ -87,7 +87,7 @@ jobs:
           i=0
           for f in android/build/shots/*.png; do
             i=$((i+1)); [ $(( (i+1)/2 )) = 2 ] || continue
-            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            convert "$f" -resize 330x -quality 25 /tmp/s.webp
             base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
           done
 
@@ -96,7 +96,7 @@ jobs:
           i=0
           for f in android/build/shots/*.png; do
             i=$((i+1)); [ $(( (i+1)/2 )) = 3 ] || continue
-            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            convert "$f" -resize 330x -quality 25 /tmp/s.webp
             base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
           done
 
@@ -105,7 +105,7 @@ jobs:
           i=0
           for f in android/build/shots/*.png; do
             i=$((i+1)); [ $(( (i+1)/2 )) = 4 ] || continue
-            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            convert "$f" -resize 330x -quality 25 /tmp/s.webp
             base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
           done
 
@@ -114,7 +114,7 @@ jobs:
           i=0
           for f in android/build/shots/*.png; do
             i=$((i+1)); [ $(( (i+1)/2 )) = 5 ] || continue
-            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            convert "$f" -resize 330x -quality 25 /tmp/s.webp
             base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
           done
 
