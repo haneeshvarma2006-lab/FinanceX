@@ -128,26 +128,20 @@ export function AuthScreen() {
                 {agreed && <Check size={16} color={colors.accentContrast} strokeWidth={3} />}
               </View>
               <Text size="small" style={{ flex: 1 }}>
-                I accept the{' '}
-                <Text
-                  size="small"
-                  weight="semibold"
-                  tone="accentBrand"
-                  onPress={() => void Linking.openURL(`${ORIGIN}/legal/terms`)}
-                >
-                  terms
-                </Text>{' '}
-                and{' '}
-                <Text
-                  size="small"
-                  weight="semibold"
-                  tone="accentBrand"
-                  onPress={() => void Linking.openURL(`${ORIGIN}/legal/privacy`)}
-                >
-                  privacy notice
-                </Text>
+                I accept the terms and privacy notice
               </Text>
             </Pressable>
+            <View style={{ flexDirection: 'row', gap: 20, marginTop: -8 }}>
+              {(['terms', 'privacy'] as const).map((page) => (
+                <Button
+                  key={page}
+                  small
+                  kind="link"
+                  label={page === 'terms' ? 'Read the terms' : 'Read the privacy notice'}
+                  onPress={() => void Linking.openURL(`${ORIGIN}/legal/${page}`)}
+                />
+              ))}
+            </View>
           </>
         )}
         <Button label={creating ? 'Create account' : 'Sign in'} onPress={submit} busy={form.busy} />
