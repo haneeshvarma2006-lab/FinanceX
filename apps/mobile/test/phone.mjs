@@ -23,6 +23,27 @@ const shot = (name) =>
   );
 const open = () => shell('am', 'start', '-W', '-n', `${APP}/.MainActivity`);
 
+/** What the phone and the server say happened, for when a step fails. */
+function look() {
+  return [
+    'grep -E "POST|DELETE|rror" /tmp/server.log | tail -12',
+    'adb shell cmd role get-role-holders android.app.role.SMS',
+    'adb shell content query --uri content://sms/inbox --projection address:body',
+    'adb shell dumpsys notification --noredact | grep -E "NotificationRecord|android.text=|android.title=|AlertListener" | cut -c1-220 | head -30',
+    `adb shell dumpsys jobscheduler ${APP} | grep -vE "^ *$" | cut -c1-200 | head -60`,
+    'adb logcat -d -b crash | cut -c1-300 | head -20',
+    'adb logcat -d -b main,system | grep -E "ReactNativeJS|has died|AlertSender|AlertListener|JobScheduler|Bugle|cleartext" | cut -c1-220 | tail -40',
+  ]
+    .map((command) => {
+      try {
+        return `$ ${command}\n${execSync(command, { encoding: 'utf8', timeout: 30_000 })}`;
+      } catch (failed) {
+        return failed.message.slice(0, 200);
+      }
+    })
+    .join('\n');
+}
+
 function onScreen() {
   try {
     shell('uiautomator', 'dump', '/sdcard/ui.xml');
@@ -176,6 +197,7 @@ try {
     'Sent Rs.250.00 From HDFC Bank A/C *1234 To SWIGGY Ref 612345678901',
   );
   await pause(12_000);
+  console.log(`\nAfter the message:\n${look()}`);
   // Closed and opened again, as a person would later in the day: still signed in.
   shell('am', 'force-stop', APP);
   shell('cmd', 'notification', 'allow_listener', LISTENER);
@@ -253,22 +275,10 @@ try {
   } catch {
     // No screen to look at.
   }
-  let log = '';
-  for (const command of [
-    'adb devices',
-    'grep -E "POST|DELETE|rror" /tmp/server.log | tail -12',
-    'adb shell dumpsys notification --noredact | grep -E "android.text=|AlertListener" | head -12',
-    'adb logcat -d -b crash | cut -c1-300 | head -20',
-    'adb logcat -d -b main,system | grep -vE "NodeInfoDumper|crashrecovery|AndroidRuntime" | grep -E "ReactNativeJS|crash|has died|nestedflow|lowmemory" | cut -c1-200 | tail -25',
-  ]) {
-    try {
-      log += `\n$ ${execSync(command, { encoding: 'utf8', timeout: 30_000 })}`;
-    } catch (failed) {
-      log += `\n${failed.message.slice(0, 200)}`;
-    }
-  }
+  const log = look();
+  console.log(log);
   process.stdout.write(
-    `::error title=Phone test, ${step}::${`${error}\n${log.slice(-3000)}`.replaceAll('\n', '%0A')}\n`,
+    `::error title=Phone test, ${step}::${`${error}\n${log.slice(0, 3000)}`.replaceAll('\n', '%0A')}\n`,
   );
   process.exitCode = 1;
 }
