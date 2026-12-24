@@ -63,10 +63,11 @@ async function type(label, text) {
   shell('input', 'text', text.replaceAll(' ', '%s'));
   await pause(300);
 }
-const hideKeyboard = () => {
-  if (shell('dumpsys', 'input_method').includes('mInputShown=true'))
-    shell('input', 'keyevent', '111');
-};
+async function hideKeyboard() {
+  if (!shell('dumpsys', 'input_method').includes('mInputShown=true')) return;
+  shell('input', 'keyevent', 'BACK');
+  await pause(800);
+}
 
 let step = 'start';
 const say = (text) => process.stdout.write(`::notice title=Phone test::${text}\n`);
@@ -82,6 +83,7 @@ try {
   adb('install', '-r', app);
   open();
   await find(/^Sign in$/);
+  await pause(1500);
   shot('01-sign-in');
 
   step = 'sign up';
@@ -91,9 +93,11 @@ try {
   await type(/^Password$/, 'a sufficiently long passphrase');
   await type(/^Date of birth$/, '01011990');
   shot('02-sign-up-typing');
-  hideKeyboard();
+  await hideKeyboard();
   await tap(/^I accept the terms and privacy notice$/);
   await tap(/^Create account$/);
+  await pause(1500);
+  shot('02b-sign-up-sent');
   await find(/^Start with your money$/);
   shot('03-today-new');
 
@@ -102,7 +106,7 @@ try {
   await type(/^Name$/, 'Test bank');
   await type(/^Money in it now$/, '10000');
   shot('04-add-account-typing');
-  hideKeyboard();
+  await hideKeyboard();
   await tap(/^Add account$/);
   await find(/10,000\.00/);
   shot('05-today');
@@ -110,7 +114,7 @@ try {
   step = 'add and finish a task';
   await tap(/^Tasks/);
   await type(/^New task$/, 'Pay rent');
-  hideKeyboard();
+  await hideKeyboard();
   await tap(/^Today$/);
   await tap(/^Add task$/);
   await find(/^Pay rent$/);
@@ -123,7 +127,7 @@ try {
   await tap(/^Add$/);
   await type(/^Amount$/, '120.50');
   await type(/^Paid to$/, 'Tea stall');
-  hideKeyboard();
+  await hideKeyboard();
   shot('07-add-payment');
   await tap(/^Food/);
   await tap(/^Save$/);
@@ -173,17 +177,17 @@ try {
   await tap(/^Trading/);
   await tap(/^Add a trading account$/);
   await type(/^Name$/, 'Zerodha');
-  hideKeyboard();
+  await hideKeyboard();
   await tap(/^Add account$/);
   await tap(/^Add$/);
   await type(/^Name of the share or contract$/, 'TCS');
   await type(/^Quantity$/, '10');
   await type(/^Price each$/, '100');
-  hideKeyboard();
+  await hideKeyboard();
   await tap(/^Save trade$/);
   await tap(/^TCS$/);
   await type(/^Price each$/, '112.50');
-  hideKeyboard();
+  await hideKeyboard();
   await tap(/^Sell$/);
   await find(/125\.00/);
   shot('13-trading');
@@ -223,8 +227,9 @@ try {
   let log = '';
   for (const command of [
     'adb devices',
+    'grep -E "POST|DELETE|rror" /tmp/server.log | tail -12',
     'adb shell dumpsys notification --noredact | grep -E "android.text=|AlertListener" | head -12',
-    'adb logcat -d -b crash,main,system | grep -E "FATAL|AndroidRuntime|ReactNativeJS|crash|has died|nestedflow|lowmemory" | tail -25',
+    'adb logcat -d -b crash,main,system | grep -v NodeInfoDumper | grep -E "FATAL|AndroidRuntime|ReactNativeJS|crash|has died|nestedflow|lowmemory" | cut -c1-200 | tail -25',
   ]) {
     try {
       log += `\n$ ${execSync(command, { encoding: 'utf8', timeout: 30_000 })}`;

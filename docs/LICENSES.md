@@ -20,6 +20,7 @@ dependencies**, and nothing here restricts commercial use.
 | ----------------------------------------------------------- | ------- | --------------- | ------------------------------------------ |
 | Inter (variable) via `@fontsource-variable/inter`           | 5.3.0   | **SIL OFL-1.1** | Self-hosted `.woff2`, bundled by the build |
 | Geist Sans and Geist Mono via `geist`                       | 1.7.2   | **SIL OFL-1.1** | Self-hosted by `next/font/local`           |
+| Geist in the phone app via `@expo-google-fonts/geist`       | 0.4.2   | **SIL OFL-1.1** | Bundled in the app, never downloaded       |
 | Anek Latin (variable) via `@fontsource-variable/anek-latin` | 5.3.1   | **SIL OFL-1.1** | Self-hosted `.woff2`, bundled by the build |
 
 The OFL permits bundling and commercial use. Its conditions — the font must not
@@ -35,9 +36,10 @@ by mistake.
 
 ## Icons
 
-| Asset          | Version | Licence | Notes                                              |
-| -------------- | ------- | ------- | -------------------------------------------------- |
-| `lucide-react` | 1.47.0  | **ISC** | Consistent stroke weight, used as React components |
+| Asset                 | Version | Licence | Notes                                              |
+| --------------------- | ------- | ------- | -------------------------------------------------- |
+| `lucide-react`        | 1.47.0  | **ISC** | Consistent stroke weight, used as React components |
+| `lucide-react-native` | 1.96.0  | **ISC** | The same icons in the phone app                    |
 
 Emoji are **not** used as interface icons anywhere. Icons are rendered as
 inline SVG from the library, so no icon request leaves the origin either.

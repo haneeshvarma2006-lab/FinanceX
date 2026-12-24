@@ -45,6 +45,8 @@ Full evidence in [`docs/STATUS.md`](docs/STATUS.md).
   psychology notes. Entry price, exit price and realised P&L are **derived from
   executions**, so partial fills and scaling in/out are representable. Win rate,
   profit factor, expectancy, R-multiple, equity curve and drawdown.
+- **Phone app** — native Android and iPhone screens for the parts used every day,
+  with automatic tracking of payments on Android. See [`docs/MOBILE.md`](docs/MOBILE.md).
 - **Identity** — email/password with argon2id, optional Google OIDC, an age
   gate, versioned consent, session listing and revocation, data export, and
   permanent account deletion.

@@ -158,6 +158,5 @@ Its branding, wordmark, illustrations, icon set, and layout compositions are **n
   Manual entry and CSV import are the real M3/M4 path; live sync is a post-approval
   extension documented in `OPEN-DECISIONS.md`.
 - No payment provider, no email provider, no OAuth application is assumed.
-- The reference image advertises Windows, macOS, Android, and Web. This proposal ships
-  **responsive web + installable PWA**. Native desktop and mobile builds are a separate
-  programme of work and are not implied by any milestone here.
+- The reference image advertises Windows, macOS, Android, and Web. There is a website
+  and a phone app (`MOBILE.md`), and no Windows or macOS build.

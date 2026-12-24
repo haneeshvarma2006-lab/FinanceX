@@ -103,9 +103,8 @@ before any real user data exists — it is materially harder to retrofit afterwa
 
 ### D-11 — Native desktop and mobile
 
-**Default:** responsive web plus installable PWA. The reference image advertises Windows,
-macOS, and Android builds; **this plan does not deliver those**, and no milestone should be
-read as implying them.
+**Decided:** a native phone app, Android first: see `MOBILE.md`. There are no Windows or
+macOS builds.
 
 ### D-12 — Package manager
 

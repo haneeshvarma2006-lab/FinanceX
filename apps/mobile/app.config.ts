@@ -13,6 +13,13 @@ const config: ExpoConfig = {
     package: 'dev.workers.skrally.nestedflow',
     versionCode: 1,
     allowBackup: false,
+    // The template asks for these; the app uses none of them.
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.VIBRATE',
+    ],
     adaptiveIcon: { foregroundImage: './assets/adaptive.png', backgroundColor: '#1045D9' },
   },
   plugins: [
