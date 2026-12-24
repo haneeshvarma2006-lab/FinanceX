@@ -3,7 +3,7 @@
  * tracking, receive a bank SMS, see the payment. Needs the end-to-end test
  * server on port 3100 and the --test build.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { _android } from '@playwright/test';
 
@@ -145,22 +145,20 @@ try {
 } catch (error) {
   await shot('failed').catch(() => {});
   let log = '';
-  try {
-    log = adb('shell', 'dumpsys', 'notification', '--noredact')
-      .split('\n')
-      .filter((l) => /pkg=|android.text=|android.title=|AlertListener/.test(l))
-      .slice(0, 25)
-      .join('%0A');
-    log +=
-      '%0A' +
-      adb('logcat', '-d', '-t', '300', 'AndroidRuntime:E', 'chromium:W', '*:S')
-        .slice(-2500)
-        .replaceAll('\n', '%0A');
-  } catch {
-    // The phone is gone: the error below says enough.
+  for (const command of [
+    'adb devices',
+    'adb shell dumpsys notification --noredact | grep -E "android.text=|AlertListener" | head -12',
+    'adb logcat -d -b crash,main,system | grep -E "FATAL|AndroidRuntime|crash|has died|nestedflow|lowmemory" | tail -25',
+  ]) {
+    try {
+      log += `\n$ ${execSync(command, { encoding: 'utf8', timeout: 30_000 })}`;
+    } catch (failed) {
+      log += `\n${failed.message.slice(0, 200)}`;
+    }
   }
+  log = log.replaceAll('\n', '%0A').slice(-3000);
   process.stdout.write(
-    `::error title=Phone test, ${step}::${String(error).replaceAll('\n', '%0A').slice(0, 1500)}%0A${log}\n`,
+    `::error title=Phone test, ${step}::${String(error).replaceAll('\n', '%0A').slice(0, 700)}%0A${log}\n`,
   );
   process.exitCode = 1;
 }

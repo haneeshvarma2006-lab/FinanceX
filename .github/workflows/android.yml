@@ -69,14 +69,53 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
+          ram-size: 4096M
           script: node android/test/phone.mjs
 
       # TEMPORARY
       - if: always()
         run: |
+          i=0
           for f in android/build/shots/*.png; do
-            convert "$f" -resize 330x -quality 45 /tmp/s.jpg
-            echo "::notice title=shot $(basename "$f" .png)::$(base64 -w0 /tmp/s.jpg)"
+            i=$((i+1)); [ $(( (i+1)/2 )) = 1 ] || continue
+            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
+          done
+
+      - if: always()
+        run: |
+          i=0
+          for f in android/build/shots/*.png; do
+            i=$((i+1)); [ $(( (i+1)/2 )) = 2 ] || continue
+            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
+          done
+
+      - if: always()
+        run: |
+          i=0
+          for f in android/build/shots/*.png; do
+            i=$((i+1)); [ $(( (i+1)/2 )) = 3 ] || continue
+            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
+          done
+
+      - if: always()
+        run: |
+          i=0
+          for f in android/build/shots/*.png; do
+            i=$((i+1)); [ $(( (i+1)/2 )) = 4 ] || continue
+            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
+          done
+
+      - if: always()
+        run: |
+          i=0
+          for f in android/build/shots/*.png; do
+            i=$((i+1)); [ $(( (i+1)/2 )) = 5 ] || continue
+            convert "$f" -resize 330x -quality 42 /tmp/s.webp
+            base64 -w3900 /tmp/s.webp | head -5 | awk -v n="$(basename "$f" .png)" '{print "::notice title=shot " n "~" NR "::" $0}'
           done
 
       - uses: actions/upload-artifact@v4
