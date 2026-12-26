@@ -343,7 +343,7 @@ try {
   await hideKeyboard();
   await tap(/^From a photo$/);
   await tap(/^(Photo|Image|Media)\b.*\d/);
-  await find(/^Read from the bill/);
+  await find(/^Read from the bill/, { scroll: false });
   shot('13e-scanned');
   await find(/^412\.00$/, { field: true });
   await find(/^Sharma Sweets$/, { field: true });

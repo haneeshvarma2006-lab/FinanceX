@@ -24,6 +24,8 @@ appId: dev.workers.skrally.nestedflow
 - takeScreenshot: 02-sign-up
 - tapOn: I accept the terms and privacy notice
 - tapOn: Create account
+- extendedWaitUntil: { visible: Not Now, timeout: 30000 }
+- tapOn: Not Now
 - extendedWaitUntil: { visible: Start with your money, timeout: 30000 }
 - takeScreenshot: 03-today-new
 
@@ -43,7 +45,8 @@ appId: dev.workers.skrally.nestedflow
 - tapOn: Finance
 - tapOn: Add
 - tapOn: From a photo
-- tapOn: { text: 'Photo, .*', index: 0 }
+# The bill was put there today; the simulator's own photos are years old.
+- tapOn: Photo, .*${DAY}.*
 - extendedWaitUntil: { visible: Read from the bill.*, timeout: 40000 }
 - takeScreenshot: 05-bill
 - assertVisible: '412.00'
