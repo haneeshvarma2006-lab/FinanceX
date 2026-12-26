@@ -49,9 +49,16 @@ appId: dev.workers.skrally.nestedflow
 - tapOn: Add
 - waitForAnimationToEnd
 - tapOn: From a photo
+- takeScreenshot: 05-tapped
+- repeat:
+    times: 4
+    while: { notVisible: Collections }
+    commands:
+      - tapOn: { text: From a photo, optional: true }
+      - extendedWaitUntil: { visible: Collections, timeout: 10000, optional: true }
 - waitForAnimationToEnd
 - takeScreenshot: 05-photos
-# The bill was put there today; the simulator's own photos are years old.
+# The bill is the newest photo, so the first.
 # The system's picker now and then sleeps through a tap, so tap again as a person would.
 - repeat:
     times: 5
