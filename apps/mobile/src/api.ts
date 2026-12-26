@@ -51,6 +51,8 @@ export async function api<T>(
   try {
     response = await fetch(`${ORIGIN}/api/v1/${path}`, {
       method,
+      // Cookies would make Android start all of Chrome's engine inside the app, and it can crash.
+      credentials: 'omit',
       headers: {
         Accept: 'application/json',
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),

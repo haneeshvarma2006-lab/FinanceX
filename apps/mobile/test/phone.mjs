@@ -33,7 +33,7 @@ function look() {
     'adb shell content query --uri content://sms/inbox --projection address:body',
     'adb shell dumpsys notification --noredact | grep -E "NotificationRecord|android.text=|android.title=|AlertListener" | cut -c1-220 | head -30',
     `adb shell dumpsys jobscheduler ${APP} | grep -vE "^ *$" | cut -c1-200 | head -60`,
-    'adb logcat -d -b crash | cut -c1-300 | head -20',
+    'adb logcat -d -b crash | cut -c1-300 | grep -v " r[0-9a-z]* " | head -70',
     'adb logcat -d -b main,system | grep -E "ReactNativeJS|has died|AlertSender|AlertListener|JobScheduler|Bugle|cleartext" | cut -c1-220 | tail -40',
   ]
     .map((command) => {
@@ -156,6 +156,10 @@ try {
   shot('02b-sign-up-sent');
   await find(/^Start with your money$/);
   shot('03-today-new');
+  // It crashed the app once, and nothing here needs it: see api.ts.
+  const loaded = shell('su', '0', 'cat', `/proc/${shell('pidof', APP).trim()}/maps`);
+  if (!loaded.includes('/base.apk')) throw new Error('Could not see what the app has loaded');
+  if (loaded.includes('TrichromeLibrary')) throw new Error("The app loaded all of Chrome's engine");
 
   step = 'add an account';
   await tap(/^Add an account$/);
