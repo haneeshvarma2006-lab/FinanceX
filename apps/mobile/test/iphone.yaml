@@ -56,8 +56,9 @@ appId: dev.workers.skrally.nestedflow
 - extendedWaitUntil: { visible: Read from the bill.*, timeout: 40000 }
 - takeScreenshot: 05-bill
 - assertVisible: '412.00'
+- assertVisible: Sharma Sweets
 - tapOn: Save
-- extendedWaitUntil: { visible: .*Sharma Sweets.*, timeout: 20000 }
+- extendedWaitUntil: { visible: '₹9,588\.00', timeout: 20000 }
 - takeScreenshot: 06-finance
 
 - scrollUntilVisible: { element: Import a statement.*, centerElement: true }
