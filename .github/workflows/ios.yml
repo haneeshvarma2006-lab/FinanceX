@@ -104,7 +104,7 @@ jobs:
         run: |
           mkdir -p /tmp/shots && cd /tmp/shots
           export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
-          ~/.maestro/bin/maestro --device "$PHONE" test -e DAY="$(date '+%B %-d')" "$GITHUB_WORKSPACE/apps/mobile/test/iphone.yaml"
+          ~/.maestro/bin/maestro --device "$PHONE" test "$GITHUB_WORKSPACE/apps/mobile/test/iphone.yaml"
           xcrun simctl ui "$PHONE" appearance dark
           sleep 3
           xcrun simctl io "$PHONE" screenshot 10-dark.png
