@@ -53,7 +53,7 @@ appId: dev.workers.skrally.nestedflow
 - takeScreenshot: 05-photos
 # The bill was put there today; the simulator's own photos are years old.
 # The short name is one photo's: the whole grid is named after all of them.
-- tapOn: { text: 'Photo, ${DAY}, .{6,10}', retryTapIfNoChange: true }
+- tapOn: { text: 'Photo, ${DAY}, [^,]*', retryTapIfNoChange: true }
 - extendedWaitUntil: { visible: Read from the bill.*, timeout: 40000 }
 - takeScreenshot: 05-bill
 - assertVisible: '412.00'
