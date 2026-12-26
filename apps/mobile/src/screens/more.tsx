@@ -133,7 +133,7 @@ export function MoreScreen() {
         <Row
           left={<Tile icon={Globe} />}
           title="Open the website"
-          detail="Bank statements, bill scanning and rules are there for now. Same account, same data."
+          detail="Rules and security settings are there. Same account, same data."
           right={outside}
           onPress={() => void Linking.openURL(ORIGIN)}
         />

@@ -10,6 +10,7 @@ import { useFonts } from 'expo-font';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { Platform } from 'react-native';
 import CalendarCheck from 'lucide-react-native/icons/calendar-check';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
 import CircleEllipsis from 'lucide-react-native/icons/circle-ellipsis';
@@ -150,7 +151,15 @@ export default function App() {
                 headerTitleAlign: 'center',
               }}
             >
-              <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+              <Stack.Screen
+                name="Tabs"
+                component={Tabs}
+                options={{
+                  headerShown: false,
+                  // An iPhone asks the page, not <StatusBar>, and every tab opens on cobalt.
+                  ...(Platform.OS === 'ios' && { statusBarStyle: 'light' }),
+                }}
+              />
               <Stack.Screen
                 name="AddTask"
                 component={AddTaskScreen}
