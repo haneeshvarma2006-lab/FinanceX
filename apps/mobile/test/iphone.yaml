@@ -104,9 +104,10 @@ appId: dev.workers.skrally.nestedflow
 - waitForAnimationToEnd
 - tapOn: Add task
 - waitForAnimationToEnd
-- tapOn: New task
+- tapOn: New task.*
 - inputText: Pay rent
 - tapOn: Add task
+- extendedWaitUntil: { notVisible: Add a task, timeout: 20000 }
 - extendedWaitUntil: { visible: .*Pay rent.*, timeout: 20000 }
 - takeScreenshot: 08-tasks
 - tapOn: More
