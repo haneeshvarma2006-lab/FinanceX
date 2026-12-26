@@ -7,7 +7,6 @@ import {
   ScrollView,
   useWindowDimensions,
   View,
-  type ScrollViewInstance,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
@@ -26,7 +25,7 @@ import { GoogleMark, useGoogle } from '../google';
 import { feel, Press, Rise, useProgress } from '../motion';
 import { SessionContext } from '../session';
 import { font, useColors } from '../theme';
-import { Button, Field, IconButton, Notice, Text, useSave } from '../ui';
+import { Button, Field, IconButton, Notice, Text, useFieldInView, useSave } from '../ui';
 
 type Step = 'welcome' | 'signIn' | 'about' | 'account';
 const BEFORE = { signIn: 'welcome', about: 'welcome', account: 'about' } as const;
@@ -489,7 +488,7 @@ function FormStep({
 }) {
   const colors = useColors();
   const { top, bottom } = useSafeAreaInsets();
-  const scroll = useRef<ScrollViewInstance>(null);
+  const scroll = useFieldInView();
   const sheet = useRef(0);
   const up = useProgress(1, { duration: 460 });
   // Brings the fields into view when one of them has something to say.

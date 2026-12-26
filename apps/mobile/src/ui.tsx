@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -11,6 +12,7 @@ import {
   Text as NativeText,
   TextInput,
   View,
+  type ScrollViewInstance,
   type TextInputProps,
   type TextProps,
 } from 'react-native';
@@ -228,10 +230,31 @@ export function Screen({
 }
 const SHEET = 28;
 
+/** For a page's ScrollView: keeps the field being typed in above the keyboard. Android does it by itself. */
+export function useFieldInView() {
+  const scroll = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const listener = Keyboard.addListener('keyboardDidShow', () => {
+      const page = scroll.current?.getInnerViewRef();
+      if (!page) return;
+      TextInput.State.currentlyFocusedInput()?.measureLayout(
+        page,
+        // Room above it for its label.
+        (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - 44) }),
+        () => {}, // The field is on another page.
+      );
+    });
+    return () => listener.remove();
+  }, []);
+  return scroll;
+}
+
 /** A page opened on top of the tabs. The `footer` stays in reach above the keyboard. */
 export function FormScreen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const colors = useColors();
   const { top, bottom } = useSafeAreaInsets();
+  const scroll = useFieldInView();
   return (
     <KeyboardAvoidingView
       behavior="padding"
@@ -240,6 +263,7 @@ export function FormScreen({ children, footer }: { children: ReactNode; footer?:
       style={{ flex: 1, backgroundColor: colors.surfaceSunken }}
     >
       <ScrollView
+        ref={scroll}
         contentContainerStyle={{ padding: 20, paddingBottom: footer ? 24 : bottom + 24, gap: 24 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

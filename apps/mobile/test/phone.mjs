@@ -307,6 +307,18 @@ try {
 
   step = 'import a locked bank statement';
   adb('push', 'tests/fixtures/statements/savings-locked.pdf', '/sdcard/Download/statement.pdf');
+  adb('push', 'tests/fixtures/bill.jpg', '/sdcard/Pictures/bill.jpg');
+  // Tells Android to list them, as it does for a download.
+  shell(
+    'content',
+    'call',
+    '--uri',
+    'content://media',
+    '--method',
+    'scan_volume',
+    '--arg',
+    'external_primary',
+  );
   await tab(/^Finance$/);
   toTop();
   await tap(/^Import a statement$/);
@@ -325,23 +337,12 @@ try {
   await tap(/^Done$/);
 
   step = 'scan a bill';
-  adb('push', 'tests/fixtures/bill.jpg', '/sdcard/Pictures/bill.jpg');
-  shell(
-    'content',
-    'call',
-    '--uri',
-    'content://media/external/file',
-    '--method',
-    'scan_volume',
-    '--arg',
-    'external_primary',
-  );
   await tab(/^Finance$/);
   toTop();
   await tap(/^Add$/);
   await hideKeyboard();
   await tap(/^From a photo$/);
-  await tap(/^Photo taken on/);
+  await tap(/^(Photo|Image|Media)\b.*\d/);
   await find(/^Read from the bill/);
   shot('13e-scanned');
   await find(/^412\.00$/, { field: true });

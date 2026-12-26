@@ -15,6 +15,11 @@ appId: dev.workers.skrally.nestedflow
 - tapOn: { text: Email, index: 1 }
 - inputText: iphone@example.com
 - tapOn: { text: Password, index: 1 }
+# iPhone offers a password of its own first. The sheet is the system's, so it is closed by its place.
+- waitForAnimationToEnd
+- takeScreenshot: 02-password
+- tapOn: { point: '91%,58%' }
+- waitForAnimationToEnd
 - inputText: a sufficiently long passphrase
 - takeScreenshot: 02-sign-up
 - tapOn: I accept the terms and privacy notice

@@ -24,6 +24,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A change to the test alone does not build the app again.
+      - uses: actions/cache/restore@v4
+        id: app
+        with:
+          path: simulator
+          key: simulator-${{ hashFiles('apps/mobile/**', '!apps/mobile/test/**', 'packages/**', 'pnpm-lock.yaml') }}
+
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -41,6 +48,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Build the app for the server below
+        if: steps.app.outputs.cache-hit != 'true'
         working-directory: apps/mobile
         env:
           EXPO_PUBLIC_ORIGIN: http://localhost:3100
@@ -53,6 +61,14 @@ jobs:
           xcodebuild -workspace NestedFlow.xcworkspace -scheme NestedFlow -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet 2>&1 | grep -v "warning:" | tail -60
+          mkdir "$GITHUB_WORKSPACE/simulator"
+          cp -R build/Build/Products/Release-iphonesimulator/NestedFlow.app "$GITHUB_WORKSPACE/simulator/"
+
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: simulator
+          key: ${{ steps.app.outputs.cache-primary-key }}
 
       - name: Start the website
         run: |
@@ -69,7 +85,7 @@ jobs:
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           xcrun simctl boot "$phone"
           xcrun simctl bootstatus "$phone"
-          xcrun simctl install "$phone" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/NestedFlow.app
+          xcrun simctl install "$phone" simulator/NestedFlow.app
           xcrun simctl addmedia "$phone" tests/fixtures/bill.jpg
           # The folder of "On My iPhone" is made when Files is first opened.
           xcrun simctl launch "$phone" com.apple.DocumentsApp
@@ -101,7 +117,8 @@ jobs:
       - name: The pictures, small, in the log
         if: always()
         run: |
-          cd /tmp/shots 2>/dev/null || exit 0
+          mkdir -p /tmp/shots && cd /tmp/shots
+          find ~/.maestro/tests -name '*.png' -exec cp {} . \;
           for f in *.png; do
             sips -s format jpeg -s formatOptions 60 --resampleWidth 390 "$f" --out /tmp/small.jpg > /dev/null
             echo "PICTURE ${f%.png} $(base64 -i /tmp/small.jpg | tr -d '\n')"

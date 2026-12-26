@@ -22,6 +22,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # A change to the test alone does not build the app again.
+      - uses: actions/cache/restore@v4
+        id: app
+        with:
+          path: /tmp/apks
+          key: android-${{ hashFiles('apps/mobile/**', '!apps/mobile/test/**', 'packages/**', 'pnpm-lock.yaml') }}
+
       - uses: pnpm/action-setup@v4
         with:
           version: 10
@@ -49,6 +56,7 @@ jobs:
         run: pnpm --filter @nestedflow/mobile typecheck
 
       - name: Build the app, with and without notification access, for the server below
+        if: steps.app.outputs.cache-hit != 'true'
         working-directory: apps/mobile
         env:
           EXPO_PUBLIC_ORIGIN: http://127.0.0.1:3100
@@ -58,11 +66,18 @@ jobs:
           # Only this test talks to a server without https.
           sed -i 's|<application |<application android:usesCleartextTraffic="true" |' android/app/src/main/AndroidManifest.xml
           cd android
+          mkdir /tmp/apks
           for build in app noalerts; do
             ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --console=plain \
               $([ $build = noalerts ] && echo -PnoAlerts)
-            mv app/build/outputs/apk/release/app-release.apk /tmp/$build.apk
+            mv app/build/outputs/apk/release/app-release.apk /tmp/apks/$build.apk
           done
+
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with:
+          path: /tmp/apks
+          key: ${{ steps.app.outputs.cache-primary-key }}
 
       - name: Start the website
         run: |
@@ -89,7 +104,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           ram-size: 4096M
-          script: node apps/mobile/test/phone.mjs /tmp/app.apk /tmp/noalerts.apk
+          script: node apps/mobile/test/phone.mjs /tmp/apks/app.apk /tmp/apks/noalerts.apk
 
       - uses: actions/upload-artifact@v4
         if: always()
