@@ -44,7 +44,10 @@ appId: dev.workers.skrally.nestedflow
 
 - tapOn: Finance
 - tapOn: Add
+- waitForAnimationToEnd
 - tapOn: From a photo
+- waitForAnimationToEnd
+- takeScreenshot: 05-photos
 # The bill was put there today; the simulator's own photos are years old.
 - tapOn: Photo, .*${DAY}.*
 - extendedWaitUntil: { visible: Read from the bill.*, timeout: 40000 }
@@ -57,6 +60,8 @@ appId: dev.workers.skrally.nestedflow
 - scrollUntilVisible: { element: Import a statement.*, centerElement: true }
 - tapOn: Import a statement.*
 - tapOn: Choose a file
+- waitForAnimationToEnd
+- takeScreenshot: 07-files
 - tapOn: { text: Browse, optional: true }
 - tapOn: { text: On My iPhone, optional: true }
 - tapOn: statement.*

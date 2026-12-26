@@ -236,13 +236,20 @@ export function useFieldInView() {
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
     const listener = Keyboard.addListener('keyboardDidShow', () => {
-      const page = scroll.current?.getInnerViewRef();
-      if (!page) return;
-      TextInput.State.currentlyFocusedInput()?.measureLayout(
-        page,
-        // Room above it for its label.
-        (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - 44) }),
-        () => {}, // The field is on another page.
+      const page = scroll.current;
+      const inside = page?.getInnerViewRef();
+      const field = TextInput.State.currentlyFocusedInput();
+      if (!page || !inside || !field) return;
+      page.getNativeScrollRef()?.measureInWindow((_x, top, _width, height) =>
+        field.measureInWindow((_fx, y, _fw, tall) => {
+          if (y >= top && y + tall <= top + height) return;
+          field.measureLayout(
+            inside,
+            // Room above it for its label.
+            (_lx, at) => page.scrollTo({ y: Math.max(0, at - 44) }),
+            () => {}, // The field is on another page.
+          );
+        }),
       );
     });
     return () => listener.remove();

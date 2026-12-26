@@ -358,8 +358,9 @@ try {
   step = 'dark theme and sign out';
   shell('cmd', 'uimode', 'night', 'yes');
   await tab(/^Today$/);
+  await pause(1500); // A pull does nothing while the page is still changing.
   toTop();
-  await find(/^Total balance$/);
+  await find(/^Total balance$/, { scroll: false });
   await pause(1500);
   shot('14-today-dark');
   await tab(/^More$/);
