@@ -87,14 +87,17 @@ jobs:
           xcrun simctl bootstatus "$phone"
           xcrun simctl install "$phone" simulator/NestedFlow.app
           xcrun simctl addmedia "$phone" tests/fixtures/bill.jpg
-          # The folder of "On My iPhone" is made when Files is first opened.
+          # "On My iPhone" is one of many shared folders, made when Files is first opened.
           xcrun simctl launch "$phone" com.apple.DocumentsApp
-          for _ in $(seq 20); do
-            files=$(find ~/Library/Developer/CoreSimulator/Devices/"$phone"/data/Containers/Shared/AppGroup -maxdepth 2 -name 'File Provider Storage' | head -1)
-            [ -n "$files" ] && break
+          for _ in $(seq 30); do
+            name=$(grep -l FileProvider.LocalStorage ~/Library/Developer/CoreSimulator/Devices/"$phone"/data/Containers/Shared/AppGroup/*/.com.apple.mobile_container_manager.metadata.plist | head -1) || true
+            [ -n "$name" ] && break
             sleep 2
           done
+          files="$(dirname "$name")/File Provider Storage"
+          mkdir -p "$files"
           cp tests/fixtures/statements/savings-locked.pdf "$files/statement.pdf"
+          ls -l "$files"
           xcrun simctl terminate "$phone" com.apple.DocumentsApp
 
       - name: Use the app
