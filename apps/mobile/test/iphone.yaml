@@ -76,19 +76,22 @@ appId: dev.workers.skrally.nestedflow
 - tapOn: { text: Password of the PDF, index: 1 }
 - inputText: SAMPLE123
 - tapOn: Open it
-- extendedWaitUntil: { visible: Every payment, timeout: 40000 }
-- assertVisible: '₹85,000\.00'
+- extendedWaitUntil: { visible: 'Money in, ₹85,000\.00', timeout: 40000 }
+- assertVisible: 'Money out, ₹26,935\.00'
 - takeScreenshot: 07-review
 - tapOn: Save 7 payments
 - extendedWaitUntil: { visible: 7 payments saved.*, timeout: 20000 }
 - tapOn: Done
+# 9,588 with 85,000 in and 26,935 out.
+- scrollUntilVisible: { element: '₹67,653\.00', direction: UP }
+- takeScreenshot: 07-saved
 
 - waitForAnimationToEnd
 - tapOn: Tasks
 - waitForAnimationToEnd
 - tapOn: Add task
 - waitForAnimationToEnd
-- tapOn: { text: New task, index: 1 }
+- tapOn: New task
 - inputText: Pay rent
 - tapOn: Add task
 - extendedWaitUntil: { visible: .*Pay rent.*, timeout: 20000 }
