@@ -67,8 +67,12 @@ appId: dev.workers.skrally.nestedflow
 - waitForAnimationToEnd
 - takeScreenshot: 07-files
 - tapOn: { text: Browse, optional: true }
+- waitForAnimationToEnd
 - tapOn: { text: On My iPhone, optional: true }
-- tapOn: statement.*
+- waitForAnimationToEnd
+- tapOn: { text: 'statement, pdf.*', retryTapIfNoChange: true }
+- extendedWaitUntil: { visible: This one has a password.*, timeout: 20000 }
+- takeScreenshot: 07-locked
 - tapOn: { text: Password of the PDF, index: 1 }
 - inputText: SAMPLE123
 - tapOn: Open it
@@ -79,8 +83,11 @@ appId: dev.workers.skrally.nestedflow
 - extendedWaitUntil: { visible: 7 payments saved.*, timeout: 20000 }
 - tapOn: Done
 
+- waitForAnimationToEnd
 - tapOn: Tasks
+- waitForAnimationToEnd
 - tapOn: Add task
+- waitForAnimationToEnd
 - tapOn: { text: New task, index: 1 }
 - inputText: Pay rent
 - tapOn: Add task
