@@ -11,43 +11,28 @@ import { Badge } from '@/components/ui/money';
 import { cn } from '@/lib/cn';
 import { shortDay } from '@/lib/dates';
 import {
+  AUTO_CATEGORIES,
   DATE_FORMAT_LABELS,
   DATE_FORMATS,
   MAX_STATEMENT_BYTES,
   MAX_STATEMENT_ROWS,
-  findHeaderRow,
-  foldDrCrColumn,
-  guessMapping,
-  parseCsv,
+  PDF_PROBLEM,
+  importRows,
+  placesIn,
   readRows,
+  reviewPayments,
+  tableFromCsv,
+  understandTable,
   type ColumnMapping,
   type DateFormat,
   type ImportRowStatus,
-} from '@/modules/finance/statement';
-import {
-  AUTO_CATEGORIES,
-  canonicalKeys,
-  cleanNarration,
-  merchantKey,
-  suggestCategory,
-} from '@/modules/finance/categorize';
+} from '@nestedflow/domain/finance';
 import { SUGGESTED_CATEGORIES } from '@/modules/finance/recurring';
 import { importStatementAction, previewImportAction } from './actions';
-import { MAX_PDF_BYTES, type PdfRead } from './read-pdf';
+import { MAX_PDF_BYTES } from './read-pdf';
 
 type Account = { id: string; name: string; currency: string };
 type Sheet = { fileName: string; kind: 'csv' | 'pdf'; header: string[]; body: string[][] };
-
-const PDF_PROBLEM: Record<Exclude<PdfRead, { ok: true }>['reason'], string> = {
-  password: '',
-  'wrong-password':
-    'That password did not open it. Banks often use part of your name and date of birth, or your customer ID — the statement email says which.',
-  'no-text':
-    'This PDF is a scanned picture, with no text to read. Download the e-statement from net banking or the bank app instead.',
-  'no-table':
-    'No transactions table found in this PDF. If it is a bank statement, try the CSV or Excel download from net banking.',
-  unreadable: 'That PDF could not be opened. Is it a complete download?',
-};
 
 /** Where the month of a statement is, for the insights link: its most common month. */
 function busiestMonth(days: readonly string[]): string | null {
@@ -167,43 +152,13 @@ export function ImportWizard({
   const account = accounts.find((a) => a.id === accountId);
   const currency: Currency = account && isCurrency(account.currency) ? account.currency : 'INR';
 
-  const rows = useMemo(
-    () => (sheet && mapping ? readRows(sheet.body, mapping, currency) : []),
-    [sheet, mapping, currency],
+  const { payments: valid, unread: invalid } = useMemo(
+    () =>
+      sheet && mapping
+        ? reviewPayments(sheet.body, mapping, currency, known, chosen)
+        : { payments: [], unread: [] },
+    [sheet, mapping, currency, known, chosen],
   );
-  const okRows = rows.filter((r) => r.error === null);
-  const names = okRows.map((r) => cleanNarration(r.description) || r.description);
-  // One key per place, across the bank's shortened spellings and the ones
-  // remembered from before.
-  const canonical = canonicalKeys([...names.map(merchantKey), ...Object.keys(known)]);
-  const remembered = new Map<string, string>();
-  for (const [key, category] of Object.entries(known)) {
-    const root = canonical.get(key);
-    if (root && !remembered.has(root)) remembered.set(root, category);
-  }
-  const valid = okRows.map((r, i) => {
-    const name = names[i]!;
-    const key = canonical.get(merchantKey(name)) ?? merchantKey(name);
-    const out = r.amountMinor! < 0n;
-    // Yours first, then what you chose last time, then the guess.
-    const source: 'yours' | 'remembered' | 'guess' | null = !out
-      ? null
-      : chosen.has(key)
-        ? 'yours'
-        : remembered.has(key)
-          ? 'remembered'
-          : 'guess';
-    const category =
-      source === 'yours'
-        ? chosen.get(key)!
-        : source === 'remembered'
-          ? remembered.get(key)!
-          : source === 'guess'
-            ? suggestCategory(r.description, r.amountMinor!)
-            : null;
-    return { ...r, name, key, category, source };
-  });
-  const invalid = rows.filter((r) => r.error !== null);
   const categoryOptions = [
     ...new Set([
       ...categories,
@@ -233,8 +188,8 @@ export function ImportWizard({
     kind: Sheet['kind'],
     raw: { header: string[]; body: string[][] },
   ) {
-    const { header, body } = foldDrCrColumn(raw.header, raw.body);
-    if (header.length < 2 || body.length === 0) {
+    const table = understandTable(raw, kind);
+    if (!table) {
       setFileError(
         kind === 'pdf'
           ? PDF_PROBLEM['no-table']
@@ -242,20 +197,12 @@ export function ImportWizard({
       );
       return;
     }
+    const { header, body, mapping: guess } = table;
     if (body.length > MAX_STATEMENT_ROWS) {
       setFileError(
         `That file has ${body.length} rows; import at most ${MAX_STATEMENT_ROWS} at a time.`,
       );
       return;
-    }
-    const guess = guessMapping(header, body);
-    // A card statement in one column lists spending as plain positive
-    // numbers and marks refunds and payments "Cr": spending is money out.
-    if (kind === 'pdf' && guess.amount !== null) {
-      const cells = body.map((r) => (r[guess.amount!] ?? '').trim()).filter(Boolean);
-      const unsigned = cells.every((c) => !/^[-(]|\bdr\b|\(dr\)/i.test(c));
-      const noCr = cells.every((c) => !/\bcr\b|\(cr\)/i.test(c));
-      if (unsigned && noCr) guess.invert = true;
     }
     setSheet({ fileName, kind, header, body });
     setMapping(guess);
@@ -310,12 +257,7 @@ export function ImportWizard({
       setFileError('That file is over 2 MB. Export one month at a time.');
       return;
     }
-    const table = parseCsv(await file.text());
-    const at = findHeaderRow(table);
-    acceptTable(file.name, 'csv', {
-      header: table[at] ?? [],
-      body: table.slice(at + 1).filter((r) => r.length >= 2),
-    });
+    acceptTable(file.name, 'csv', tableFromCsv(await file.text()));
   }
   // A statement picked before the page finished loading is still read.
   const filePicker = useRef<HTMLDivElement>(null);
@@ -327,22 +269,12 @@ export function ImportWizard({
     setMapping({ ...mapping, ...change });
   }
 
-  const payload = (pick: (index: number) => boolean) =>
-    valid.map((r, i) => ({
-      occurredOn: r.occurredOn!,
-      amountMinor: r.amountMinor!.toString(),
-      description: r.name.slice(0, 240),
-      narration: r.description,
-      ...(r.category ? { category: r.category } : {}),
-      selected: pick(i),
-    }));
-
   function check() {
     setMessage(null);
     startTransition(async () => {
       const result = await previewImportAction(
         accountId,
-        payload(() => true),
+        importRows(valid, () => true),
       );
       if (!result.ok) {
         setMessage({ tone: 'error', text: result.message });
@@ -360,7 +292,7 @@ export function ImportWizard({
     startTransition(async () => {
       const result = await importStatementAction(
         accountId,
-        payload((i) => selected.has(i)),
+        importRows(valid, (i) => selected.has(i)),
       );
       if (!result.ok) {
         setMessage({ tone: 'error', text: result.message });
@@ -369,7 +301,7 @@ export function ImportWizard({
       setDone({
         inserted: result.inserted,
         skipped: result.skipped,
-        month: busiestMonth(valid.filter((_, i) => selected.has(i)).map((r) => r.occurredOn!)),
+        month: busiestMonth(valid.filter((_, i) => selected.has(i)).map((r) => r.occurredOn)),
       });
     });
   }
@@ -381,52 +313,26 @@ export function ImportWizard({
     </option>
   ));
   const ticked = valid.filter((_, i) => selected.has(i));
-  const selectedTotal = ticked.reduce((sum, r) => sum + r.amountMinor!, 0n);
+  const selectedTotal = ticked.reduce((sum, r) => sum + r.amountMinor, 0n);
   const byCategory = [
     ...ticked
-      .filter((r) => r.amountMinor! < 0n)
+      .filter((r) => r.amountMinor < 0n)
       .reduce((map, r) => {
         const key = r.category ?? 'Not sorted';
-        return map.set(key, (map.get(key) ?? 0n) - r.amountMinor!);
+        return map.set(key, (map.get(key) ?? 0n) - r.amountMinor);
       }, new Map<string, bigint>()),
   ].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0));
   const plain = (minor: bigint) => formatMoney(minor, currency, { locale });
   const outOf = (list: typeof valid) =>
-    list.reduce((sum, r) => (r.amountMinor! < 0n ? sum - r.amountMinor! : sum), 0n);
+    list.reduce((sum, r) => (r.amountMinor < 0n ? sum - r.amountMinor : sum), 0n);
   const intoOf = (list: typeof valid) =>
-    list.reduce((sum, r) => (r.amountMinor! > 0n ? sum + r.amountMinor! : sum), 0n);
+    list.reduce((sum, r) => (r.amountMinor > 0n ? sum + r.amountMinor : sum), 0n);
   const spentTotal = outOf(ticked);
-  const days = valid.map((r) => r.occurredOn!).sort();
+  const days = valid.map((r) => r.occurredOn).sort();
   const firstDay = days[0];
   const lastDay = days.at(-1);
 
-  // Every place money went to, largest first, unsorted ones before the rest:
-  // the quickest way through a long statement is one choice per place.
-  const places = [
-    ...valid
-      .filter((r, i) => r.amountMinor! < 0n && statuses?.[i] !== 'already-imported')
-      .reduce((map, r) => {
-        const place = map.get(r.key) ?? {
-          key: r.key,
-          name: r.name,
-          count: 0,
-          spentMinor: 0n,
-          category: r.category,
-          source: r.source,
-        };
-        place.count += 1;
-        place.spentMinor -= r.amountMinor!;
-        // The fullest spelling the bank used this time.
-        if (r.name.length > place.name.length) place.name = r.name;
-        return map.set(r.key, place);
-      }, new Map<string, { key: string; name: string; count: number; spentMinor: bigint; category: string | null; source: (typeof valid)[number]['source'] }>())
-      .values(),
-  ].sort(
-    (a, b) =>
-      Number(a.category !== null) - Number(b.category !== null) ||
-      b.count - a.count ||
-      (b.spentMinor > a.spentMinor ? 1 : -1),
-  );
+  const places = placesIn(valid.filter((_, i) => statuses?.[i] !== 'already-imported'));
   // Taken once, during render, the first time the preview has places.
   if (statuses && order === null && places.length > 0) setOrder(places.map((p) => p.key));
   const byKey = new Map(places.map((p) => [p.key, p]));
@@ -437,7 +343,7 @@ export function ImportWizard({
       ]
     : places;
   const unsortedPlaces = places.filter((p) => p.category === null).length;
-  const spending = valid.filter((r) => r.amountMinor! < 0n);
+  const spending = valid.filter((r) => r.amountMinor < 0n);
   const recorded = statuses?.filter((status) => status !== 'new').length ?? 0;
   const sortedPayments = spending.filter((r) => r.category !== null).length;
 
@@ -695,10 +601,10 @@ export function ImportWizard({
                   {valid.slice(0, 3).map((row) => (
                     <li key={row.line} className="flex items-baseline gap-3 py-2.5 text-sm">
                       <span className="numeric w-20 shrink-0 text-text-secondary">
-                        {shortDay(row.occurredOn!, today)}
+                        {shortDay(row.occurredOn, today)}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-text-primary">{row.name}</span>
-                      <Amount minor={row.amountMinor!} text={money(row.amountMinor!)} />
+                      <Amount minor={row.amountMinor} text={money(row.amountMinor)} />
                     </li>
                   ))}
                 </ul>
@@ -964,7 +870,7 @@ export function ImportWizard({
                       />
                     </label>
                     <span className="numeric col-start-2 row-start-2 text-xs text-text-muted sm:col-start-auto sm:row-start-auto sm:w-18">
-                      {shortDay(row.occurredOn!, today)}
+                      {shortDay(row.occurredOn, today)}
                     </span>
                     <div className="col-start-2 row-start-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:col-start-auto sm:row-start-auto">
                       <p
@@ -982,7 +888,7 @@ export function ImportWizard({
                     </div>
                     <div className="col-span-2 col-start-2 row-start-2 justify-self-end sm:col-span-1 sm:col-start-auto sm:row-start-auto">
                       {imported && <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>}
-                      {row.amountMinor! < 0n && !imported && (
+                      {row.amountMinor < 0n && !imported && (
                         <CategorySelect
                           label={`Category for ${row.name}`}
                           value={row.category}
@@ -993,8 +899,8 @@ export function ImportWizard({
                     </div>
                     <span className="col-start-3 row-start-1 text-right sm:col-start-auto sm:row-start-auto sm:min-w-28">
                       <Amount
-                        minor={row.amountMinor!}
-                        text={money(row.amountMinor!)}
+                        minor={row.amountMinor}
+                        text={money(row.amountMinor)}
                         muted={!selected.has(i)}
                       />
                     </span>

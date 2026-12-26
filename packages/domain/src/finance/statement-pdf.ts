@@ -23,10 +23,21 @@ export type PdfText = { text: string; x: number; y: number; width: number; heigh
 type Line = { items: PdfText[]; y: number; height: number };
 type Phrase = { x0: number; x1: number; name: string };
 
+/** What to tell someone whose PDF gave no table. */
+export const PDF_PROBLEM = {
+  'wrong-password':
+    'That password did not open it. Banks often use part of your name and date of birth, or your customer ID — the statement email says which.',
+  'no-text':
+    'This PDF is a scanned picture, with no text to read. Download the e-statement from net banking or the bank app instead.',
+  'no-table':
+    'No transactions table found in this PDF. If it is a bank statement, try the CSV or Excel download from net banking.',
+  unreadable: 'That PDF could not be opened. Is it a complete download?',
+};
+
 export type PdfTable = { header: string[]; body: string[][] };
 
 /** Text on one baseline, left to right; superscripts and jitter share a line. */
-function linesOf(page: readonly PdfText[]): Line[] {
+export function linesOf(page: readonly PdfText[]): Line[] {
   const items = page.filter((i) => i.text.trim() !== '').sort((a, b) => b.y - a.y || a.x - b.x);
   const lines: Line[] = [];
   for (const item of items) {

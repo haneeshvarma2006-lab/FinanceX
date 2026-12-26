@@ -4,14 +4,14 @@ const config: ExpoConfig = {
   name: 'Nested Flow',
   slug: 'nested-flow',
   scheme: 'nestedflow',
-  version: '1.1.0',
+  version: '1.2.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   ios: { bundleIdentifier: 'dev.workers.skrally.nestedflow', supportsTablet: true },
   android: {
     package: 'dev.workers.skrally.nestedflow',
-    versionCode: 3,
+    versionCode: 4,
     allowBackup: false,
     // The template asks for these; the app uses none of them.
     blockedPermissions: [
@@ -24,6 +24,14 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-secure-store',
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: 'To read the total, day and shop off a bill you photograph.',
+        photosPermission: 'To read the total, day and shop off a photo of a bill.',
+        microphonePermission: false,
+      },
+    ],
     [
       'expo-splash-screen',
       { image: './assets/adaptive.png', backgroundColor: '#1045D9', imageWidth: 220 },

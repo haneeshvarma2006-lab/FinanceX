@@ -7,14 +7,13 @@ import {
   merchantKey,
   samePlace,
   suggestCategory,
-} from '@/modules/finance/categorize';
-import {
   foldDrCrColumn,
   guessMapping,
   parseStatementAmount,
   readRows,
-} from '@/modules/finance/statement';
-import { tableFromPdf, type PdfText } from '@/modules/finance/statement-pdf';
+  tableFromPdf,
+  type PdfText,
+} from '@nestedflow/domain/finance';
 import {
   highlights,
   isMonthKey,

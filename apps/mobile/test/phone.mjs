@@ -122,9 +122,9 @@ let step = 'start';
 const say = (text) => process.stdout.write(`::notice title=Phone test::${text}\n`);
 // Whatever hangs, say where.
 setTimeout(() => {
-  process.stdout.write(`::error title=Phone test, ${step}::Stopped after 18 minutes\n`);
+  process.stdout.write(`::error title=Phone test, ${step}::Stopped after 24 minutes\n`);
   process.exit(1);
-}, 1_080_000).unref();
+}, 1_440_000).unref();
 
 try {
   step = 'install and open';
@@ -304,6 +304,55 @@ try {
   await find(/^50%$/);
   shot('13b-goal');
   await back();
+
+  step = 'import a locked bank statement';
+  adb('push', 'tests/fixtures/statements/savings-locked.pdf', '/sdcard/Download/statement.pdf');
+  await tab(/^Finance$/);
+  toTop();
+  await tap(/^Import a statement$/);
+  await tap(/^Test bank$/);
+  await tap(/^Choose a file$/);
+  // Android's own file list, which opens on recent files or on Downloads.
+  await tap(/^statement\.pdf$/);
+  await type(/^Password of the PDF$/, 'SAMPLE123');
+  await hideKeyboard();
+  shot('13c-locked');
+  await tap(/^Open it$/);
+  await find(/^₹85,000\.00$/);
+  shot('13d-review');
+  await tap(/^Save 7 payments$/);
+  await find(/^7 payments saved$/);
+  await tap(/^Done$/);
+
+  step = 'scan a bill';
+  adb('push', 'tests/fixtures/bill.jpg', '/sdcard/Pictures/bill.jpg');
+  shell(
+    'content',
+    'call',
+    '--uri',
+    'content://media/external/file',
+    '--method',
+    'scan_volume',
+    '--arg',
+    'external_primary',
+  );
+  await tab(/^Finance$/);
+  toTop();
+  await tap(/^Add$/);
+  await hideKeyboard();
+  await tap(/^From a photo$/);
+  await tap(/^Photo taken on/);
+  await find(/^Read from the bill/);
+  shot('13e-scanned');
+  await find(/^412\.00$/, { field: true });
+  await find(/^Sharma Sweets$/, { field: true });
+  await tap(/^Save$/);
+  await find(/^Sharma Sweets$/);
+  await pause(1000);
+  if (shell('su', '0', 'ls', '-R', `/data/data/${APP}/cache`).match(/\.pdf|\.jpe?g/)) {
+    throw new Error('A copy of the statement or the bill was left on the phone');
+  }
+  say('Read a locked PDF statement and a photo of a bill.');
 
   step = 'dark theme and sign out';
   shell('cmd', 'uimode', 'night', 'yes');

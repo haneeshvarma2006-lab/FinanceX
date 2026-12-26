@@ -1,11 +1,12 @@
-import { toDecimalString, type Currency } from '@nestedflow/domain/money';
+import { toDecimalString, type Currency } from '../money/index';
 import { parseStatementAmount, parseStatementDate } from './statement';
+import { linesOf } from './statement-pdf';
 
 /**
  * Turning the text read off a bill into an expense: the total, the date and
  * the shop.
  *
- * The text comes from Tesseract running on the user's own phone, so this is
+ * The text comes from a reader running on the user's own phone, so this is
  * deliberately plain: keyword rules, not a model. It never guesses silently —
  * every field it fills is shown for the user to check, and a field it is not
  * sure of is left empty rather than filled with the biggest number in sight.
@@ -238,4 +239,31 @@ export function readReceipt(text: string, currency: Currency, today: string): Re
     merchant: name,
     categoryHint: hint,
   };
+}
+
+/** Words a phone's own reader found, with the corners it found them between: top left and right, then bottom right and left. `y` grows downwards. */
+export type PhotoLine = { text: string; corners: readonly number[] };
+
+/**
+ * A photographed bill, line by line. Readers give a label and its price as
+ * two pieces, being far apart; they are joined back into the line they were
+ * printed on, along the slope the bill was held at.
+ */
+export function textFromPhoto(found: readonly PhotoLine[]): string {
+  const pieces = found.map(({ text, corners }) => {
+    const [x1 = 0, y1 = 0, x2 = 0, y2 = 0, x3 = 0, y3 = 0, x4 = 0, y4 = 0] = corners;
+    return {
+      text,
+      x: (x1 + x4) / 2,
+      left: (y1 + y4) / 2,
+      width: (x2 + x3) / 2 - (x1 + x4) / 2,
+      slope: (y2 - y1 + y3 - y4) / (x2 - x1 + x3 - x4) || 0,
+      height: Math.hypot(x4 - x1, y4 - y1),
+    };
+  });
+  const slopes = pieces.map((p) => p.slope).sort((a, b) => a - b);
+  const slope = slopes[slopes.length >> 1] ?? 0;
+  return linesOf(pieces.map((p) => ({ ...p, y: p.x * slope - p.left })))
+    .map((line) => line.items.map((item) => item.text).join(' '))
+    .join('\n');
 }

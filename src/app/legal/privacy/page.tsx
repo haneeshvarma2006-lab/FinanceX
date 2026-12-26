@@ -54,8 +54,9 @@ export default function PrivacyPage() {
       <p>
         Nobody. {brand.name} has no third-party processors configured — no analytics provider, no
         email provider, no payment provider. Handwritten pages are stored as you drew them and are
-        never sent anywhere to be read. Bills you scan are read on your own device. If that changes,
-        this notice changes with it and its version is bumped.
+        never sent anywhere to be read. Bills you scan and bank statements you import are read on
+        your own device: the file and its password stay there, and only the payments found in it are
+        sent to us. If that changes, this notice changes with it and its version is bumped.
       </p>
 
       <h2>Automatic tracking</h2>

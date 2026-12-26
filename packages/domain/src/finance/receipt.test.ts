@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readReceipt } from './receipt';
+import { readReceipt, textFromPhoto } from './receipt';
 
 /**
  * Bill text in the shapes Tesseract returns for common Indian receipts.
@@ -131,5 +131,24 @@ describe('readReceipt', () => {
     `);
     expect(guess.total).toBe('150.00');
     expect(guess.date).toBeNull(); // December 2026 has not happened yet
+  });
+});
+
+describe('textFromPhoto', () => {
+  it('puts a label and its price back on one line of a bill held at a slope', () => {
+    const lean = 0.06;
+    const piece = (text: string, x: number, y: number, width: number) => {
+      const at = (dx: number, dy: number) => [x + dx, y + dy + (x + dx) * lean];
+      return { text, corners: [...at(0, 0), ...at(width, 0), ...at(width, 40), ...at(0, 40)] };
+    };
+    const text = textFromPhoto([
+      piece('₹412.00', 900, 200, 160),
+      piece('GRAND TOTAL', 40, 202, 300),
+      piece('SHARMA SWEETS', 200, 20, 500),
+      piece('392.38', 900, 120, 150),
+      piece('Sub Total', 40, 118, 220),
+    ]);
+    expect(text).toBe('SHARMA SWEETS\nSub Total 392.38\nGRAND TOTAL ₹412.00');
+    expect(read(text)).toMatchObject({ total: '412.00', merchant: 'Sharma Sweets' });
   });
 });

@@ -76,8 +76,11 @@ export type SubscriptionInput = z.infer<typeof subscriptionSchema>;
 export type TransactionInput = z.infer<typeof transactionSchema>;
 export type TransferInput = z.infer<typeof transferSchema>;
 
+/** Room for 2,000 rows, each with the bank's own line. */
+export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+
 /**
- * A statement as the browser read it. Every row is re-checked here: the
+ * A statement as the browser or the phone read it. Every row is re-checked here: the
  * preview is a convenience, never a source of truth.
  */
 export const statementImportSchema = z.object({

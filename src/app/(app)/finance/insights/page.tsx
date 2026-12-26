@@ -20,7 +20,7 @@ import {
   type CategorySpend,
 } from '@/modules/finance/insights';
 import { todayFor } from '@/modules/dashboard/service';
-import { AUTO_CATEGORIES, canonicalKeys, merchantKey } from '@/modules/finance/categorize';
+import { AUTO_CATEGORIES, canonicalKeys, merchantKey } from '@nestedflow/domain/finance';
 import { SUGGESTED_CATEGORIES } from '@/modules/finance/recurring';
 import { SortPayees, type UnsortedPayee } from './sort-payees';
 import { MonthlyBills, type MonthlyView } from './monthly-bills';

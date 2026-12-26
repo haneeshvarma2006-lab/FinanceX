@@ -1,0 +1,74 @@
+# The app on Apple's simulator, used the way a person uses it. Needs the end-to-end
+# test server on port 3100, a build that talks to it, and the two test files on the
+# phone (.github/workflows/ios.yml). A field's label is above it: index 1 is the field.
+appId: dev.workers.skrally.nestedflow
+---
+- launchApp
+- extendedWaitUntil: { visible: Create an account, timeout: 60000 }
+- takeScreenshot: 01-open
+- tapOn: Create an account
+- tapOn: { text: Name, index: 1 }
+- inputText: iPhone Tester
+- tapOn: { text: Date of birth, index: 1 }
+- inputText: '01011990'
+- tapOn: Continue
+- tapOn: { text: Email, index: 1 }
+- inputText: iphone@example.com
+- tapOn: { text: Password, index: 1 }
+- inputText: a sufficiently long passphrase
+- takeScreenshot: 02-sign-up
+- tapOn: I accept the terms and privacy notice
+- tapOn: Create account
+- extendedWaitUntil: { visible: Start with your money, timeout: 30000 }
+- takeScreenshot: 03-today-new
+
+- tapOn: Add an account
+- tapOn: { text: Name, index: 1 }
+- inputText: Test bank
+- tapOn: { text: Money in it now, index: 1 }
+- inputText: '10000'
+- tapOn: Add account
+- extendedWaitUntil: { visible: '.*10,000\.00.*', timeout: 20000 }
+- takeScreenshot: 04-today
+
+# Still signed in after it was closed: the session is in the phone's keychain.
+- launchApp: { stopApp: true }
+- extendedWaitUntil: { visible: '.*10,000\.00.*', timeout: 30000 }
+
+- tapOn: Finance
+- tapOn: Add
+- tapOn: From a photo
+- tapOn: { text: 'Photo, .*', index: 0 }
+- extendedWaitUntil: { visible: Read from the bill.*, timeout: 40000 }
+- takeScreenshot: 05-bill
+- assertVisible: '412.00'
+- tapOn: Save
+- extendedWaitUntil: { visible: .*Sharma Sweets.*, timeout: 20000 }
+- takeScreenshot: 06-finance
+
+- scrollUntilVisible: { element: Import a statement.*, centerElement: true }
+- tapOn: Import a statement.*
+- tapOn: Choose a file
+- tapOn: { text: Browse, optional: true }
+- tapOn: { text: On My iPhone, optional: true }
+- tapOn: statement.*
+- tapOn: { text: Password of the PDF, index: 1 }
+- inputText: SAMPLE123
+- tapOn: Open it
+- extendedWaitUntil: { visible: Every payment, timeout: 40000 }
+- assertVisible: '₹85,000\.00'
+- takeScreenshot: 07-review
+- tapOn: Save 7 payments
+- extendedWaitUntil: { visible: 7 payments saved.*, timeout: 20000 }
+- tapOn: Done
+
+- tapOn: Tasks
+- tapOn: Add task
+- tapOn: { text: New task, index: 1 }
+- inputText: Pay rent
+- tapOn: Add task
+- extendedWaitUntil: { visible: .*Pay rent.*, timeout: 20000 }
+- takeScreenshot: 08-tasks
+- tapOn: More
+- extendedWaitUntil: { visible: .*iPhone Tester.*, timeout: 20000 }
+- takeScreenshot: 09-more

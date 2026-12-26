@@ -11,7 +11,7 @@ import { Progress } from '@/components/ui/money';
 import { useEarlyFile } from '@/components/ui/use-early-file';
 import { cn } from '@/lib/cn';
 import { shortDay } from '@/lib/dates';
-import { readReceipt, type ReceiptGuess } from '@/modules/finance/receipt';
+import { readReceipt, type ReceiptGuess } from '@nestedflow/domain/finance';
 import {
   findBillMatchesAction,
   saveScannedBillAction,

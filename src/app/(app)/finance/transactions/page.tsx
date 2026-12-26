@@ -13,7 +13,7 @@ import { cn } from '@/lib/cn';
 import { shortDay } from '@/lib/dates';
 import { paginate, paginationSchema } from '@/lib/query';
 import { todayFor } from '@/modules/dashboard/service';
-import { AUTO_CATEGORIES } from '@/modules/finance/categorize';
+import { AUTO_CATEGORIES } from '@nestedflow/domain/finance';
 import { ledgerFilter, ledgerParamsSchema, ledgerQuery } from '@/modules/finance/ledger';
 import { SUGGESTED_CATEGORIES } from '@/modules/finance/recurring';
 import * as repo from '@/modules/finance/repository';

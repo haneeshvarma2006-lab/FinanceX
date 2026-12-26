@@ -5,6 +5,8 @@ on:
     branches: ['**']
     paths:
       - 'apps/mobile/**'
+      - 'packages/**'
+      - 'src/app/api/**'
       - '.github/workflows/ios.yml'
   workflow_dispatch:
 
@@ -13,8 +15,107 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # A real iPhone needs a paid Apple account, so this stops at Apple's simulator.
   simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      APP: dev.workers.skrally.nestedflow
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the app for the server below
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_ORIGIN: http://localhost:3100
+          NODE_ENV: production
+        run: |
+          pnpm run prebuild -p ios
+          cd ios
+          pod install
+          set -o pipefail
+          xcodebuild -workspace NestedFlow.xcworkspace -scheme NestedFlow -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet 2>&1 | grep -v "warning:" | tail -60
+
+      - name: Start the website
+        run: |
+          pnpm cf:build
+          pnpm db:migrate:local --persist-to .wrangler/e2e
+          nohup pnpm exec wrangler dev --env local --env-file tests/e2e/worker.env \
+            --persist-to .wrangler/e2e --ip 127.0.0.1 --port 3100 > /tmp/server.log 2>&1 &
+          curl -fsS --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:3100/api/health
+
+      - name: Put a statement and a photo of a bill on the phone
+        run: |
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          phone=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]+\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}')
+          echo "PHONE=$phone" >> "$GITHUB_ENV"
+          xcrun simctl boot "$phone"
+          xcrun simctl bootstatus "$phone"
+          xcrun simctl install "$phone" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/NestedFlow.app
+          xcrun simctl addmedia "$phone" tests/fixtures/bill.jpg
+          # The folder of "On My iPhone" is made when Files is first opened.
+          xcrun simctl launch "$phone" com.apple.DocumentsApp
+          for _ in $(seq 20); do
+            files=$(find ~/Library/Developer/CoreSimulator/Devices/"$phone"/data/Containers/Shared/AppGroup -maxdepth 2 -name 'File Provider Storage' | head -1)
+            [ -n "$files" ] && break
+            sleep 2
+          done
+          cp tests/fixtures/statements/savings-locked.pdf "$files/statement.pdf"
+          xcrun simctl terminate "$phone" com.apple.DocumentsApp
+
+      - name: Use the app
+        run: |
+          mkdir -p /tmp/shots && cd /tmp/shots
+          export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_DRIVER_STARTUP_TIMEOUT=180000
+          ~/.maestro/bin/maestro --device "$PHONE" test "$GITHUB_WORKSPACE/apps/mobile/test/iphone.yaml"
+          xcrun simctl ui "$PHONE" appearance dark
+          sleep 3
+          xcrun simctl io "$PHONE" screenshot 10-dark.png
+
+      - name: What it looked like when it stopped
+        if: failure()
+        run: |
+          mkdir -p /tmp/shots
+          xcrun simctl io "$PHONE" screenshot /tmp/shots/99-stopped.png || true
+          MAESTRO_CLI_NO_ANALYTICS=1 ~/.maestro/bin/maestro --device "$PHONE" hierarchy 2>/dev/null | grep -E '"(accessibilityText|title|value|text)" : "[^"]' | cut -c1-160 | head -80 || true
+          tail -30 /tmp/server.log || true
+
+      - name: The pictures, small, in the log
+        if: always()
+        run: |
+          cd /tmp/shots 2>/dev/null || exit 0
+          for f in *.png; do
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 390 "$f" --out /tmp/small.jpg > /dev/null
+            echo "PICTURE ${f%.png} $(base64 -i /tmp/small.jpg | tr -d '\n')"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screens
+          path: /tmp/shots
+          retention-days: 7
+
+  # The app for a real iPhone, not signed: only an Apple developer account can do that.
+  iphone:
     runs-on: macos-26
     timeout-minutes: 60
 
@@ -32,7 +133,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Build the app
+      - name: Build
         working-directory: apps/mobile
         env:
           NODE_ENV: production
@@ -42,18 +143,15 @@ jobs:
           pod install
           set -o pipefail
           xcodebuild -workspace NestedFlow.xcworkspace -scheme NestedFlow -configuration Release \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO -quiet 2>&1 | grep -v "warning:" | tail -60
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | grep -v "warning:" | tail -60
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/NestedFlow.app Payload/
+          zip -qry nested-flow-unsigned.ipa Payload
+          ls -l nested-flow-unsigned.ipa
 
-      - name: Open it and see that it stays open
-        working-directory: apps/mobile/ios
-        run: |
-          phone=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [^(]+\([0-9A-F-]{36}\)' | grep -oE '[0-9A-F-]{36}')
-          xcrun simctl boot "$phone"
-          xcrun simctl bootstatus "$phone"
-          xcrun simctl install "$phone" build/Build/Products/Release-iphonesimulator/NestedFlow.app
-          xcrun simctl launch "$phone" dev.workers.skrally.nestedflow
-          sleep 15
-          mkdir -p /tmp/shots
-          xcrun simctl io "$phone" screenshot /tmp/shots/01-open.png
-          xcrun simctl spawn "$phone" launchctl list | grep dev.workers.skrally.nestedflow
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nested-flow-iphone-unsigned
+          path: apps/mobile/ios/nested-flow-unsigned.ipa
+          retention-days: 30

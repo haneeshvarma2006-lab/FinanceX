@@ -7,8 +7,8 @@ token kept in the phone's keystore.
 
 **In it:** sign-in and sign-up, with Google once the server has its keys, Today,
 tasks, habits, accounts, payments and transfers, budgets, bills, automatic
-tracking, goals, notes, the trading journal, account deletion. **Not yet:**
-statement import, bill scanning, rules, working offline.
+tracking, statement import, bill scanning, goals, notes, the trading journal,
+account deletion. **Not yet:** rules, working offline.
 
 ## Google sign-in
 
@@ -26,6 +26,14 @@ private address. No iPhone app can do this: Apple does not allow it.
 
 Some phones block the install of apps that can read notifications when they do
 not come from a store. `-PnoAlerts` builds one that cannot read them at all.
+
+## Statements and bills
+
+`modules/reader` reads them on the phone: a PDF's words with PDFBox on Android
+and PDFKit on iPhone, a photo with ML Kit and with Apple's Vision. Both give
+words and where they are printed; `packages/domain/src/finance` turns those into
+payments, for the website too. Only the payments go to the server, never the file.
+ML Kit would report its use to Google; the module's manifest takes that out.
 
 ## Building
 
@@ -50,7 +58,7 @@ cd android
 ## Tests
 
 `.github/workflows/android.yml` builds the app and uses it on an Android
-emulator (`test/phone.mjs`). The endpoints are covered by
-`tests/integration/phone-app.test.ts`. `.github/workflows/ios.yml` builds the
-iPhone app and checks that it opens on Apple's simulator, no more than that: a
-real iPhone needs a paid Apple developer account.
+emulator (`test/phone.mjs`). `.github/workflows/ios.yml` does the same on Apple's
+simulator (`test/iphone.yaml`) and builds the app for a real iPhone, unsigned: it
+installs on one only after an Apple developer account signs it. The endpoints are
+covered by `tests/integration/phone-app.test.ts`.

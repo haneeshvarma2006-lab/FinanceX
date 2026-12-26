@@ -11,6 +11,8 @@ import * as habit from '@/app/api/v1/habits/[id]/route';
 import * as habits from '@/app/api/v1/habits/route';
 import * as note from '@/app/api/v1/notes/[id]/route';
 import * as notes from '@/app/api/v1/notes/route';
+import * as imports from '@/app/api/v1/imports/route';
+import * as preview from '@/app/api/v1/imports/preview/route';
 import * as bill from '@/app/api/v1/recurring/[id]/route';
 import * as pay from '@/app/api/v1/recurring/[id]/pay/route';
 import * as bills from '@/app/api/v1/recurring/route';
@@ -222,6 +224,49 @@ describe('what the phone app needs', () => {
     ]);
     expect((await call(bill.DELETE as Route, other, undefined, data[0].id)).status).toBe(404);
     expect((await call(bill.DELETE as Route, token, undefined, data[0].id)).status).toBe(200);
+  });
+
+  it('imports a statement once, and knows next time how a place was filed', async () => {
+    const token = await join('import@example.com');
+    const { data: account } = await call(accounts.POST as Route, token, bank);
+    const row = (day: number, amountMinor: string, more = {}) => ({
+      occurredOn: `2026-10-${String(day).padStart(2, '0')}`,
+      amountMinor,
+      description: 'Ravi Kumar',
+      narration: 'UPI-RAVI KUMAR-RAVI@OKSBI-SBIN0001234'.padEnd(400, 'X'),
+      ...more,
+    });
+    const file = {
+      accountId: account.id,
+      rows: [
+        row(1, '-7500', { category: 'Rent' }),
+        row(2, '500000'),
+        row(3, '-1', { selected: false }),
+      ],
+    };
+    expect((await call(preview.POST as Route, token, file)).data).toEqual({
+      statuses: ['new', 'new', 'new'],
+      known: {},
+    });
+    expect((await call(imports.POST as Route, token, file)).data).toEqual({
+      inserted: 2,
+      skipped: 0,
+    });
+    expect((await call(preview.POST as Route, token, file)).data).toEqual({
+      statuses: ['already-imported', 'already-imported', 'new'],
+      known: { ravikumar: 'Rent' },
+    });
+    expect((await call(imports.POST as Route, token, file)).data).toMatchObject({ inserted: 0 });
+
+    // A long file is more than other requests may send.
+    const long = { ...file, rows: Array.from({ length: 1000 }, (_, i) => row((i % 28) + 1, '-5')) };
+    expect(JSON.stringify(long).length).toBeGreaterThan(400_000);
+    expect((await call(preview.POST as Route, token, long)).status).toBe(200);
+
+    const stranger = await join('import-stranger@example.com');
+    expect((await call(preview.POST as Route, stranger, file)).status).toBe(404);
+    expect((await call(imports.POST as Route, stranger, file)).status).toBe(404);
+    expect((await call(imports.POST as Route, null, file)).status).toBe(403);
   });
 
   it('moves money between two accounts without losing any', async () => {

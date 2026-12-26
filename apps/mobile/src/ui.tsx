@@ -391,6 +391,7 @@ export function Row({
   first,
   onPress,
   done,
+  checked,
 }: {
   title: string;
   detail?: string;
@@ -399,13 +400,16 @@ export function Row({
   first?: boolean;
   onPress?: () => void;
   done?: boolean;
+  /** For a row that is ticked by a press. */
+  checked?: boolean;
 }) {
   const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={checked !== undefined ? 'checkbox' : onPress ? 'button' : undefined}
+      accessibilityState={checked === undefined ? undefined : { checked, disabled: !onPress }}
       android_ripple={{ color: colors.borderSubtle }}
       style={({ pressed }) => ({
         flexDirection: 'row',

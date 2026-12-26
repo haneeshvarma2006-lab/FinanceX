@@ -1,4 +1,4 @@
-import { parseAmount, type Currency } from '@nestedflow/domain/money';
+import { parseAmount, type Currency } from '../money/index';
 
 /**
  * Bank statement import: reading a CSV export into ledger rows.
@@ -228,6 +228,13 @@ export function findHeaderRow(rows: readonly string[][]): number {
     if (looksLikeHeader(rows[i]!)) return i;
   }
   return 0;
+}
+
+/** A CSV export's table, without the bank's address and totals above its header. */
+export function tableFromCsv(text: string): { header: string[]; body: string[][] } {
+  const rows = parseCsv(text);
+  const at = findHeaderRow(rows);
+  return { header: rows[at] ?? [], body: rows.slice(at + 1).filter((r) => r.length >= 2) };
 }
 
 /**

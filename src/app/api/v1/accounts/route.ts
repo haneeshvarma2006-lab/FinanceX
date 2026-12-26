@@ -1,6 +1,6 @@
 import { authenticated, readBody } from '@/lib/api/handler';
 import { ok } from '@/lib/result';
-import { AUTO_CATEGORIES } from '@/modules/finance/categorize';
+import { AUTO_CATEGORIES } from '@nestedflow/domain/finance';
 import * as repo from '@/modules/finance/repository';
 import * as finance from '@/modules/finance/service';
 import { accountSchema } from '@/modules/finance/validators';

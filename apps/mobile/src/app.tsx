@@ -28,6 +28,7 @@ import {
   PaymentScreen,
 } from './screens/finance';
 import { AddGoalScreen, GoalScreen, GoalsScreen } from './screens/goals';
+import { ImportScreen } from './screens/import';
 import { DeleteAccountScreen, MoreScreen } from './screens/more';
 import { NoteScreen, NotesScreen } from './screens/notes';
 import {
@@ -190,6 +191,11 @@ export default function App() {
                 name="AddPayment"
                 component={AddPaymentScreen}
                 options={{ title: 'Add a payment', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen
+                name="Import"
+                component={ImportScreen}
+                options={{ title: 'Import a statement' }}
               />
               <Stack.Screen
                 name="Payment"

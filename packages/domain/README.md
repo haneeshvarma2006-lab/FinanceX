@@ -14,6 +14,7 @@ mobile app at all.
 | Module                    | Guards                                                        |
 | ------------------------- | ------------------------------------------------------------- |
 | `money`                   | Integer minor units; exact parsing, formatting and allocation |
+| `finance`                 | Bank statements, bills and payees read into payments          |
 | `trading/decimal`         | 8-decimal market quantities and prices                        |
 | `trading/pnl`             | Long/short P&L, fees, partial fills, R-multiple, drawdown     |
 | `productivity/streaks`    | Habit streaks across backfill, deletion and timezone change   |

@@ -116,9 +116,10 @@ export function authenticated<T>(handler: Handler<T>) {
 export async function readBody<S extends z.ZodTypeAny>(
   request: Request,
   schema: S,
+  limit = MAX_BODY_BYTES,
 ): Promise<Result<z.infer<S>>> {
   const declared = request.headers.get('content-length');
-  if (declared && Number(declared) > MAX_BODY_BYTES) {
+  if (declared && Number(declared) > limit) {
     return {
       ok: false,
       error: { kind: 'invalid', message: 'That request body is too large.' },
@@ -128,7 +129,7 @@ export async function readBody<S extends z.ZodTypeAny>(
   let raw: unknown;
   try {
     const text = await request.text();
-    if (text.length > MAX_BODY_BYTES) {
+    if (text.length > limit) {
       return {
         ok: false,
         error: { kind: 'invalid', message: 'That request body is too large.' },

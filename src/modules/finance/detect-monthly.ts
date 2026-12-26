@@ -1,4 +1,4 @@
-import { canonicalKeys, merchantKey, samePlace } from './categorize';
+import { canonicalKeys, merchantKey, samePlace } from '@nestedflow/domain/finance';
 import { daysUntil, nextDue } from './recurring';
 
 /**

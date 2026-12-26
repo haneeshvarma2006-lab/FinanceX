@@ -8,6 +8,7 @@ export type Screens = {
   Goal: { id: string };
   AddHabit: undefined;
   AddPayment: undefined;
+  Import: undefined;
   Budgets: undefined;
   Budget: { budget?: Budget };
   Bills: undefined;

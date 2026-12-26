@@ -13,9 +13,14 @@ import { daysUntil, dueLabel, monthStart, nextDue, type Cadence } from './recurr
 import type { Account, Budget, Category, Subscription, Transaction } from './schema';
 import * as repo from './repository';
 import { readAlert } from './alert';
-import { merchantKey, samePlace, suggestCategory } from './categorize';
+import {
+  merchantKey,
+  samePlace,
+  suggestCategory,
+  importKeys,
+  type ImportRowStatus,
+} from '@nestedflow/domain/finance';
 import { detectMonthly, type MonthlyCandidate } from './detect-monthly';
-import { importKeys, type ImportRowStatus } from './statement';
 import type {
   AccountInput,
   StatementImportInput,

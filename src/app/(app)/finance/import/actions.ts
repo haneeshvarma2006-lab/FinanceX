@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/auth/current-user';
 import * as finance from '@/modules/finance/service';
-import type { ImportRowStatus } from '@/modules/finance/statement';
+import type { ImportRowStatus } from '@nestedflow/domain/finance';
 import { statementImportSchema } from '@/modules/finance/validators';
 
 type Rows = { occurredOn: string; amountMinor: string; description: string; selected: boolean }[];

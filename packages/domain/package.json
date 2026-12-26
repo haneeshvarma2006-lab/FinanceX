@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./finance": "./src/finance/index.ts",
     "./money": "./src/money/index.ts",
     "./trading": "./src/trading/index.ts",
     "./productivity": "./src/productivity/index.ts"

@@ -19,6 +19,7 @@ import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import CreditCard from 'lucide-react-native/icons/credit-card';
+import FileUp from 'lucide-react-native/icons/file-up';
 import HandCoins from 'lucide-react-native/icons/hand-coins';
 import Landmark from 'lucide-react-native/icons/landmark';
 import PiggyBank from 'lucide-react-native/icons/piggy-bank';
@@ -66,6 +67,7 @@ import {
   Text,
   useSave,
 } from '../ui';
+import { ScanBill } from './scan';
 
 const PAGE = 50;
 const KINDS = [
@@ -348,6 +350,13 @@ export function FinanceScreen() {
               right={<ChevronRight size={20} color={colors.textMuted} />}
               onPress={() => navigate('AutoTracking')}
             />
+            <Row
+              left={<Tile icon={FileUp} size={40} />}
+              title="Import a statement"
+              detail="A month from your bank’s PDF or CSV"
+              right={<ChevronRight size={20} color={colors.textMuted} />}
+              onPress={() => navigate('Import')}
+            />
           </Card>
 
           {(first.data || !first.error) && (
@@ -358,7 +367,7 @@ export function FinanceScreen() {
                 <Empty
                   icon={ReceiptText}
                   title="No payments yet"
-                  text="Tap the plus to write one down, or turn on auto tracking."
+                  text="Tap the plus to write one down or scan a bill, or import a bank statement."
                 />
               ) : (
                 payments.map((payment, i) => {
@@ -549,6 +558,7 @@ export function AddPaymentScreen() {
   const asChoice = (accounts: Money['accounts']) =>
     accounts.map((a) => ({ value: a.id, label: a.name, icon: kindOf(a.kind).icon }));
   const message = form.message('amount', 'description');
+  const currency = data?.accounts.find((a) => a.id === accountId)?.currency ?? user.baseCurrency;
 
   return (
     <FormScreen
@@ -595,10 +605,21 @@ export function AddPaymentScreen() {
       />
       <AmountField
         value={amount}
-        currency={data?.accounts.find((a) => a.id === accountId)?.currency ?? user.baseCurrency}
+        currency={currency}
         onChangeText={setAmount}
         error={form.at('amount')}
       />
+      {kind === 'expense' && (
+        <ScanBill
+          currency={currency}
+          onRead={(bill) => {
+            setAmount(bill.total ?? '');
+            setDescription(bill.merchant ?? '');
+            setDay(bill.date ?? isoDay());
+            setCategory(data?.spendingNames.find((name) => name === bill.categoryHint) ?? '');
+          }}
+        />
+      )}
       {!moving && (
         <Field
           label={kind === 'expense' ? 'Paid to' : 'From'}

@@ -1,4 +1,4 @@
-import { tableFromPdf, type PdfTable, type PdfText } from '@/modules/finance/statement-pdf';
+import { tableFromPdf, type PdfTable, type PdfText } from '@nestedflow/domain/finance';
 
 /**
  * Reading a statement PDF in the browser.

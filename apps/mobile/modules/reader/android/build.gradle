@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dev.workers.skrally.nestedflow'
+version = '1.0.0'
+
+android {
+  namespace "dev.workers.skrally.nestedflow.reader"
+  defaultConfig {
+    consumerProguardFiles 'proguard-rules.pro'
+  }
+}
+
+dependencies {
+  // Both read on the phone itself. This ML Kit carries its model with it, so nothing is fetched.
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+  implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
+}
