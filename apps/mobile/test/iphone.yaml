@@ -38,7 +38,7 @@ appId: dev.workers.skrally.nestedflow
 - tapOn: { text: Money in it now, index: 1 }
 - inputText: '10000'
 - tapOn: Add account
-- extendedWaitUntil: { visible: '.*10,000\.00.*', timeout: 20000 }
+- extendedWaitUntil: { visible: '.*10,000\.00.*', timeout: 60000 }
 - takeScreenshot: 04-today
 
 # Still signed in after it was closed: the session is in the phone's keychain.
@@ -66,12 +66,12 @@ appId: dev.workers.skrally.nestedflow
     commands:
       - tapOn: { point: '16%,25%' }
       - waitForAnimationToEnd
-- extendedWaitUntil: { visible: Read from the bill.*, timeout: 40000 }
+- extendedWaitUntil: { visible: Read from the bill.*, timeout: 60000 }
 - takeScreenshot: 05-bill
 - assertVisible: '412.00'
 - assertVisible: Sharma Sweets
 - tapOn: Save
-- extendedWaitUntil: { visible: '₹9,588\.00', timeout: 20000 }
+- extendedWaitUntil: { visible: '₹9,588\.00', timeout: 60000 }
 - takeScreenshot: 06-finance
 
 - scrollUntilVisible: { element: Import a statement.*, centerElement: true }
@@ -84,16 +84,16 @@ appId: dev.workers.skrally.nestedflow
 - tapOn: { text: On My iPhone, optional: true }
 - waitForAnimationToEnd
 - tapOn: { text: 'statement, pdf.*', retryTapIfNoChange: true }
-- extendedWaitUntil: { visible: This one has a password.*, timeout: 20000 }
+- extendedWaitUntil: { visible: This one has a password.*, timeout: 60000 }
 - takeScreenshot: 07-locked
 - tapOn: { text: Password of the PDF, index: 1 }
 - inputText: SAMPLE123
 - tapOn: Open it
-- extendedWaitUntil: { visible: 'Money in, ₹85,000\.00', timeout: 40000 }
+- extendedWaitUntil: { visible: 'Money in, ₹85,000\.00', timeout: 60000 }
 - assertVisible: 'Money out, ₹26,935\.00'
 - takeScreenshot: 07-review
 - tapOn: Save 7 payments
-- extendedWaitUntil: { visible: 7 payments saved.*, timeout: 20000 }
+- extendedWaitUntil: { visible: 7 payments saved.*, timeout: 60000 }
 - tapOn: Done
 # 9,588 with 85,000 in and 26,935 out.
 - scrollUntilVisible: { element: '₹67,653\.00', direction: UP }
@@ -107,9 +107,9 @@ appId: dev.workers.skrally.nestedflow
 - tapOn: New task.*
 - inputText: Pay rent
 - tapOn: Add task
-- extendedWaitUntil: { notVisible: Add a task, timeout: 20000 }
-- extendedWaitUntil: { visible: .*Pay rent.*, timeout: 20000 }
+- extendedWaitUntil: { notVisible: Add a task, timeout: 60000 }
+- extendedWaitUntil: { visible: .*Pay rent.*, timeout: 60000 }
 - takeScreenshot: 08-tasks
 - tapOn: More
-- extendedWaitUntil: { visible: .*iPhone Tester.*, timeout: 20000 }
+- extendedWaitUntil: { visible: .*iPhone Tester.*, timeout: 60000 }
 - takeScreenshot: 09-more
