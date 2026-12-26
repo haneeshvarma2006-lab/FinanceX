@@ -32,6 +32,9 @@ appId: dev.workers.skrally.nestedflow
 - tapOn: Add an account
 - tapOn: { text: Name, index: 1 }
 - inputText: Test bank
+# Closes the keyboard, which has the button standing over the next field.
+- pressKey: Enter
+- waitForAnimationToEnd
 - tapOn: { text: Money in it now, index: 1 }
 - inputText: '10000'
 - tapOn: Add account
