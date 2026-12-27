@@ -26,7 +26,7 @@
   "triggers": { "crons": ["30 2 * * *"] },
   "observability": { "enabled": true },
   // Secrets (AUTH_SECRET, CRON_SECRET, …) are set with `wrangler secret put`.
-  "vars": { "TRUST_PROXY_HEADERS": "true", "APP_URL": "https://nested-flow.skrally.workers.dev" },
+  "vars": { "TRUST_PROXY_HEADERS": "true", "APP_URL": "https://nestedflow.pages.dev" },
   "env": {
     // This computer only: development and tests. Never deployed.
     "local": {

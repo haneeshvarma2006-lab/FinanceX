@@ -26,6 +26,14 @@ test('a shared link shows a card with a picture', async ({ page, request }) => {
   expect(response.headers()['content-type']).toBe('image/png');
 });
 
+test('another address forwards pages, and still answers the app', async ({ request }) => {
+  const old = 'http://localhost:3100';
+  const page = await request.get(`${old}/sign-in?next=%2Ftoday`, { maxRedirects: 0 });
+  expect(page.status()).toBe(308);
+  expect(page.headers()['location']).toBe('http://127.0.0.1:3100/sign-in?next=%2Ftoday');
+  expect((await request.get(`${old}/api/health`, { maxRedirects: 0 })).status()).toBe(200);
+});
+
 test('every mockup figure is labelled as example data', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Example data', { exact: true })).toBeVisible();

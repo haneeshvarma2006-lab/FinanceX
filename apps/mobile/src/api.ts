@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 
 /** EXPO_PUBLIC_ORIGIN points a test build at a local server. */
-export const ORIGIN = process.env.EXPO_PUBLIC_ORIGIN ?? 'https://nested-flow.skrally.workers.dev';
+export const ORIGIN = process.env.EXPO_PUBLIC_ORIGIN ?? 'https://nestedflow.pages.dev';
 
 /** What Settings on the website calls this phone, so it can be signed out from there. */
 export const DEVICE = Platform.OS === 'ios' ? 'iPhone app' : 'Android app';

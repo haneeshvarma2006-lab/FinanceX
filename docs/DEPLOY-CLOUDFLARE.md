@@ -50,6 +50,16 @@ Worker's Settings → Variables and secrets. `.env.example` explains every one.
 Google's redirect address is `${APP_URL}/api/auth/google/callback`. When the
 address of the site changes, change `APP_URL` in `wrangler.jsonc` too.
 
+## The address
+
+The site is at `nestedflow.pages.dev`. That is a Cloudflare Pages project with
+one file, `cloudflare/pages/_worker.js`, which hands every request to the Worker
+through a service binding called `APP`. It only needs deploying again if that
+file changes:
+`npx wrangler pages deploy cloudflare/pages --project-name nestedflow --branch main`.
+The Worker's own `workers.dev` address sends pages to `APP_URL` and still answers
+`/api/`, for apps installed before the move.
+
 ## Checking and undoing
 
 - `/api/health` says whether the settings, database and migrations are right.

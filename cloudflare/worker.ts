@@ -4,7 +4,18 @@ import app from '../.open-next/worker.js';
 type Env = { APP_URL: string; CRON_SECRET?: string };
 
 const worker = {
-  fetch: app.fetch,
+  /** Pages live at APP_URL only. The API answers at the old address too, for apps already installed. */
+  fetch(request: Request, env: Env, ctx: unknown): Response | Promise<Response> {
+    const url = new URL(request.url);
+    if (
+      request.method === 'GET' &&
+      url.host !== new URL(env.APP_URL).host &&
+      !url.pathname.startsWith('/api/')
+    ) {
+      return Response.redirect(new URL(url.pathname + url.search, env.APP_URL).toString(), 308);
+    }
+    return app.fetch(request, env, ctx);
+  },
 
   /** The daily bill reminders: the app's own guarded route. */
   async scheduled(_event: unknown, env: Env, ctx: unknown) {
