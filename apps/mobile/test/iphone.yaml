@@ -113,3 +113,23 @@ appId: dev.workers.skrally.nestedflow
 - tapOn: More
 - extendedWaitUntil: { visible: .*iPhone Tester.*, timeout: 60000 }
 - takeScreenshot: 09-more
+
+# Pressing the middle of the month shows that day in place of the month's name.
+- tapOn: Finance
+- waitForAnimationToEnd
+- scrollUntilVisible: { element: Spending by day, centerElement: true }
+- takeScreenshot: 10-month
+- tapOn: Spending by day
+- waitForAnimationToEnd
+- takeScreenshot: 10-day
+- scrollUntilVisible: { element: Search payments, centerElement: true }
+- takeScreenshot: 11-list
+- tapOn: Search payments
+- waitForAnimationToEnd
+- tapOn: Search payments
+- inputText: swiggy
+- extendedWaitUntil: { visible: '\d payments? · .* out', timeout: 60000 }
+- takeScreenshot: 11-search
+- tapOn: Unsorted
+- waitForAnimationToEnd
+- takeScreenshot: 11-unsorted

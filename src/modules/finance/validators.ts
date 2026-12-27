@@ -107,4 +107,10 @@ export const statementImportSchema = z.object({
     .max(2000, 'Import at most 2,000 rows at a time'),
 });
 
+/** Filing everything paid to one place: its merchant key, and the category's name. */
+export const sortPayeeSchema = z.object({
+  key: z.string().regex(/^[a-z0-9]{1,12}$/, 'That place could not be found'),
+  category: z.string().trim().min(1, 'Pick a category').max(60),
+});
+
 export type StatementImportInput = z.infer<typeof statementImportSchema>;

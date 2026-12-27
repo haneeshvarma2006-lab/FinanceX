@@ -196,7 +196,11 @@ const RULES: readonly (readonly [string, RegExp])[] = [
 ];
 
 /** Every name `suggestCategory` can return, in the order the rules use. */
-export const AUTO_CATEGORIES: readonly string[] = RULES.map(([name]) => name);
+export const AUTO_CATEGORIES: readonly string[] = [
+  ...RULES.map(([name]) => name),
+  // Offered but never guessed: a name does not say who the person is.
+  'Friends & family',
+];
 
 /**
  * The category a payment probably belongs to, or null when nothing fits —

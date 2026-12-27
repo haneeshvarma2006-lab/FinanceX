@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Animated, View } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import Banknote from 'lucide-react-native/icons/banknote';
 import BookOpen from 'lucide-react-native/icons/book-open';
@@ -17,10 +17,11 @@ import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
 import ShoppingBasket from 'lucide-react-native/icons/shopping-basket';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
+import Users from 'lucide-react-native/icons/users';
 import Utensils from 'lucide-react-native/icons/utensils';
 import Wallet from 'lucide-react-native/icons/wallet';
 import { useProgress } from './motion';
-import { useColors, type Colors } from './theme';
+import { font, useColors, type Colors } from './theme';
 
 export type Icon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -41,21 +42,30 @@ const CATEGORY: Record<string, Icon> = {
   Health: HeartPulse,
   Entertainment: Clapperboard,
   Education: GraduationCap,
+  'Friends & family': Users,
   Insurance: ShieldCheck,
   Investments: TrendingUp,
   'EMI & loans': Landmark,
 };
 export const categoryIcon = (name?: string): Icon => CATEGORY[name ?? ''] ?? Wallet;
 
-/** A picture on a soft square: what a row is about, at a glance. */
+const TONES = ['accentBrand', 'positive', 'warning', 'accentHabits', 'accentTrading'] as const;
+/** The same name always has the same colour. */
+export const toneOf = (name: string): keyof Colors =>
+  TONES[
+    [...name.toLowerCase()].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 9973, 7) % TONES.length
+  ]!;
+
+/** A picture on a soft square, or a name's first letter: what a row is about, at a glance. */
 export function Tile({
   icon: Picture,
+  letterOf,
   tone = 'accentBrand',
-  soft = 'accentSoft',
+  soft = tone === 'accentBrand' ? 'accentSoft' : undefined,
   size = 44,
-}: {
-  icon: Icon;
+}: ({ icon: Icon; letterOf?: undefined } | { icon?: undefined; letterOf: string }) & {
   tone?: keyof Colors;
+  /** Left out, it is a wash of the tone. */
   soft?: keyof Colors;
   size?: number;
 }) {
@@ -68,10 +78,20 @@ export function Tile({
         borderRadius: size * 0.34,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: colors[soft],
+        backgroundColor: soft ? colors[soft] : colors[tone].replace(/[\d.]+\)$/, '0.12)'),
       }}
     >
-      <Picture size={size * 0.46} color={colors[tone]} strokeWidth={2} />
+      {Picture ? (
+        <Picture size={size * 0.46} color={colors[tone]} strokeWidth={2} />
+      ) : (
+        <Text
+          aria-hidden
+          allowFontScaling={false}
+          style={{ fontFamily: font.semibold, fontSize: size * 0.42, color: colors[tone] }}
+        >
+          {[...(letterOf ?? '').trim()][0]?.toUpperCase()}
+        </Text>
+      )}
     </View>
   );
 }

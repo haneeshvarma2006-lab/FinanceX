@@ -37,6 +37,7 @@ import { AddGoalScreen, GoalScreen, GoalsScreen } from './screens/goals';
 import { ImportScreen } from './screens/import';
 import { DeleteAccountScreen, MoreScreen } from './screens/more';
 import { NoteScreen, NotesScreen } from './screens/notes';
+import { PaymentsScreen } from './screens/payments';
 import {
   AddBillScreen,
   BillScreen,
@@ -44,6 +45,7 @@ import {
   BudgetScreen,
   BudgetsScreen,
 } from './screens/plans';
+import { SortScreen } from './screens/sort';
 import { AddTaskScreen, TasksScreen } from './screens/tasks';
 import { AddHabitScreen, TodayScreen } from './screens/today';
 import {
@@ -234,6 +236,16 @@ export default function App() {
                 name="Payment"
                 component={PaymentScreen}
                 options={{ title: 'Payment' }}
+              />
+              <Stack.Screen
+                name="Payments"
+                component={PaymentsScreen}
+                options={({ route }) => ({ title: route.params?.title ?? 'Payments' })}
+              />
+              <Stack.Screen
+                name="Sort"
+                component={SortScreen}
+                options={{ title: 'Sort payments' }}
               />
               <Stack.Screen
                 name="AddAccount"

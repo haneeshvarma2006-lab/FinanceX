@@ -19,6 +19,10 @@ export type Screens = {
   Note: { note?: Note };
   AddAccount: undefined;
   Payment: { payment: Transaction };
+  /** All payments, or those of one account, category (`none` is no category) or stretch of days. */
+  Payments:
+    { title?: string; account?: string; category?: string; from?: string; to?: string } | undefined;
+  Sort: undefined;
   AutoTracking: undefined;
   AddTradingAccount: undefined;
   AddTrade: undefined;

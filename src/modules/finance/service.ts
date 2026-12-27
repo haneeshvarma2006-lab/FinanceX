@@ -13,6 +13,7 @@ import { daysUntil, dueLabel, monthStart, nextDue, type Cadence } from './recurr
 import type { Account, Budget, Category, Subscription, Transaction } from './schema';
 import * as repo from './repository';
 import {
+  canonicalKeys,
   merchantKey,
   samePlace,
   suggestCategory,
@@ -531,6 +532,31 @@ export async function knownCategories(userId: string): Promise<Record<string, st
     if (!out[key] || value.count > out[key]!.count) out[key] = value;
   }
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.category]));
+}
+
+/**
+ * Spending with no category, one row per place, most often paid first:
+ * spellings the bank shortened differently count as the same place.
+ */
+export async function unsortedPlaces(userId: string, from: string, to: string, currency: string) {
+  const unsorted = await repo.uncategorisedPayeesIn(userId, from, to, currency);
+  const places = new Map<
+    string,
+    { key: string; name: string; count: number; spentMinor: bigint }
+  >();
+  const canonical = canonicalKeys(unsorted.map((p) => merchantKey(p.name)));
+  for (const p of unsorted) {
+    const key = canonical.get(merchantKey(p.name));
+    if (!key) continue;
+    const place = places.get(key) ?? { key, name: p.name, count: 0, spentMinor: 0n };
+    place.count += p.count;
+    place.spentMinor += p.spentMinor;
+    if (p.name.length > place.name.length) place.name = p.name;
+    places.set(key, place);
+  }
+  return [...places.values()].sort(
+    (a, b) => b.count - a.count || (b.spentMinor > a.spentMinor ? 1 : -1),
+  );
 }
 
 /**

@@ -1,6 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Animated,
   Pressable,
   ScrollView,
   TextInput,
@@ -10,7 +9,6 @@ import {
 } from 'react-native';
 import { useNavigation, type RouteProp, type StaticScreenProps } from '@react-navigation/native';
 import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
-import ArrowLeftRight from 'lucide-react-native/icons/arrow-left-right';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import Banknote from 'lucide-react-native/icons/banknote';
 import BellRing from 'lucide-react-native/icons/bell-ring';
@@ -18,16 +16,20 @@ import CalendarClock from 'lucide-react-native/icons/calendar-clock';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import Circle from 'lucide-react-native/icons/circle';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
 import CreditCard from 'lucide-react-native/icons/credit-card';
 import FileUp from 'lucide-react-native/icons/file-up';
 import HandCoins from 'lucide-react-native/icons/hand-coins';
 import Landmark from 'lucide-react-native/icons/landmark';
+import ListChecks from 'lucide-react-native/icons/list-checks';
 import PiggyBank from 'lucide-react-native/icons/piggy-bank';
 import Plus from 'lucide-react-native/icons/plus';
 import ReceiptText from 'lucide-react-native/icons/receipt-text';
+import Search from 'lucide-react-native/icons/search';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Wallet from 'lucide-react-native/icons/wallet';
-import { readAlert, suggestCategory } from '@nestedflow/domain/finance';
+import { merchantKey, readAlert, samePlace, suggestCategory } from '@nestedflow/domain/finance';
 import { parseAmount } from '@nestedflow/domain/money';
 import { alerts } from '../alerts';
 import {
@@ -37,18 +39,18 @@ import {
   type Budget,
   type Dashboard,
   type Money,
-  type Page,
+  type Payments,
+  type Spending,
   type Transaction,
+  type Unsorted,
 } from '../api';
 import { categoryIcon, Tile } from '../art';
 import { billsText, budgetsText, isoDay, money, shortDay } from '../format';
-import { spending } from '../spending';
-import { feel, Press, Rise, useProgress } from '../motion';
+import { feel, Press, Rise } from '../motion';
 import type { Screens } from '../nav';
 import { useAccount } from '../session';
 import { font, useColors } from '../theme';
 import {
-  Amount,
   Button,
   Card,
   Choice,
@@ -69,9 +71,11 @@ import {
   Text,
   useSave,
 } from '../ui';
+import { PaymentRow, PaymentTile } from './payments';
 import { Same, samePayment, ScanBill } from './scan';
+import { WhereItWent } from './where-it-went';
 
-const PAGE = 50;
+const LATEST = 10;
 const KINDS = [
   { value: 'bank', label: 'Bank', icon: Landmark },
   { value: 'cash', label: 'Cash', icon: Banknote },
@@ -82,9 +86,6 @@ const KINDS = [
 ];
 export const kindOf = (kind?: string) =>
   KINDS.find((k) => k.value === kind) ?? { label: kind ?? '', icon: Wallet };
-
-const paymentIcon = (kind: Transaction['kind'], category?: string) =>
-  kind === 'income' ? ArrowDownLeft : kind === 'transfer' ? ArrowLeftRight : categoryIcon(category);
 
 function Accounts({ accounts }: { accounts: Money['accounts'] }) {
   const { navigate } = useNavigation();
@@ -118,9 +119,11 @@ function Accounts({ accounts }: { accounts: Money['accounts'] }) {
         }}
       >
         {accounts.map((account) => (
-          <View
+          <Press
             key={account.id}
-            accessible
+            accessibilityRole="button"
+            accessibilityHint="Shows its payments"
+            onPress={() => navigate('Payments', { title: account.name, account: account.id })}
             style={[card, { backgroundColor: colors.surfaceRaised }, LIFT]}
           >
             <Tile icon={kindOf(account.kind).icon} size={40} />
@@ -130,7 +133,7 @@ function Accounts({ accounts }: { accounts: Money['accounts'] }) {
               </Text>
               <Text weight="semibold">{money(account.balanceMinor, account.currency)}</Text>
             </View>
-          </View>
+          </Press>
         ))}
         <Press
           onPress={() => navigate('AddAccount')}
@@ -154,122 +157,36 @@ function Accounts({ accounts }: { accounts: Money['accounts'] }) {
   );
 }
 
-function Bar({ share }: { share: number }) {
-  const colors = useColors();
-  const drawn = useProgress(Math.max(share, 0.02), {
-    delay: 150,
-    duration: 700,
-    native: false,
-  });
-  return (
-    <View
-      style={{
-        height: 6,
-        borderRadius: 3,
-        backgroundColor: colors.surfaceOverlay,
-      }}
-    >
-      <Animated.View
-        style={{
-          height: 6,
-          borderRadius: 3,
-          backgroundColor: colors.accentBrand,
-          width: drawn.interpolate({
-            inputRange: [0, 1],
-            outputRange: ['0%', '100%'],
-          }),
-        }}
-      />
-    </View>
-  );
-}
-
-/** Up to 30 days of spending, from the payments already on this phone. */
-function WhereItWent(props: {
-  payments: Transaction[];
-  hasOlder: boolean;
-  category: Map<string, string>;
-}) {
-  const { baseCurrency } = useAccount().user;
-  const today = isoDay();
-  const { from, total, rows, skipped } = spending({ ...props, currency: baseCurrency, today });
-  if (total <= 0n) return null;
-  const most = rows.reduce((max, [, spent]) => (spent > max ? spent : max), 1n);
-
-  return (
-    <Card order={1} title="Where it went">
-      <View style={{ padding: 18, gap: 20 }}>
-        <View style={{ gap: 2 }}>
-          <Text size="title" weight="bold" numberOfLines={1} adjustsFontSizeToFit>
-            {money(String(total), baseCurrency)}
-          </Text>
-          <Text size="small" tone="textMuted">
-            {from === today ? 'Today' : `${shortDay(from)} to today`}
-            {skipped && `, only ${baseCurrency}`}
-          </Text>
-        </View>
-        {rows.map(([name, spent]) => (
-          <View key={name} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Tile icon={categoryIcon(name)} size={40} />
-            <View style={{ flex: 1, gap: 8 }}>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                <Text size="small" weight="medium" style={{ flex: 1 }}>
-                  {name}
-                </Text>
-                <Text size="small" weight="semibold">
-                  {money(String(spent), baseCurrency)}
-                </Text>
-              </View>
-              <Bar share={Number((spent * 1000n) / most) / 1000} />
-            </View>
-          </View>
-        ))}
-      </View>
-    </Card>
-  );
-}
-
 export function FinanceScreen() {
   const { navigate } = useNavigation();
   const colors = useColors();
+  const { baseCurrency } = useAccount().user;
   const dashboard = useApi<Dashboard>('dashboard');
   const accounts = useApi<Money>('accounts');
-  const first = useApi<Page<Transaction>>(`transactions?pageSize=${PAGE}`);
-  const [more, setMore] = useState<Page<Transaction> | null>(null);
+  const latest = useApi<Payments>(`transactions?pageSize=${LATEST}`);
   const budgets = useApi<Budget[]>('budgets');
   const bills = useApi<Bill[]>('recurring');
-  const loading = useSave();
-  // A fresh first page may have moved every row: older ones are asked for again.
-  useEffect(() => setMore(null), [first.data]);
+  const unsorted = useApi<Unsorted[]>('unsorted');
+  // Opens on the last month that has anything: a statement is often about an older one.
+  const [turned, setMonth] = useState<string | null>(null);
+  const month = turned ?? (latest.data?.items[0]?.occurredOn ?? isoDay()).slice(0, 7);
+  const spending = useApi<Spending>(`spending?month=${month}`);
 
   const totals = dashboard.data?.finance;
-  const payments = [...(first.data?.items ?? []), ...(more?.items ?? [])];
-  const last = more ?? first.data;
+  const payments = latest.data?.items ?? [];
   const category = new Map(accounts.data?.categories.map((c) => [c.id, c.name]));
   const refreshAll = () =>
-    Promise.all([
-      dashboard.refresh(),
-      accounts.reload(),
-      first.reload(),
-      budgets.reload(),
-      bills.reload(),
-    ]);
-
-  const showMore = () =>
-    loading.save(async () => {
-      const page = (last?.page ?? 1) + 1;
-      const next = await api<Page<Transaction>>(
-        'GET',
-        `transactions?pageSize=${PAGE}&page=${page}`,
-      );
-      setMore({ ...next, items: [...(more?.items ?? []), ...next.items] });
-    });
+    Promise.all(
+      [dashboard, accounts, latest, budgets, bills, unsorted, spending].map((one) =>
+        one === dashboard ? dashboard.refresh() : one.reload(),
+      ),
+    );
 
   const none = accounts.data?.accounts.length === 0;
   return (
     <Screen
       title="Finance"
-      error={accounts.error ?? first.error ?? dashboard.error}
+      error={accounts.error ?? latest.error ?? dashboard.error}
       refreshing={dashboard.refreshing}
       onRefresh={refreshAll}
       action={
@@ -323,11 +240,37 @@ export function FinanceScreen() {
         <>
           <Accounts accounts={accounts.data.accounts} />
 
-          <WhereItWent payments={payments} hasOlder={!!last?.hasNext} category={category} />
+          {payments.length > 0 && (
+            <WhereItWent
+              month={month}
+              onMonth={setMonth}
+              spending={spending.data}
+              error={spending.error}
+              only={
+                accounts.data.accounts.some((a) => a.currency !== baseCurrency)
+                  ? baseCurrency
+                  : undefined
+              }
+            />
+          )}
 
           <Card order={2}>
+            {!!unsorted.data?.length && (
+              <Row
+                first
+                left={<Tile icon={ListChecks} size={40} tone="warning" />}
+                title="Sort your payments"
+                detail={
+                  unsorted.data.length === 1
+                    ? '1 name has no category'
+                    : `${unsorted.data.length} names have no category`
+                }
+                right={<ChevronRight size={20} color={colors.textMuted} />}
+                onPress={() => navigate('Sort')}
+              />
+            )}
             <Row
-              first
+              first={!unsorted.data?.length}
               left={<Tile icon={PiggyBank} size={40} />}
               title="Budgets"
               detail={budgetsText(budgets.data)}
@@ -361,9 +304,21 @@ export function FinanceScreen() {
             />
           </Card>
 
-          {(first.data || !first.error) && (
-            <Card order={3} title="Payments">
-              {!first.data ? (
+          {(latest.data || !latest.error) && (
+            <Card
+              order={3}
+              title="Payments"
+              action={
+                payments.length > 0 && (
+                  <IconButton
+                    icon={Search}
+                    label="Search payments"
+                    onPress={() => navigate('Payments')}
+                  />
+                )
+              }
+            >
+              {!latest.data ? (
                 <Loading />
               ) : payments.length === 0 ? (
                 <Empty
@@ -372,60 +327,22 @@ export function FinanceScreen() {
                   text="Tap the plus to write one down or scan a bill, or import a bank statement."
                 />
               ) : (
-                payments.map((payment, i) => {
-                  const newDay = payment.occurredOn !== payments[i - 1]?.occurredOn;
-                  const name = category.get(payment.categoryId ?? '');
-                  return (
-                    <Fragment key={payment.id}>
-                      {newDay && (
-                        <Text
-                          size="small"
-                          weight="semibold"
-                          tone="textMuted"
-                          accessibilityRole="header"
-                          style={{
-                            paddingHorizontal: 16,
-                            paddingTop: 18,
-                            paddingBottom: 2,
-                          }}
-                        >
-                          {shortDay(payment.occurredOn)}
-                        </Text>
-                      )}
-                      <Row
-                        first={newDay}
-                        left={<Tile icon={paymentIcon(payment.kind, name)} />}
-                        title={payment.description}
-                        detail={
-                          name ??
-                          {
-                            income: 'Money in',
-                            expense: 'No category',
-                            transfer: 'Transfer',
-                          }[payment.kind]
-                        }
-                        right={
-                          <Amount
-                            minor={payment.amountMinor}
-                            currency={payment.currency}
-                            plain={payment.kind === 'transfer'}
-                          />
-                        }
-                        onPress={() => navigate('Payment', { payment })}
-                      />
-                    </Fragment>
-                  );
-                })
+                payments.map((payment, i) => (
+                  <PaymentRow
+                    key={payment.id}
+                    payment={payment}
+                    before={payments[i - 1]}
+                    category={category.get(payment.categoryId ?? '')}
+                  />
+                ))
               )}
             </Card>
           )}
-          {loading.message() && <Notice>{loading.message()}</Notice>}
-          {last?.hasNext && (
+          {latest.data?.hasNext && (
             <Button
               kind="secondary"
-              label="Show older payments"
-              onPress={showMore}
-              busy={loading.busy}
+              label={`See all ${latest.data.total} payments`}
+              onPress={() => navigate('Payments')}
             />
           )}
         </>
@@ -686,6 +603,7 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
 
 export function PaymentScreen({ route }: StaticScreenProps<Screens['Payment']>) {
   const { payment } = route.params;
+  const colors = useColors();
   const { goBack } = useNavigation();
   const { data, error } = useApi<Money>('accounts');
   const [picked, setPicked] = useState<string | null>(null);
@@ -693,30 +611,63 @@ export function PaymentScreen({ route }: StaticScreenProps<Screens['Payment']>) 
   const saved = data?.categories.find((c) => c.id === payment.categoryId)?.name ?? '';
   const chosen = picked ?? saved;
   const account = data?.accounts.find((a) => a.id === payment.accountId);
+  const unsorted = useApi<Unsorted[]>('unsorted');
+  const mine = merchantKey(payment.description);
+  const place = unsorted.data?.find(({ key }) => samePlace(key, mine));
+  // Others paid to the same name that have no category either.
+  const others = place ? place.count - (payment.categoryId ? 0 : 1) : 0;
+  const [alone, setAlone] = useState(false);
+  const withOthers = payment.kind === 'expense' && !!chosen && others > 0;
 
   return (
     <FormScreen
       footer={
         chosen !== saved && (
-          <Button
-            label="Save category"
-            busy={form.busy}
-            onPress={() =>
-              form.save(async () => {
-                await api('PATCH', `transactions/${payment.id}`, {
-                  category: chosen || null,
-                });
-                feel.done();
-                goBack();
-              })
-            }
-          />
+          <>
+            {withOthers && (
+              <Card>
+                <Row
+                  first
+                  title={`The other ${others} from this name too`}
+                  detail="Those that have no category yet"
+                  checked={!alone}
+                  right={
+                    alone ? (
+                      <Circle size={26} color={colors.borderStrong} />
+                    ) : (
+                      <CircleCheck size={26} color={colors.accentBrand} />
+                    )
+                  }
+                  onPress={() => {
+                    feel.tick();
+                    setAlone(!alone);
+                  }}
+                />
+              </Card>
+            )}
+            <Button
+              label="Save category"
+              busy={form.busy}
+              onPress={() =>
+                form.save(async () => {
+                  await api('PATCH', `transactions/${payment.id}`, {
+                    category: chosen || null,
+                  });
+                  if (withOthers && !alone) {
+                    await api('POST', 'unsorted', { key: place!.key, category: chosen });
+                  }
+                  feel.done();
+                  goBack();
+                })
+              }
+            />
+          </>
         )
       }
     >
       {(form.message() ?? error) && <Notice>{form.message() ?? error}</Notice>}
       <Rise style={{ alignItems: 'center', gap: 4, paddingVertical: 8 }}>
-        <Tile icon={paymentIcon(payment.kind, chosen)} size={84} />
+        <PaymentTile payment={payment} category={chosen} size={84} />
         <Text
           size="figure"
           weight="bold"

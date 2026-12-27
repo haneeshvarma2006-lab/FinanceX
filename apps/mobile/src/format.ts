@@ -19,6 +19,13 @@ const LONG_MONTHS =
   'January February March April May June July August September October November December'.split(
     ' ',
   );
+/** `2026-12` as "December 2026". */
+export const longMonth = (month: string) =>
+  `${LONG_MONTHS[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
+export const shiftMonth = (month: string, by: number) =>
+  isoDay(new Date(Number(month.slice(0, 4)), Number(month.slice(5)) - 1 + by, 1)).slice(0, 7);
+export const daysIn = (month: string) =>
+  new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate();
 const WEEKDAYS = 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' ');
 /** `Thursday, 24 December` */
 export const longDay = (date = new Date()) =>

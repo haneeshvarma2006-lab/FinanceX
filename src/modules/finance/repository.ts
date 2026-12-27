@@ -497,6 +497,25 @@ export async function monthlySpending(
   return rows.map((r) => ({ month: r.month, spentMinor: toBigInt(r.spent) }));
 }
 
+/** Spending per day in one currency; days without any are left out. */
+export async function dailySpending(
+  userId: string,
+  from: string,
+  to: string,
+  currency: string,
+): Promise<{ day: string; spentMinor: bigint }[]> {
+  const rows = await db
+    .select({
+      day: transactions.occurredOn,
+      spent: sql<number>`(-sum(${transactions.amountMinor}))`,
+    })
+    .from(transactions)
+    .where(spendingIn(userId, from, to, currency))
+    .groupBy(transactions.occurredOn)
+    .orderBy(transactions.occurredOn);
+  return rows.map((r) => ({ day: r.day, spentMinor: toBigInt(r.spent) }));
+}
+
 /* ------------------------------------------------------------- sorting --- */
 
 /**

@@ -20,7 +20,7 @@ import {
   type CategorySpend,
 } from '@/modules/finance/insights';
 import { todayFor } from '@/modules/dashboard/service';
-import { AUTO_CATEGORIES, canonicalKeys, merchantKey } from '@nestedflow/domain/finance';
+import { AUTO_CATEGORIES } from '@nestedflow/domain/finance';
 import { SUGGESTED_CATEGORIES } from '@/modules/finance/recurring';
 import { SortPayees, type UnsortedPayee } from './sort-payees';
 import { MonthlyBills, type MonthlyView } from './monthly-bills';
@@ -66,7 +66,7 @@ export default async function InsightsPage({
     repo.topPayees(user.id, from, to, currency, 8),
     repo.largestExpenses(user.id, from, to, currency, 5),
     repo.listCategories(user.id),
-    repo.uncategorisedPayeesIn(user.id, from, to, currency),
+    finance.unsortedPlaces(user.id, from, to, currency),
     repo.monthlySpending(user.id, trendFrom, to, currency),
     finance.monthlyCandidates(user.id, today),
     repo.listSubscriptions(user.id),
@@ -87,22 +87,12 @@ export default async function InsightsPage({
 
   const money = (minor: bigint) => formatMoney(minor, currency, { locale });
 
-  // Unsorted spending, one row per place: spellings the bank shortened
-  // differently count as the same place.
-  const places = new Map<string, { name: string; count: number; spentMinor: bigint }>();
-  const canonical = canonicalKeys(unsorted.map((p) => merchantKey(p.name)));
-  for (const p of unsorted) {
-    const key = canonical.get(merchantKey(p.name));
-    if (!key) continue;
-    const place = places.get(key) ?? { name: p.name, count: 0, spentMinor: 0n };
-    place.count += p.count;
-    place.spentMinor += p.spentMinor;
-    if (p.name.length > place.name.length) place.name = p.name;
-    places.set(key, place);
-  }
-  const toSort: UnsortedPayee[] = [...places]
-    .sort((a, b) => b[1].count - a[1].count || (b[1].spentMinor > a[1].spentMinor ? 1 : -1))
-    .map(([key, p]) => ({ key, name: p.name, count: p.count, spent: money(p.spentMinor) }));
+  const toSort: UnsortedPayee[] = unsorted.map((p) => ({
+    key: p.key,
+    name: p.name,
+    count: p.count,
+    spent: money(p.spentMinor),
+  }));
   const categoryOptions = [
     ...new Set([
       ...categories.filter((c) => c.kind === 'expense' && !c.archivedAt).map((c) => c.name),

@@ -4,14 +4,14 @@ const config: ExpoConfig = {
   name: 'Nested Flow',
   slug: 'nested-flow',
   scheme: 'nestedflow',
-  version: '1.2.2',
+  version: '1.2.3',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   ios: { bundleIdentifier: 'dev.workers.skrally.nestedflow', supportsTablet: true },
   android: {
     package: 'dev.workers.skrally.nestedflow',
-    versionCode: 6,
+    versionCode: 7,
     allowBackup: false,
     // The template asks for these; the app uses none of them.
     blockedPermissions: [

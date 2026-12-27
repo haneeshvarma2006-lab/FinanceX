@@ -22,6 +22,8 @@ import * as task from '@/app/api/v1/tasks/[id]/route';
 import * as tasks from '@/app/api/v1/tasks/route';
 import * as trade from '@/app/api/v1/trades/[id]/route';
 import * as trades from '@/app/api/v1/trades/route';
+import * as spending from '@/app/api/v1/spending/route';
+import * as unsorted from '@/app/api/v1/unsorted/route';
 import * as tradingAccounts from '@/app/api/v1/trading-accounts/route';
 import * as transaction from '@/app/api/v1/transactions/[id]/route';
 import * as transactions from '@/app/api/v1/transactions/route';
@@ -288,6 +290,63 @@ describe('what the phone app needs', () => {
       data.accounts.map((a: { name: string; balanceMinor: string }) => [a.name, a.balanceMinor]),
     );
     expect(left).toEqual({ HDFC: '75000', Cash: '125000' });
+  });
+
+  it('finds payments, sums a month, and files everything paid to one place at once', async () => {
+    const [token, other] = [await join('sort@example.com'), await join('not-sort@example.com')];
+    const get = async (route: Route, query: string, who = token) => {
+      const url = `http://localhost/api?${query}`;
+      const headers = { authorization: `Bearer ${who}` };
+      return (await route(new Request(url, { headers }), { params: Promise.resolve({}) })).json();
+    };
+    const pay = (who: string, accountId: string, description: string, occurredOn: string) =>
+      call(transactions.POST as Route, who, {
+        accountId,
+        kind: 'expense',
+        amount: '10',
+        description,
+        occurredOn,
+      });
+    const { data: mine } = await call(accounts.POST as Route, token, bank);
+    const { data: theirs } = await call(accounts.POST as Route, other, bank);
+    await pay(token, mine.id, 'Ravi Mart Stores', '2026-12-02');
+    await pay(token, mine.id, 'RAVI MART STOR', '2026-12-02');
+    await pay(token, mine.id, 'Ravi Mart Stores', '2026-11-30');
+    await pay(token, mine.id, 'Asha', '2026-12-05');
+    await pay(other, theirs.id, 'Ravi Mart Stores', '2026-12-02');
+
+    const all = transactions.GET as Route;
+    expect(await get(all, 'q=ravi&direction=out')).toMatchObject({
+      total: 3,
+      totals: [{ currency: 'INR', outMinor: '3000', inMinor: '0' }],
+    });
+    expect((await get(all, 'direction=in')).total).toBe(0);
+    expect((await get(all, 'category=none&month=2026-12&pageSize=1')).total).toBe(3);
+
+    expect(await get(unsorted.GET as Route, '')).toEqual([
+      { key: 'ravimartstor', name: 'Ravi Mart Stores', count: 3, spentMinor: '3000' },
+      { key: 'asha', name: 'Asha', count: 1, spentMinor: '1000' },
+    ]);
+    const file = (key: string) =>
+      call(unsorted.POST as Route, token, { key, category: 'Groceries' });
+    expect((await file('ravi%')).status).toBe(422);
+    expect((await file('ravimartstor')).data).toEqual({ changed: 3, category: 'Groceries' });
+    expect((await file('ravimartstor')).status).toBe(404);
+
+    const { id } = (await call(accounts.GET as Route, token)).data.categories[0];
+    expect(await get(spending.GET as Route, 'month=2026-12')).toEqual({
+      spentMinor: '3000',
+      categories: [
+        { id, name: 'Groceries', spentMinor: '2000' },
+        { id: 'none', name: 'No category', spentMinor: '1000' },
+      ],
+      days: [
+        { day: '2026-12-02', spentMinor: '2000' },
+        { day: '2026-12-05', spentMinor: '1000' },
+      ],
+    });
+    // Nobody else's payments moved.
+    expect((await get(unsorted.GET as Route, '', other))[0].count).toBe(1);
   });
 
   it('takes a habit off the list, for its owner only', async () => {

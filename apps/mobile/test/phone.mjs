@@ -388,6 +388,44 @@ try {
   await back();
   say('Read an invoice, and a payment from a shared bank message.');
 
+  step = 'sort, search and read a day';
+  toTop();
+  await tap(/^Add$/);
+  await type(/^Amount$/, '75');
+  await type(/^Paid to$/, 'Asha');
+  await hideKeyboard();
+  await tap(/^Save$/);
+  await find(/^Asha$/);
+  toTop();
+  await tap(/^Sort your payments$/);
+  await find(/names? left$|^Last name$/);
+  for (let i = 0; i < 8 && !onScreen().some((n) => n.words.includes('Asha')); i += 1) {
+    await tap(/^Skip$/);
+    await pause(800);
+  }
+  await tap(/^Friends/);
+  shot('13h-sort');
+  await tap(/^Save 1 payment as Friends/);
+  await pause(1500);
+  await back();
+  await tap(/^Search payments$/);
+  await type(/^Search payments$/, 'ash');
+  await hideKeyboard();
+  await find(/^1 payment · ₹75\.00 out$/);
+  await find(/^Friends/);
+  shot('13i-search');
+  await back();
+  toTop();
+  const month = /^[A-Z][a-z]+ 20\d\d$/;
+  await find(month);
+  await tap(/^Spending by day$/);
+  await pause(1000);
+  shot('13j-day');
+  if (onScreen().some((n) => n.words.some((w) => month.test(w)))) {
+    throw new Error('Pressing a day did not show that day');
+  }
+  say('Filed a name under a category, searched for it, and read one day of the month.');
+
   step = 'dark theme and sign out';
   shell('cmd', 'uimode', 'night', 'yes');
   await tab(/^Today$/);

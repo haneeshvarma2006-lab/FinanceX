@@ -5,18 +5,14 @@ import { z } from 'zod';
 import { requireUser } from '@/lib/auth/current-user';
 import type { FormState } from '@/lib/result';
 import * as finance from '@/modules/finance/service';
+import { sortPayeeSchema } from '@/modules/finance/validators';
 import { todayFor } from '@/modules/dashboard/service';
 import type { Currency } from '@nestedflow/domain/money';
-
-const sortSchema = z.object({
-  key: z.string().regex(/^[a-z0-9]{1,12}$/, 'That place could not be found'),
-  category: z.string().trim().min(1, 'Pick a category').max(60),
-});
 
 /** File every uncategorised payment to one place under a category. */
 export async function sortPayeeAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
-  const parsed = sortSchema.safeParse({
+  const parsed = sortPayeeSchema.safeParse({
     key: formData.get('key'),
     category: formData.get('category'),
   });

@@ -197,6 +197,19 @@ export type Transaction = {
   kind: 'income' | 'expense' | 'transfer';
   description: string;
 };
+/** A page of payments, with what all of them add up to in each currency. */
+export type Payments = Page<Transaction> & {
+  total: number;
+  totals: { currency: string; outMinor: Minor; inMinor: Minor }[];
+};
+/** A month's spending. `days` has only those with any; a category of `none` is no category. */
+export type Spending = {
+  spentMinor: Minor;
+  categories: { id: string; name: string; spentMinor: Minor }[];
+  days: { day: string; spentMinor: Minor }[];
+};
+/** Someone who was paid `count` times with no category yet. */
+export type Unsorted = { key: string; name: string; count: number; spentMinor: Minor };
 export type Budget = {
   id: string;
   category: string;
