@@ -1,17 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Alert, AppState, Linking, Platform, View } from 'react-native';
+import { Alert, AppState, Linking, PermissionsAndroid, Platform, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import BellOff from 'lucide-react-native/icons/bell-off';
 import BellRing from 'lucide-react-native/icons/bell-ring';
 import Check from 'lucide-react-native/icons/check';
+import FileUp from 'lucide-react-native/icons/file-up';
 import Landmark from 'lucide-react-native/icons/landmark';
 import LockKeyhole from 'lucide-react-native/icons/lock-keyhole';
 import MessageSquareText from 'lucide-react-native/icons/message-square-text';
 import ScanText from 'lucide-react-native/icons/scan-text';
+import Share2 from 'lucide-react-native/icons/share-2';
 import Smartphone from 'lucide-react-native/icons/smartphone';
 import ToggleRight from 'lucide-react-native/icons/toggle-right';
 import Wallet from 'lucide-react-native/icons/wallet';
 import { alerts } from '../alerts';
-import { api, ORIGIN, useApi, type Account, type Money } from '../api';
+import { api, useApi, type Account, type Money } from '../api';
 import { Nest, Tile, type Icon } from '../art';
 import { feel, Rise } from '../motion';
 import { useColors } from '../theme';
@@ -29,10 +32,10 @@ import {
 } from '../ui';
 
 const EXPLAIN =
-  'Android will ask you to let this app read your notifications.\n\n' +
-  'It looks only at your messages app and payment apps. Messages about a payment are sent to your account, ' +
-  'and the payment is saved. Everything else, and every one-time password, stays on your phone.\n\n' +
-  'You can turn this off at any time.';
+  'Nested Flow reads each new SMS as it arrives, even when the app is closed. ' +
+  'Bank messages about a payment are sent to your account, and the payment is saved. ' +
+  'Everything else, and every one-time password, stays on your phone.\n\n' +
+  'Next, your phone asks. Tap Allow. You can turn this off at any time.';
 
 const lastUsed = (at: string) =>
   new Date(at).toLocaleString('en-IN', {
@@ -200,9 +203,10 @@ function HowItWorks() {
 }
 
 export function AutoTrackingScreen() {
+  const { navigate } = useNavigation();
   const { data, error, reload } = useApi<Money>('accounts');
   const change = useSave();
-  // Access is given on the phone's own screen, so it is read again on the way back.
+  // It can be allowed or taken away in the phone's settings, so it is read again on the way back.
   const [, look] = useState(0);
   useEffect(() => {
     const listening = AppState.addEventListener('change', () => look((n) => n + 1));
@@ -212,29 +216,41 @@ export function AutoTrackingScreen() {
   if (!alerts) {
     return (
       <FormScreen>
-        <State
-          icon={BellOff}
-          title={Platform.OS === 'ios' ? 'Not on iPhone' : 'Use a helper app'}
-          text={
-            Platform.OS === 'ios'
-              ? 'Apple does not let any app read your bank messages or payment notifications, so an iPhone cannot do this by itself.'
-              : 'This version cannot read notifications. MacroDroid, a free app from the Play Store, can pass your bank messages on instead. Sign in on the website with the same email to see the steps.'
-          }
-        >
-          {Platform.OS === 'android' && (
-            <Button
-              kind="slab"
-              label="See the steps"
-              onPress={() => void Linking.openURL(`${ORIGIN}/finance/auto`)}
+        {Platform.OS === 'ios' ? (
+          <State
+            icon={BellOff}
+            title="Not on iPhone"
+            text="Apple does not let any app read your bank messages or payment notifications, so an iPhone cannot do this by itself."
+          />
+        ) : (
+          <>
+            <State
+              icon={Share2}
+              title="Share it"
+              text="Send a bank message here and the payment fills itself in. No other app needed."
             />
-          )}
-        </State>
-        <Card order={1}>
+            <Card order={1} title="How to">
+              <View style={{ padding: 16 }}>
+                <Step order={2} icon={MessageSquareText} title="In your messages app">
+                  <Text>Hold your finger on the bank’s message.</Text>
+                </Step>
+                <Step order={3} icon={Share2} title="In the menu">
+                  <Text>Tap Share, then Nested Flow.</Text>
+                </Step>
+                <Step order={4} icon={Wallet} title="Here" last>
+                  <Text>Check the payment and tap Save.</Text>
+                </Step>
+              </View>
+            </Card>
+          </>
+        )}
+        <Card order={5}>
           <Row
             first
-            left={<Tile icon={Wallet} />}
-            title="You can always add a payment in Finance"
-            detail="It takes a few seconds."
+            left={<Tile icon={FileUp} />}
+            title="Or a whole month at once"
+            detail="Import your bank’s statement"
+            onPress={() => navigate('Import')}
           />
         </Card>
       </FormScreen>
@@ -245,21 +261,34 @@ export function AutoTrackingScreen() {
   const allowed = phone.allowed();
   const running = phone.running();
 
+  /** Android's own Allow or Don't allow. After two refusals it stops asking, and settings is the only way. */
+  const ask = async () => {
+    const answer = await PermissionsAndroid.request('android.permission.RECEIVE_SMS');
+    if (answer === 'never_ask_again') await Linking.openSettings();
+    if (answer !== 'granted') {
+      throw new Error(
+        answer === 'denied'
+          ? 'It stays off until you tap Allow.'
+          : 'Your phone will not ask again. In this app’s settings, open Permissions, then SMS, and tap Allow.',
+      );
+    }
+    feel.done();
+    look((n) => n + 1);
+  };
   const start = (account: Account) =>
-    Alert.alert('Read payment messages?', EXPLAIN, [
+    Alert.alert('Save payments from SMS?', EXPLAIN, [
       { text: 'Not now', style: 'cancel' },
       {
         text: 'Continue',
         onPress: () =>
           change.save(async () => {
+            await ask();
             const { address } = await api<{ address: string }>(
               'POST',
               `accounts/${account.id}/capture`,
             );
             phone.start(address);
             await reload();
-            if (phone.allowed()) feel.done();
-            else phone.openSettings();
           }),
       },
     ]);
@@ -277,7 +306,7 @@ export function AutoTrackingScreen() {
         <State
           icon={BellRing}
           title="Off"
-          text="When your bank or a payment app tells you about a payment, it can be saved here by itself."
+          text="When your bank sends an SMS about a payment, it can be saved here by itself."
         />
       ) : allowed ? (
         <State
@@ -287,31 +316,18 @@ export function AutoTrackingScreen() {
           text="Make a small payment to try it. It shows in Finance in a minute or two."
         />
       ) : (
-        <>
-          <State
-            icon={ToggleRight}
-            title="One more step"
-            text="Switch on notification access for Nested Flow."
-          >
-            <Button kind="slab" label="Open the switch" onPress={() => phone.openSettings()} />
-          </State>
-          <Card order={1} title="Is the switch grey?">
-            <View style={{ padding: 16, gap: 8, alignItems: 'flex-start' }}>
-              <Text size="small" tone="textSecondary">
-                Open this app’s info, tap the three dots at the top, then Allow restricted settings.
-                Come back and try again.
-              </Text>
-              <View style={{ marginLeft: -4 }}>
-                <Button
-                  small
-                  kind="link"
-                  label="Open app info"
-                  onPress={() => void Linking.openSettings()}
-                />
-              </View>
-            </View>
-          </Card>
-        </>
+        <State
+          icon={ToggleRight}
+          title="One more step"
+          text="Nested Flow is not allowed to see new SMS any more."
+        >
+          <Button
+            kind="slab"
+            label="Allow"
+            busy={change.busy}
+            onPress={() => void change.save(ask)}
+          />
+        </State>
       )}
 
       {!running && <HowItWorks />}
@@ -368,7 +384,7 @@ export function AutoTrackingScreen() {
         <Row
           left={<Tile icon={Smartphone} />}
           title="Works with"
-          detail="Bank SMS, Google Pay, PhonePe, Paytm, BHIM, CRED and Amazon."
+          detail="Your bank’s SMS, however you paid: UPI apps, card or cash machine."
         />
       </Card>
     </FormScreen>

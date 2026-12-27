@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 /**
  * Decides, on the phone, which messages may leave it: only ones that speak of
  * money moving, and never a one-time password. The server reads the payment
- * out of the message (src/modules/finance/alert.ts) and is stricter still.
+ * out of the message (packages/domain/src/finance/alert.ts) and is stricter still.
  */
 final class AlertText {
     private static final Pattern AMOUNT =
@@ -21,12 +21,12 @@ final class AlertText {
     private static final Pattern BANK =
             Pattern.compile("\\b(a/?c|acct?|account|card|upi|imps|neft|bank|wallet)\\b", Pattern.CASE_INSENSITIVE);
 
-    /** @param sms from the messages app, where friends write about money too */
-    static boolean isPayment(String text, boolean sms) {
+    /** Friends write about money too, so a bank, card or account has to be in it. */
+    static boolean isPayment(String text) {
         return AMOUNT.matcher(text).find()
                 && MOVED.matcher(text).find()
                 && !PASSWORD.matcher(text).find()
-                && (!sms || BANK.matcher(text).find());
+                && BANK.matcher(text).find();
     }
 
     private AlertText() {}

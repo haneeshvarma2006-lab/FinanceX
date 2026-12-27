@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Smartphone } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
+import { brand } from '@/lib/brand';
 import { Card, CardHeader } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/money';
 import { Sheet } from '@/components/ui/sheet';
@@ -11,16 +12,15 @@ import { CaptureAccount } from './views';
 
 export const metadata: Metadata = { title: 'Auto tracking' };
 
-/** The steps in each phone app, by the names that app gives its own buttons. */
+/** The steps on each phone, by the names its buttons have. */
 const STEPS = [
   {
     phone: 'Android',
-    lead: 'Reads bank SMS and apps like Google Pay and PhonePe.',
+    lead: `In the ${brand.name} app. It needs no address from here.`,
     steps: [
-      'Install the free app MacroDroid from the Play Store and add a new macro.',
-      'Trigger: choose Notification, then Notification Received. Pick your Messages app and the payment apps you use. Set the text to contain your bank’s name if Messages gets other things too.',
-      'Action: choose Web Interactions, then HTTP Request. Set it to POST and paste your address.',
-      'In the body, put {not_title} on one line and {notification} on the next. Save it.',
+      'In your messages app, hold your finger on the bank’s message.',
+      `Tap Share, then ${brand.name}. The payment is filled in.`,
+      'Check it and tap Save.',
     ],
   },
   {
@@ -60,7 +60,7 @@ export default async function AutoTrackingPage() {
       <Card>
         <CardHeader
           title="1. Get your address"
-          description="One for each account. It can only add payments, never read or change anything."
+          description="For an iPhone. One for each account. It can only add payments, never read or change anything."
         />
         {rupee.length === 0 ? (
           <EmptyState

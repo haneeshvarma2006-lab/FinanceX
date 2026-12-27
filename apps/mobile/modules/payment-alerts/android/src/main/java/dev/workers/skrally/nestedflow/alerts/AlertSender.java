@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
  * the job until there is a connection and tries again if it fails.
  */
 public final class AlertSender extends JobService {
-    /** Apps repost a notification whenever they touch it: the same one goes once. */
+    /** Some phones hand a message over twice: the same one goes once. */
     private static final Set<Integer> SENT = Collections.newSetFromMap(
             new LinkedHashMap<Integer, Boolean>() {
                 @Override

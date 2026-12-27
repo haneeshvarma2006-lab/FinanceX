@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Pressable,
@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
+import { useNavigation, type RouteProp, type StaticScreenProps } from '@react-navigation/native';
 import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
 import ArrowLeftRight from 'lucide-react-native/icons/arrow-left-right';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
@@ -27,6 +27,8 @@ import Plus from 'lucide-react-native/icons/plus';
 import ReceiptText from 'lucide-react-native/icons/receipt-text';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Wallet from 'lucide-react-native/icons/wallet';
+import { readAlert, suggestCategory } from '@nestedflow/domain/finance';
+import { parseAmount } from '@nestedflow/domain/money';
 import { alerts } from '../alerts';
 import {
   api,
@@ -67,7 +69,7 @@ import {
   Text,
   useSave,
 } from '../ui';
-import { ScanBill } from './scan';
+import { Same, samePayment, ScanBill } from './scan';
 
 const PAGE = 50;
 const KINDS = [
@@ -539,7 +541,7 @@ export function AmountField({
   );
 }
 
-export function AddPaymentScreen() {
+export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPayment'> }) {
   const { goBack } = useNavigation();
   const { user } = useAccount();
   const { data, error } = useApi<Money>('accounts');
@@ -551,7 +553,24 @@ export function AddPaymentScreen() {
   const [category, setCategory] = useState('');
   const [day, setDay] = useState(isoDay());
   const form = useSave();
-  const accountId = picked || data?.accounts[0]?.id || '';
+  // A link can name it twice, which makes it a list.
+  const shared = route.params?.text === undefined ? undefined : String(route.params.text);
+  const alert = useMemo(() => (shared === undefined ? null : readAlert(shared)), [shared]);
+  const [same, setSame] = useState<Transaction | null>(null);
+  useEffect(() => {
+    if (!alert) return;
+    const minor = parseAmount(alert.amount, 'INR') * (alert.kind === 'expense' ? -1n : 1n);
+    setKind(alert.kind);
+    setAmount(alert.amount);
+    setDescription(alert.payee ?? '');
+    setCategory(suggestCategory(alert.payee ?? '', minor) ?? '');
+    setSame(null);
+    // Without a connection there is nothing to compare with, and saving will say so.
+    samePayment(minor, isoDay()).then(setSame, () => {});
+  }, [alert]);
+  // Bank messages are in rupees.
+  const usual = (alert && data?.accounts.find((a) => a.currency === 'INR')) || data?.accounts[0];
+  const accountId = picked || usual?.id || '';
   const others = data?.accounts.filter((a) => a.id !== accountId) ?? [];
   const toAccountId = (others.find((a) => a.id === pickedTo) ?? others[0])?.id;
   const moving = kind === 'transfer';
@@ -593,6 +612,14 @@ export function AddPaymentScreen() {
       }
     >
       {(message ?? error) && <Notice>{message ?? error}</Notice>}
+      {shared !== undefined && (
+        <Notice tone={alert ? 'accentBrand' : undefined}>
+          {alert
+            ? 'Read from the message. Check it, then save.'
+            : 'No payment was found in that message. You can type it in here.'}
+        </Notice>
+      )}
+      {same && <Same payment={same} />}
       <Segments
         label="Direction"
         value={kind}

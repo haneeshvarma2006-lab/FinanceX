@@ -1,4 +1,4 @@
-import { cleanNarration } from '@nestedflow/domain/finance';
+import { cleanNarration } from './categorize';
 
 /**
  * Reading one bank SMS or payment-app notification, as Indian banks and UPI

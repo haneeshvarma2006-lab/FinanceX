@@ -1,3 +1,4 @@
+export * from './alert';
 export * from './categorize';
 export * from './receipt';
 export * from './review';

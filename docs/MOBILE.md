@@ -20,12 +20,14 @@ has `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (`docs/DEPLOY-CLOUDFLARE.md`).
 
 ## Automatic tracking
 
-`modules/payment-alerts` (Android only) reads notifications from the messages
-app and payment apps, drops all but payments, and sends those to the account's
-private address. No iPhone app can do this: Apple does not allow it.
+`modules/payment-alerts` (Android only) asks for new SMS with Android's own Allow
+or Don't allow, drops all but payments, and sends those to the account's private
+address. No iPhone app can do this: Apple does not allow it.
 
-Some phones block the install of apps that can read notifications when they do
-not come from a store. `-PnoAlerts` builds one that cannot read them at all.
+Some phones block the install of apps that can read SMS when they do not come from
+a store. `-PnoAlerts` builds one that cannot read them at all. In both builds a bank
+message can be shared to the app instead (`ShareActivity` in `modules/reader`), which
+opens "Add a payment" filled in from it.
 
 ## Statements and bills
 

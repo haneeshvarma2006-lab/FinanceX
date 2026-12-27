@@ -55,7 +55,7 @@ jobs:
       - name: Type-check the app
         run: pnpm --filter @nestedflow/mobile typecheck
 
-      - name: Build the app, with and without notification access, for the server below
+      - name: Build the app, with and without message access, for the server below
         if: steps.app.outputs.cache-hit != 'true'
         working-directory: apps/mobile
         env:

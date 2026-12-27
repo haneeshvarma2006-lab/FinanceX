@@ -121,6 +121,86 @@ describe('readReceipt', () => {
     expect(blank).toMatchObject({ total: null, totalMinor: null, confidence: 'none' });
   });
 
+  it('takes the amount in words over tax rates and blurred figures', () => {
+    const invoice = (total: string, words: string) =>
+      read(`
+        amazon.in Tax Invoice/Bill of Supply/Cash Memo
+        Sold By: More Retail Private Limited
+        Order Date: 08.10.2026
+        Description Unit Price Qty Net Amount Tax Rate Tax Type Tax Amount Total Amount
+        1 Bread 200g t25.00 1 t25.00 0% IGST to.00 t25.00
+        2 Chips 30.5g(28+2.5g) t9.52 1 t9.52 2.5% CGST t0.24 t10.00
+        2.5% SGST t0.24
+        TOTAL: ${total}
+        Amount in Words:
+        ${words}
+      `);
+    expect(invoice('t0.48 to1oo', 'Thirty Five only')).toMatchObject({
+      total: '35.00',
+      confidence: 'medium',
+      merchant: 'Amazon',
+    });
+    expect(invoice('₹0.48 ₹35.00', 'Thirty-Five only')).toMatchObject({
+      total: '35.00',
+      confidence: 'high',
+    });
+    // Words that cannot all be read are not used.
+    expect(invoice('₹0.48 ₹35.00', 'Thrty Fve only')).toMatchObject({ total: '35.00' });
+  });
+
+  it.each([
+    ['Rupees One Lakh Two Thousand Three Hundred Forty Five Only', '102345.00'],
+    ['Amount Chargeable (in words): INR Sixteen Hundred and Fifty Paise Only', '1600.50'],
+    ['Amount in words: RupeesSixtyTwo and Paise Five only', '62.05'],
+    ['Amount in Words:\nOne Hundred Five aniy', '105.00'],
+    ['Total in words: INR Nine Hundred Only\nTax Amount (in words): INR Ninety Only', '900.00'],
+  ])('reads %s', (text, total) => {
+    expect(read(text).total).toBe(total);
+  });
+
+  it('reads a form whose figures are printed a row below their labels', () => {
+    const pharmacy = (net: string) => `
+      SHANTI MEDICAL STORES
+      Date 08-11-2026 18:05
+      SN PRODUCT NAME HSN BATCH EXP QTY MRP DISC AMOUNT GST
+      1 TABLET 5MG TAB 10S AB12 06/28 3 204.12 15 520.50 5
+      Terms & Conditions Gross Amount
+      No Return On Cutting Strips Discount Amt 612.35
+      Medicines can be returned Round off 91.85
+      in 10 Days with original Bill Net Amount ${net}
+      CGST Amt: 12.39 521.00
+    `;
+    // The label is level with a count of days, or with the round off.
+    expect(read(pharmacy('\n0.50'))).toMatchObject({
+      total: '521.00',
+      confidence: 'high',
+      merchant: 'Shanti Medical Stores',
+    });
+    expect(read(pharmacy('0.50'))).toMatchObject({ total: '521.00', confidence: 'high' });
+    expect(read(pharmacy('0.50').replace('91.85', '99.85'))).toMatchObject({
+      total: '521.00',
+      confidence: 'medium',
+    });
+    // And with no label legible at all.
+    expect(
+      read(pharmacy('0.50').replace(/Gross|Discount|Round off|Net|Amount|Amt/g, '')),
+    ).toMatchObject({ total: '521.00', confidence: 'medium' });
+  });
+
+  it('is not misled by the cash handed over, or by a count of items', () => {
+    const shop = read(`
+      CITY SUPERMARKET
+      Total Items: 4
+      Rice 5kg 380.00
+      Soap 3 90.00
+      Total 470.00
+      Cash 1000.00
+      Change 530.00
+    `);
+    expect(shop).toMatchObject({ total: '470.00' });
+    expect(read(`Kirana\nMilk 56.00\nEggs 84.00\nTotal 2\n140.00`).total).toBe('140.00');
+  });
+
   it('never takes a phone, order or GST number, or a future date', () => {
     const guess = read(`
       Corner Bakery

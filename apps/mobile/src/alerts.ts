@@ -7,7 +7,6 @@ type PaymentAlerts = {
   running(): boolean;
   start(address: string): void;
   stop(): void;
-  openSettings(): void;
 };
 
 const native = requireOptionalNativeModule<PaymentAlerts>('PaymentAlerts');

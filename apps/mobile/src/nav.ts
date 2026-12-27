@@ -7,7 +7,8 @@ export type Screens = {
   AddGoal: undefined;
   Goal: { id: string };
   AddHabit: undefined;
-  AddPayment: undefined;
+  /** `text`: a bank's message shared to the app, to fill it in from. */
+  AddPayment: { text?: string } | undefined;
   Import: undefined;
   Budgets: undefined;
   Budget: { budget?: Budget };

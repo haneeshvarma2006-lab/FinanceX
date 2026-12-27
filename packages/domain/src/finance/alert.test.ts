@@ -96,9 +96,9 @@ describe('readAlert', () => {
   });
 
   it('is quick on a long hostile message', () => {
-    const started = performance.now();
+    const started = Date.now();
     readAlert(`paid rs 1 to ${'a '.repeat(2000)}`);
     readAlert(`paid rs ${'1,'.repeat(2000)}`);
-    expect(performance.now() - started).toBeLessThan(500);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 });

@@ -12,7 +12,6 @@ import { DatabaseSync } from 'node:sqlite';
 
 const [app, withoutAlerts] = process.argv.slice(2);
 const APP = 'dev.workers.skrally.nestedflow';
-const LISTENER = `${APP}/${APP}.alerts.AlertListener`;
 const SHOTS = '/tmp/shots';
 mkdirSync(SHOTS, { recursive: true });
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 60_000 }).trim();
@@ -31,10 +30,10 @@ function look() {
     'grep -E "POST|DELETE|rror" /tmp/server.log | tail -12',
     'adb shell cmd role get-role-holders android.app.role.SMS',
     'adb shell content query --uri content://sms/inbox --projection address:body',
-    'adb shell dumpsys notification --noredact | grep -E "NotificationRecord|android.text=|android.title=|AlertListener" | cut -c1-220 | head -30',
+    `adb shell dumpsys package ${APP} | grep -E "RECEIVE_SMS|SmsReceiver"`,
     `adb shell dumpsys jobscheduler ${APP} | grep -vE "^ *$" | cut -c1-200 | head -60`,
     'adb logcat -d -b crash | cut -c1-300 | grep -v " r[0-9a-z]* " | head -70',
-    'adb logcat -d -b main,system | grep -E "ReactNativeJS|has died|AlertSender|AlertListener|JobScheduler|Bugle|cleartext" | cut -c1-220 | tail -40',
+    'adb logcat -d -b main,system | grep -E "ReactNativeJS|has died|AlertSender|SmsReceiver|ShareActivity|JobScheduler|Bugle|cleartext" | cut -c1-220 | tail -40',
   ]
     .map((command) => {
       try {
@@ -112,6 +111,18 @@ async function back() {
   shell('input', 'keyevent', 'BACK');
   await pause(1500); // Until the page before is still.
 }
+/** Puts a picture on the phone, and tells Android to list it, as it does for a download. */
+function picture(name) {
+  adb('push', `tests/fixtures/${name}`, `/sdcard/Pictures/${name}`);
+  shell('touch', `/sdcard/Pictures/${name}`);
+  const volume = ['--method', 'scan_volume', '--arg', 'external_primary'];
+  shell('content', 'call', '--uri', 'content://media', ...volume);
+}
+/** What the messages app does when Nested Flow is picked in its share list. */
+const share = (text) =>
+  shell(
+    `am start -W -a android.intent.action.SEND -t text/plain -n ${APP}/${APP}.reader.ShareActivity --es android.intent.extra.TEXT '${text}'`,
+  );
 async function hideKeyboard() {
   if (!shell('dumpsys', 'input_method').includes('mInputShown=true')) return;
   shell('input', 'keyevent', 'BACK');
@@ -237,16 +248,17 @@ try {
   step = 'turn on tracking';
   await tap(/^Auto tracking$/);
   await tap(/^Turn on$/);
-  await find(/^Read payment messages/);
+  await find(/^Save payments from SMS/);
   shot('09-ask');
   await tap(/^continue$/i);
-  await pause(3000);
-  shot('10-settings');
-  if (!/ResumedActivity.*com\.android\.settings/.test(shell('dumpsys', 'activity', 'activities'))) {
-    throw new Error('Android’s notification access screen did not open');
-  }
-  shell('cmd', 'notification', 'allow_listener', LISTENER);
-  open();
+  // Android's own question. Refused once, then allowed.
+  await find(/^Allow$/, { scroll: false });
+  shot('10-popup');
+  touch(await find(/^Don.t allow$/, { scroll: false }));
+  await find(/^It stays off until you tap Allow/);
+  await tap(/^Turn on$/);
+  await tap(/^continue$/i);
+  touch(await find(/^Allow$/, { scroll: false }));
   await pause(1500);
   toTop();
   await find(/^On\. Make a small payment/, { scroll: false });
@@ -266,7 +278,6 @@ try {
   console.log(`\nAfter the message:\n${look()}`);
   // Closed and opened again, as a person would later in the day: still signed in.
   shell('am', 'force-stop', APP);
-  shell('cmd', 'notification', 'allow_listener', LISTENER);
   open();
   await tab(/^Finance$/);
   await find(/^Swiggy$/);
@@ -311,18 +322,7 @@ try {
 
   step = 'import a locked bank statement';
   adb('push', 'tests/fixtures/statements/savings-locked.pdf', '/sdcard/Download/statement.pdf');
-  adb('push', 'tests/fixtures/bill.jpg', '/sdcard/Pictures/bill.jpg');
-  // Tells Android to list them, as it does for a download.
-  shell(
-    'content',
-    'call',
-    '--uri',
-    'content://media',
-    '--method',
-    'scan_volume',
-    '--arg',
-    'external_primary',
-  );
+  picture('bill.jpg');
   await tab(/^Finance$/);
   toTop();
   await tap(/^Import a statement$/);
@@ -358,6 +358,34 @@ try {
     throw new Error('A copy of the statement or the bill was left on the phone');
   }
   say('Read a locked PDF statement and a photo of a bill.');
+
+  step = 'scan an invoice whose total is small print beside its tax rates';
+  picture('invoice.jpg');
+  toTop();
+  await tap(/^Add$/);
+  await hideKeyboard();
+  await tap(/^From a photo$/);
+  await tap(/^(Photo|Image|Media)\b.*\d/); // The newest is first.
+  await find(/^Read from the bill/, { scroll: false });
+  shot('13f-invoice');
+  await find(/^135\.00$/, { field: true });
+  await back();
+
+  step = 'share a bank message to the app';
+  share('Sent Rs.64.00 From HDFC Bank A/C *1234 To ZEPTO Ref 612345678999');
+  await find(/^Read from the message/);
+  shot('13g-shared');
+  await find(/^64\.00$/, { field: true });
+  await find(/^Zepto$/, { field: true });
+  await tap(/^Save$/);
+  await tab(/^Finance$/);
+  await find(/^Zepto$/);
+  // The same one again, with the app closed: it says so before a second copy is saved.
+  shell('am', 'force-stop', APP);
+  share('Sent Rs.64.00 From HDFC Bank A/C *1234 To ZEPTO Ref 612345678999');
+  await find(/^You may have this one already: Zepto/);
+  await back();
+  say('Read an invoice, and a payment from a shared bank message.');
 
   step = 'dark theme and sign out';
   shell('cmd', 'uimode', 'night', 'yes');
@@ -421,16 +449,16 @@ try {
   await find(/^Phone Tester$/);
   say('Signed in by the link the browser comes back with.');
 
-  step = 'open the build without notification access';
+  step = 'open the build without message access';
   adb('uninstall', APP);
   adb('install', withoutAlerts);
   open();
   await find(/^Create an account$/);
   shot('16-no-alerts');
-  if (shell('dumpsys', 'package', APP).includes('BIND_NOTIFICATION_LISTENER_SERVICE')) {
-    throw new Error('The build without alerts can still ask to read notifications');
+  if (shell('dumpsys', 'package', APP).includes('RECEIVE_SMS')) {
+    throw new Error('The build without alerts can still ask to read messages');
   }
-  say('The build without notification access opens too.');
+  say('The build without message access opens too.');
 } catch (error) {
   try {
     shot('99-failed');

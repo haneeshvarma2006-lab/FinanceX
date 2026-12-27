@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  type LinkingOptions,
+} from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Geist_400Regular } from '@expo-google-fonts/geist/400Regular';
@@ -78,6 +83,12 @@ const Tabs = () => (
   </Tab.Navigator>
 );
 
+/** A bank's message shared to the app comes as nestedflow://message?text=… (modules/reader). */
+const LINKS: LinkingOptions<Screens> = {
+  prefixes: ['nestedflow://'],
+  config: { initialRouteName: 'Tabs', screens: { AddPayment: 'message' } },
+};
+
 /** Whoever was signed in on this phone. A store that cannot be read counts as nobody. */
 async function savedSession(): Promise<Session | null> {
   try {
@@ -129,6 +140,7 @@ export default function App() {
       <SessionContext value={{ user: session?.user ?? null, signIn, signOut, forget }}>
         {session ? (
           <NavigationContainer
+            linking={LINKS}
             theme={{
               ...base,
               colors: {

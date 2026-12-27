@@ -14,6 +14,22 @@ import { feel } from '../motion';
 import { forget, readBill } from '../reader';
 import { Button, Notice, useSave } from '../ui';
 
+/** A payment of this amount already saved around that day. */
+export async function samePayment(minor: bigint, day: string): Promise<Transaction | null> {
+  const near = await api<Page<Transaction>>(
+    'GET',
+    `transactions?pageSize=100&from=${dayAfter(day, -3)}&to=${dayAfter(day, 3)}`,
+  );
+  return near.items.find((p) => BigInt(p.amountMinor) === minor) ?? null;
+}
+
+export const Same = ({ payment }: { payment: Transaction }) => (
+  <Notice>
+    You may have this one already: {payment.description}, {shortDay(payment.occurredOn)}, for the
+    same amount.
+  </Notice>
+);
+
 /** Fills a payment in from a photo of its bill. The photo stays on the phone. */
 export function ScanBill({
   currency,
@@ -49,12 +65,7 @@ export function ScanBill({
       onRead(bill);
       feel.done();
       if (bill.totalMinor === null) return;
-      const day = bill.date ?? isoDay();
-      const near = await api<Page<Transaction>>(
-        'GET',
-        `transactions?pageSize=100&from=${dayAfter(day, -3)}&to=${dayAfter(day, 3)}`,
-      );
-      setSame(near.items.find((p) => BigInt(p.amountMinor) === -bill.totalMinor!) ?? null);
+      setSame(await samePayment(-bill.totalMinor, bill.date ?? isoDay()));
     });
 
   return (
@@ -95,12 +106,7 @@ export function ScanBill({
               : 'Read from the bill, but check the amount carefully.'}
         </Notice>
       )}
-      {same && (
-        <Notice>
-          You may have this one already: {same.description}, {shortDay(same.occurredOn)}, for the
-          same amount.
-        </Notice>
-      )}
+      {same && <Same payment={same} />}
     </View>
   );
 }
