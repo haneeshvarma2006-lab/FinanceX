@@ -15,7 +15,7 @@ import { useFonts } from 'expo-font';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import CalendarCheck from 'lucide-react-native/icons/calendar-check';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
 import CircleEllipsis from 'lucide-react-native/icons/circle-ellipsis';
@@ -83,9 +83,21 @@ const Tabs = () => (
   </Tab.Navigator>
 );
 
+/**
+ * The link that opened the app, handed over once. Android keeps answering with
+ * it, which would show one person's bank message to the next one to sign in.
+ */
+let taken = false;
+const openedWith = () => {
+  if (taken) return null;
+  taken = true;
+  return Linking.getInitialURL();
+};
+
 /** A bank's message shared to the app comes as nestedflow://message?text=… (modules/reader). */
 const LINKS: LinkingOptions<Screens> = {
   prefixes: ['nestedflow://'],
+  getInitialURL: openedWith,
   config: { initialRouteName: 'Tabs', screens: { AddPayment: 'message' } },
 };
 

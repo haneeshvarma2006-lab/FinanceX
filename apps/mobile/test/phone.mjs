@@ -91,7 +91,8 @@ async function tap(words) {
 /** The bar is drawn last, so its word is the last one on the glass. */
 async function tab(name) {
   let hit;
-  while (!hit) {
+  for (let i = 0; !hit; i += 1) {
+    if (i === 60) throw new Error(`The bar with ${name} is not on the screen`);
     await pause(600);
     hit = onScreen().findLast((n) => !n.field && n.words.some((w) => name.test(w)));
   }
@@ -446,6 +447,7 @@ try {
     `'nestedflow://signed-in?code=${code}'`,
   );
   await tab(/^More$/);
+  // The message shared before signing out must not open again for whoever signs in.
   await find(/^Phone Tester$/);
   say('Signed in by the link the browser comes back with.');
 
