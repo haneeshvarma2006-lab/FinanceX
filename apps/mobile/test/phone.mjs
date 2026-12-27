@@ -71,7 +71,8 @@ async function find(words, { field = false, scroll = true, tries = 14 } = {}) {
     seen = onScreen();
     const hit = seen.find((n) => n.field === field && n.words.some((w) => words.test(w)));
     if (hit) return hit;
-    if (scroll && i % 3 === 2) shell('input', 'swipe', '540', '1500', '540', '900', '300');
+    if (scroll && seen.length && i % 3 === 2)
+      shell('input', 'swipe', '540', '1500', '540', '900', '300');
     await pause(1200);
   }
   const visible = seen.flatMap((n) => n.words).filter(Boolean);
@@ -99,7 +100,8 @@ async function tab(name) {
   touch(hit);
 }
 /** Pulls the page down twice, which reaches the top of any page here. */
-const toTop = () => {
+const toTop = async () => {
+  await pause(1500); // A pull does nothing while the page is still changing.
   for (let i = 0; i < 2; i += 1) shell('input', 'swipe', '540', '900', '540', '2000', '200');
 };
 async function type(label, text) {
@@ -130,7 +132,7 @@ async function hideKeyboard() {
   await pause(800);
 }
 async function addFromPhoto() {
-  toTop();
+  await toTop();
   await tap(/^Add$/);
   // Back hides the keyboard only once it is up: any sooner, it closes the page.
   await find(/^Amount$/, { field: true });
@@ -216,7 +218,7 @@ try {
   shot('08-finance');
 
   step = 'move money between two accounts';
-  toTop();
+  await toTop();
   await tap(/^Add account$/);
   await tap(/^Cash$/);
   await type(/^Name$/, 'Wallet');
@@ -231,7 +233,7 @@ try {
   await find(/^-?₹500\.00$/);
 
   step = 'set a limit and pay a bill';
-  toTop();
+  await toTop();
   await tap(/^Budgets$/);
   await tap(/^Set a limit$/);
   await type(/^Amount$/, '100');
@@ -253,7 +255,7 @@ try {
   await find(/^Due in \d+ days$/);
   shot('08c-bills');
   await back();
-  toTop();
+  await toTop();
 
   step = 'turn on tracking';
   await tap(/^Auto tracking$/);
@@ -270,7 +272,7 @@ try {
   await tap(/^continue$/i);
   touch(await find(/^Allow$/, { scroll: false }));
   await pause(1500);
-  toTop();
+  await toTop();
   await find(/^On\. Make a small payment/, { scroll: false });
   shot('11-tracking-on');
 
@@ -334,7 +336,7 @@ try {
   adb('push', 'tests/fixtures/statements/savings-locked.pdf', '/sdcard/Download/statement.pdf');
   picture('bill.jpg');
   await tab(/^Finance$/);
-  toTop();
+  await toTop();
   await tap(/^Import a statement$/);
   await tap(/^Test bank$/);
   await tap(/^Choose a file$/);
@@ -393,14 +395,14 @@ try {
 
   step = 'sort, search and read a day';
   await tab(/^Finance$/);
-  toTop();
+  await toTop();
   await tap(/^Add$/);
   await type(/^Amount$/, '75');
   await type(/^Paid to$/, 'Asha');
   await hideKeyboard();
   await tap(/^Save$/);
   await find(/^Asha$/);
-  toTop();
+  await toTop();
   await tap(/^Sort your payments$/);
   await find(/names? left$|^Last name$/);
   for (let i = 0; i < 8 && !onScreen().some((n) => n.words.includes('Asha')); i += 1) {
@@ -419,7 +421,7 @@ try {
   await find(/^Friends/);
   shot('13i-search');
   await back();
-  toTop();
+  await toTop();
   const month = /^[A-Z][a-z]+ 20\d\d$/;
   await find(month);
   await tap(/^Spending by day/); // Android reads the chosen day out after the name.
@@ -433,8 +435,7 @@ try {
   step = 'dark theme and sign out';
   shell('cmd', 'uimode', 'night', 'yes');
   await tab(/^Today$/);
-  await pause(1500); // A pull does nothing while the page is still changing.
-  toTop();
+  await toTop();
   await find(/^Total balance$/, { scroll: false });
   await pause(1500);
   shot('14-today-dark');
