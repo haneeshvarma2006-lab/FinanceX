@@ -16,6 +16,16 @@ test('the landing page states the promise and runs without errors', async ({ pag
   expect(problems).toEqual([]);
 });
 
+test('a shared link shows a card with a picture', async ({ page, request }) => {
+  await page.goto('/sign-up');
+  const card = (name: string) =>
+    page.locator(`meta[property="og:${name}"]`).getAttribute('content');
+  expect(await card('title')).toBe('Nested Flow');
+  const picture = new URL((await card('image'))!);
+  const response = await request.get(picture.pathname);
+  expect(response.headers()['content-type']).toBe('image/png');
+});
+
 test('every mockup figure is labelled as example data', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('Example data', { exact: true })).toBeVisible();

@@ -15,17 +15,27 @@ import './globals.css';
 import { barColor } from '@nestedflow/tokens';
 import { Splash } from '@/components/splash';
 import { brand } from '@/lib/brand';
+import { getEnv } from '@/lib/env';
 import { parseTheme, THEME_COOKIE } from '@/lib/theme';
 
-export const metadata: Metadata = {
+export const generateMetadata = (): Metadata => ({
+  metadataBase: new URL(getEnv().APP_URL),
   title: { default: brand.name, template: `%s · ${brand.name}` },
   description: brand.description,
   applicationName: brand.name,
   robots: { index: false, follow: false },
+  // The card a chat shows under a shared link.
+  openGraph: {
+    type: 'website',
+    siteName: brand.name,
+    title: brand.name,
+    description: brand.tagline,
+    images: [{ url: '/share.png', width: 1200, height: 630, alt: 'See where your money goes.' }],
+  },
   // iPhones read their home-screen icon and full-screen mode from these.
   icons: { apple: '/icons/apple-touch-icon.png' },
   appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: 'default' },
-};
+});
 
 export async function generateViewport(): Promise<Viewport> {
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);

@@ -46,5 +46,26 @@ for (const [name, svg, size] of renders) {
   );
   await page.screenshot({ path: join(out, name), omitBackground: true });
 }
+
+// The card a chat shows under a shared link (src/app/layout.tsx).
+const font = (file) =>
+  readFileSync(join(process.cwd(), 'node_modules/geist/dist/fonts/geist-sans', file), 'base64');
+const nest = [900, 640, 380]
+  .map(
+    (size) =>
+      `<rect x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}" rx="${size * 0.29}"/>`,
+  )
+  .join('');
+await page.setViewportSize({ width: 1200, height: 630 });
+await page.setContent(`<!doctype html><style>
+  @font-face { font-family: Geist; font-weight: 100 900; src: url(data:font/woff2;base64,${font('Geist-Variable.woff2')}) }
+  body { margin: 0; height: 630px; background: #1045d9; color: #fff; font-family: Geist; position: relative; overflow: hidden }
+  .nest { position: absolute; inset: 0 } main { position: absolute; left: 88px; bottom: 80px; width: 800px }
+  p { margin: 0; font-size: 34px; font-weight: 600; opacity: .9 }
+  h1 { margin: 20px 0 0; font-size: 92px; line-height: 1; letter-spacing: -.04em; font-weight: 700 }
+</style><svg class="nest" viewBox="0 0 1200 630"><g transform="translate(1080 150)" fill="none" stroke="#fff" stroke-width="3" opacity=".22">${nest}</g></svg>
+<main><p>Nested Flow</p><h1>See where your money goes.</h1></main>`);
+await page.evaluate(() => document.fonts.ready);
+await page.screenshot({ path: join(pub, 'share.png') });
 await browser.close();
 process.stdout.write(`Icons written to ${out}\n`);
