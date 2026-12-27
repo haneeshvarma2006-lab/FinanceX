@@ -410,7 +410,7 @@ try {
   await pause(1500);
   await back();
   await tap(/^Search payments$/);
-  await type(/^Search payments$/, 'ash');
+  await type(/^Search payments$/, 'asha');
   await hideKeyboard();
   await find(/^1 payment · ₹75\.00 out$/);
   await find(/^Friends/);
