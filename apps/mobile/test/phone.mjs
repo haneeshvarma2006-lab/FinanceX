@@ -129,6 +129,15 @@ async function hideKeyboard() {
   shell('input', 'keyevent', 'BACK');
   await pause(800);
 }
+async function addFromPhoto() {
+  toTop();
+  await tap(/^Add$/);
+  // Back hides the keyboard only once it is up: any sooner, it closes the page.
+  await find(/^Amount$/, { field: true });
+  await pause(2000);
+  await hideKeyboard();
+  await tap(/^From a photo$/);
+}
 
 let step = 'start';
 const say = (text) => process.stdout.write(`::notice title=Phone test::${text}\n`);
@@ -343,10 +352,7 @@ try {
 
   step = 'scan a bill';
   await tab(/^Finance$/);
-  toTop();
-  await tap(/^Add$/);
-  await hideKeyboard();
-  await tap(/^From a photo$/);
+  await addFromPhoto();
   await tap(/^(Photo|Image|Media)\b.*\d/);
   await find(/^Read from the bill/, { scroll: false });
   shot('13e-scanned');
@@ -362,10 +368,7 @@ try {
 
   step = 'scan an invoice whose total is small print beside its tax rates';
   picture('invoice.jpg');
-  toTop();
-  await tap(/^Add$/);
-  await hideKeyboard();
-  await tap(/^From a photo$/);
+  await addFromPhoto();
   await tap(/^(Photo|Image|Media)\b.*\d/); // The newest is first.
   await find(/^Read from the bill/, { scroll: false });
   shot('13f-invoice');
