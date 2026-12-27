@@ -419,7 +419,7 @@ try {
   toTop();
   const month = /^[A-Z][a-z]+ 20\d\d$/;
   await find(month);
-  await tap(/^Spending by day$/);
+  await tap(/^Spending by day/); // Android reads the chosen day out after the name.
   await pause(1000);
   shot('13j-day');
   if (onScreen().some((n) => n.words.some((w) => month.test(w)))) {
