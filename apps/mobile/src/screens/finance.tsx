@@ -448,10 +448,12 @@ export function AmountField({
   value,
   currency,
   error,
+  autoFocus = true,
   onChangeText,
 }: {
   value: string;
   currency: string;
+  autoFocus?: boolean;
   error?: string;
   onChangeText: (value: string) => void;
 }) {
@@ -513,7 +515,7 @@ export function AmountField({
             value={value}
             onChangeText={onChangeText}
             keyboardType="decimal-pad"
-            autoFocus
+            autoFocus={autoFocus}
             allowFontScaling={false}
             placeholder="0"
             placeholderTextColor={colors.textMuted}
@@ -635,6 +637,8 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
         currency={currency}
         onChangeText={setAmount}
         error={form.at('amount')}
+        // Filled in from a message: nothing to type, and the keyboard would cover it.
+        autoFocus={!alert}
       />
       {kind === 'expense' && (
         <ScanBill
