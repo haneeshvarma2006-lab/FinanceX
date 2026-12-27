@@ -389,6 +389,7 @@ try {
   say('Read an invoice, and a payment from a shared bank message.');
 
   step = 'sort, search and read a day';
+  await tab(/^Finance$/);
   toTop();
   await tap(/^Add$/);
   await type(/^Amount$/, '75');
