@@ -163,7 +163,7 @@ describe('readReceipt', () => {
       SHANTI MEDICAL STORES
       Date 08-11-2026 18:05
       SN PRODUCT NAME HSN BATCH EXP QTY MRP DISC AMOUNT GST
-      1 TABLET 5MG TAB 10S AB12 06/28 3 204.12 15 520.50 5
+      1 TABLET 5MG TAB 10S AB12 06/28 3 204.12 15 520.80 5
       Terms & Conditions Gross Amount
       No Return On Cutting Strips Discount Amt 612.35
       Medicines can be returned Round off 91.85
