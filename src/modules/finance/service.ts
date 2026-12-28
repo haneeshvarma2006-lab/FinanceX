@@ -317,10 +317,14 @@ function externalIdsFor(accountId: string, rows: StatementImportInput['rows']): 
   );
 }
 
+const addDays = (day: string, by: number) =>
+  new Date(Date.parse(day) + by * 86_400_000).toISOString().slice(0, 10);
+
 /**
  * What would happen to each row: new, already imported from an earlier
- * statement (it will be skipped), or matching something typed in by hand on
- * the same day for the same amount (shown, left unticked, the user decides).
+ * statement (it will be skipped), or matching something typed in by hand or
+ * read from a message for the same amount, on that day or, as banks often post
+ * a payment late, the day beside it (shown, left unticked, the user decides).
  */
 export async function previewImport(
   userId: string,
@@ -333,28 +337,36 @@ export async function previewImport(
   const days = input.rows.map((r) => r.occurredOn).sort();
   const [existing, manual] = await Promise.all([
     repo.existingExternalIds(userId, account.id, ids),
-    repo.manualEntriesBetween(userId, account.id, days[0]!, days[days.length - 1]!),
+    repo.manualEntriesBetween(
+      userId,
+      account.id,
+      addDays(days[0]!, -1),
+      addDays(days[days.length - 1]!, 1),
+    ),
   ]);
 
-  // Each hand-typed entry can explain away one imported row, not several.
+  // Each entry can explain away one imported row, not several.
   const unclaimed = new Map<string, number>();
   for (const m of manual) {
     const key = `${m.occurredOn}|${m.amountMinor}`;
     unclaimed.set(key, (unclaimed.get(key) ?? 0) + 1);
   }
 
-  return ok(
-    input.rows.map((row, i) => {
-      if (existing.has(ids[i]!)) return 'already-imported';
-      const key = `${row.occurredOn}|${row.amountMinor}`;
-      const left = unclaimed.get(key) ?? 0;
-      if (left > 0) {
-        unclaimed.set(key, left - 1);
-        return 'possible-duplicate';
-      }
-      return 'new';
-    }),
+  const statuses = ids.map((id): ImportRowStatus =>
+    existing.has(id) ? 'already-imported' : 'new',
   );
+  // The same day first for every row, so a daily ₹20 tea keeps each day's own match.
+  for (const late of [0, -1, 1]) {
+    input.rows.forEach((row, i) => {
+      if (statuses[i] !== 'new') return;
+      const key = `${addDays(row.occurredOn, late)}|${row.amountMinor}`;
+      const left = unclaimed.get(key) ?? 0;
+      if (left === 0) return;
+      unclaimed.set(key, left - 1);
+      statuses[i] = 'possible-duplicate';
+    });
+  }
+  return ok(statuses);
 }
 
 /**
@@ -467,6 +479,7 @@ export async function captureAlert(
   const magnitude = parseAmount(alert.amount, account.currency as Currency);
   if (magnitude === 0n) return ok('not a payment');
 
+  const today = dayIn(now, user.timezone);
   let categoryId: string | null = null;
   if (alert.kind === 'expense' && alert.payee) {
     const place = merchantKey(alert.payee);
@@ -480,8 +493,7 @@ export async function captureAlert(
     {
       accountId: account.id,
       categoryId,
-      // shortcut: the day the message arrived, read the date in it if phones send late.
-      occurredOn: dayIn(now, user.timezone),
+      occurredOn: alert.day && alert.day < today ? alert.day : today,
       amountMinor: alert.kind === 'expense' ? -magnitude : magnitude,
       currency: account.currency,
       kind: alert.kind,
@@ -489,6 +501,7 @@ export async function captureAlert(
       reference: alert.reference,
     },
     now,
+    today,
   );
   if (!row) return ok('already saved');
 

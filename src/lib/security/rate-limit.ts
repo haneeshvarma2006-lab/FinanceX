@@ -16,7 +16,8 @@ export type RateLimitRule = {
 export const RULES = {
   signInPerIp: { limit: 20, windowSeconds: 300 },
   signInPerAccount: { limit: 6, windowSeconds: 900 },
-  signUpPerIp: { limit: 5, windowSeconds: 3600 },
+  // A college's WiFi, or a mobile network, is one address for many people.
+  signUpPerIp: { limit: 30, windowSeconds: 3600 },
 
   /**
    * Fallbacks for when the client IP is unknown — which is the default, because
@@ -24,7 +25,7 @@ export const RULES = {
    * rewrites it (see request-context.ts).
    *
    * Without this split, every anonymous caller shares one bucket and the strict
-   * per-IP limit becomes a global lockout: five sign-ups an hour across all
+   * per-IP limit becomes a global lockout: thirty sign-ups an hour across all
    * users, and one script could deny registration to everybody. These ceilings
    * are therefore set to cap runaway abuse rather than to throttle individuals,
    * because an unattributable request cannot be throttled individually.

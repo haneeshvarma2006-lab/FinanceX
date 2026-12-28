@@ -484,8 +484,11 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
     setDescription(alert.payee ?? '');
     setCategory(suggestCategory(alert.payee ?? '', minor) ?? '');
     setSame(null);
+    // The day it was paid, which is not always the day it is shared.
+    const paid = alert.day && alert.day < isoDay() ? alert.day : isoDay();
+    setDay(paid);
     // Without a connection there is nothing to compare with, and saving will say so.
-    samePayment(minor, isoDay()).then(setSame, () => {});
+    samePayment(minor, paid).then(setSame, () => {});
   }, [alert]);
   // Bank messages are in rupees.
   const usual = (alert && data?.accounts.find((a) => a.currency === 'INR')) || data?.accounts[0];

@@ -1,4 +1,5 @@
 import { cleanNarration } from './categorize';
+import { parseStatementDate } from './statement';
 
 /**
  * Reading one bank SMS or payment-app notification, as Indian banks and UPI
@@ -13,6 +14,8 @@ export type Alert = {
   payee: string | null;
   /** The bank's own reference, when the message carries one. */
   reference: string | null;
+  /** The day the message names, YYYY-MM-DD: it may be read days later. */
+  day: string | null;
 };
 
 const NOT_A_PAYMENT = new RegExp(
@@ -61,6 +64,10 @@ const PAYEE = {
 /** "to your account" and "from HDFC Bank A/c" name the person's own side. */
 const OWN_SIDE = /^(your|you|a\/?c|acct?|account|rs|inr)\b|\b(a\/?c|acct?|account|bank card)\b/i;
 
+/** 23/12/26, 23-12-2026, 2026-12-23, 23-Dec-26 and SBI's 23Dec26. */
+const DATE =
+  /(?<![\d/-])(?:\d{4}-\d{2}-\d{2}|\d{1,2}([-/])\d{1,2}\1(?:\d{4}|\d{2})|(\d{1,2})[- ]?([A-Za-z]{3})[- ]?(\d{4}|\d{2}))(?!\d)/g;
+
 /** Longer than any bank's message, short enough to read at once. */
 const MAX_ALERT_LENGTH = 1000;
 
@@ -87,5 +94,9 @@ export function readAlert(message: string): Alert | null {
     payee: payee ? cleanNarration(payee.includes('@') ? `UPI ${payee}` : payee) : null,
     // UPI, IMPS and NEFT references are twelve digits; phone numbers are fewer.
     reference: /(?<!\d)\d{12}(?!\d)/.exec(text)?.[0] ?? null,
+    day:
+      [...text.matchAll(DATE)]
+        .map((m) => parseStatementDate(m[3] ? `${m[2]}-${m[3]}-${m[4]}` : m[0], 'dmy'))
+        .find(Boolean) ?? null,
   };
 }

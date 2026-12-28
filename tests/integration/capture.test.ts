@@ -47,9 +47,9 @@ describe('payments from a phone', () => {
     const account = await makeAccount(user.id);
     const key = await turnOn(user.id, account.id);
 
-    // 00:30 on the 24th in India.
+    // 00:30 on the 24th in India, and a message that names no day.
     const now = new Date('2026-12-23T19:00:00Z');
-    expect(await finance.captureAlert(key, SMS, now)).toEqual({ ok: true, value: 'saved' });
+    expect(await finance.captureAlert(key, APP, now)).toEqual({ ok: true, value: 'saved' });
 
     const [row, ...rest] = await saved(user.id);
     expect(rest).toEqual([]);
@@ -105,6 +105,46 @@ describe('payments from a phone', () => {
       }),
     );
     expect(preview).toEqual({ ok: true, value: ['possible-duplicate'] });
+  });
+
+  it('counts a payment once when its message is read days later, before or after the statement', async () => {
+    const user = await makeUser('late@example.com');
+    const account = await makeAccount(user.id);
+    const key = await turnOn(user.id, account.id);
+    const read = (text: string, at: string) => finance.captureAlert(key, text, new Date(at));
+    const got = (day: number) =>
+      `Rs.20.00 credited to A/c XX1234 on ${day}-12-26 from VPA gita@okaxis (UPI 6123456789${day})`;
+    const line = (occurredOn: string) => ({
+      occurredOn,
+      amountMinor: '2000',
+      description: 'UPI-GITA',
+      selected: true,
+    });
+    const input = statementImportSchema.parse({
+      accountId: account.id,
+      // The bank posted the 21st's money on the 22nd, beside the 22nd's own.
+      rows: [line('2026-12-19'), line('2026-12-22'), line('2026-12-22'), line('2026-12-25')],
+    });
+
+    await read(got(21), '2026-12-28T06:00:00Z');
+    await read(got(22), '2026-12-28T06:10:00Z');
+    expect((await saved(user.id)).map((t) => [t.occurredOn, t.amountMinor])).toEqual([
+      ['2026-12-22', 2000n],
+      ['2026-12-21', 2000n],
+    ]);
+    expect(await finance.previewImport(user.id, input)).toEqual({
+      ok: true,
+      value: ['new', 'possible-duplicate', 'possible-duplicate', 'new'],
+    });
+
+    const rows = input.rows.map((r, i) => ({ ...r, selected: i === 0 || i === 3 }));
+    await finance.importStatement(user.id, { ...input, rows });
+    expect(await read(got(25), '2026-12-28T06:20:00Z')).toEqual({
+      ok: true,
+      value: 'already saved',
+    });
+    expect(await read(got(26), '2026-12-28T06:30:00Z')).toEqual({ ok: true, value: 'saved' });
+    expect(await saved(user.id)).toHaveLength(5);
   });
 
   it('answers the phone over HTTP, as plain text or JSON, and refuses a wrong key', async () => {

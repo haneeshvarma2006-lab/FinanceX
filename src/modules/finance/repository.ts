@@ -1091,11 +1091,15 @@ const SAME_PAYMENT_MS = 5 * 60_000;
  * either side. One statement, because both messages can arrive at once.
  * shortcut: two equal payments within five minutes count as one when a message
  * has no reference, match on the payee too if that hides real payments.
+ *
+ * A message about an earlier day is also skipped when a statement already put
+ * that amount on that day: a statement has the whole of a day that is over.
  */
 export async function insertCapturedTransaction(
   userId: string,
   input: Omit<NewTransaction, 'externalId'> & { reference: string | null },
   now: Date,
+  today: string,
 ): Promise<Transaction | undefined> {
   const id = newId();
   const externalId = input.reference ? `alert:${input.reference}` : `alert:-${id}`;
@@ -1111,7 +1115,9 @@ export async function insertCapturedTransaction(
           select 1 from transactions twin
           where twin.user_id = ${userId} and twin.account_id = ${input.accountId}
             and twin.amount_minor = ${exact(input.amountMinor)}
-            and twin.external_id like ${twin} and twin.created_at > ${at - SAME_PAYMENT_MS}
+            and ((twin.external_id like ${twin} and twin.created_at > ${at - SAME_PAYMENT_MS})
+              or (twin.external_id like 'csv:%' and twin.occurred_on = ${input.occurredOn}
+                and ${input.occurredOn} < ${today}))
         )`,
     )
     .onConflictDoNothing()

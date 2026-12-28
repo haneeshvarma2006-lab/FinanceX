@@ -76,7 +76,9 @@ describe('readAlert', () => {
       ['income', '700', 'Asha Rao', '612345678907'],
     ],
   ])('reads %s', (_name, text, [kind, amount, payee, reference]) => {
-    expect(readAlert(text)).toEqual({ kind, amount, payee, reference });
+    // Every dated message above is of 23 December 2026, each bank in its own way.
+    const day = /23.?(?:12|Dec)|12-23/.test(text) ? '2026-12-23' : null;
+    expect(readAlert(text)).toEqual({ kind, amount, payee, reference, day });
   });
 
   it.each([
