@@ -264,7 +264,8 @@ try {
   await tab(/^More$/);
   await tap(/^Auto tracking$/);
   await tap(/^Turn on$/);
-  await find(/^First, tick an app above/);
+  await find(/^First, tick an app$/);
+  await tap(/^ok$/i);
   await toTop();
   await tap(/^Messages/);
   await tap(/^Turn on$/);
@@ -306,11 +307,11 @@ try {
   if (onScreen().some((n) => n.words.some((w) => w.includes('999')))) {
     throw new Error('A one-time password was read as a payment');
   }
-  shell(`cmd notification post -t 'Asha paid you ₹20' pay 'Tap to view'`);
+  shell(`cmd notification post -t 'Meera paid you ₹20' pay 'Tap to view'`);
   await pause(12_000);
   console.log(`\nAfter the payment app:\n${look()}`);
   await toTop();
-  await find(/^Asha$/);
+  await find(/^Meera$/);
   shot('12a-money-in');
 
   step = 'write down a trade';

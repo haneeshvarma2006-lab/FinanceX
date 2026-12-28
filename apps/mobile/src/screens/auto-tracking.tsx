@@ -15,7 +15,7 @@ import Smartphone from 'lucide-react-native/icons/smartphone';
 import ToggleRight from 'lucide-react-native/icons/toggle-right';
 import Wallet from 'lucide-react-native/icons/wallet';
 import { alerts } from '../alerts';
-import { api, ApiError, useApi, type Account, type Money } from '../api';
+import { api, useApi, type Account, type Money } from '../api';
 import { Nest, Tile, type Icon } from '../art';
 import { feel, Rise } from '../motion';
 import { useColors } from '../theme';
@@ -393,7 +393,7 @@ export function AutoTrackingScreen() {
                   onPress={() =>
                     chosen.length
                       ? start(account)
-                      : change.fail(new ApiError('First, tick an app above.'))
+                      : Alert.alert('First, tick an app', 'Choose which apps it should read.')
                   }
                 />
               )
