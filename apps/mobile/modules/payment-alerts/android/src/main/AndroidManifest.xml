@@ -1,22 +1,30 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only new messages. Reading old ones would need READ_SMS, which this does not ask for. -->
-    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <!-- AlertSender waits for a connection: from Android 14 that throws without this. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <!-- RECEIVE_SMS alone would hide the app from tablets. -->
-    <uses-feature
-        android:name="android.hardware.telephony"
-        android:required="false" />
+    <!-- The apps the person can choose from: ones that pay by UPI, and the messages app. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data
+                android:host="pay"
+                android:scheme="upi" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+    </queries>
     <application>
-        <!-- Only the phone itself holds BROADCAST_SMS, so no app can pass a message off as an SMS. -->
-        <receiver
-            android:name=".SmsReceiver"
+        <!-- Only Android itself can connect to it, and only once the person allows it in settings. -->
+        <service
+            android:name=".PaymentListener"
             android:exported="true"
-            android:permission="android.permission.BROADCAST_SMS">
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
-                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+                <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
-        </receiver>
+        </service>
         <service
             android:name=".AlertSender"
             android:exported="false"

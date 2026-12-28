@@ -19,7 +19,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 60
     env:
-      APP: dev.workers.skrally.nestedflow
+      APP: dev.pages.nestedflow
 
     steps:
       - uses: actions/checkout@v4

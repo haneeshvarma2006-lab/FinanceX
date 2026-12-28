@@ -100,7 +100,7 @@ export function MoreScreen() {
           title="Auto tracking"
           detail={
             tracking
-              ? 'Save payments from bank messages'
+              ? 'Save payments by itself'
               : Platform.OS === 'ios'
                 ? 'Not possible on an iPhone'
                 : 'Share a bank message to save it'

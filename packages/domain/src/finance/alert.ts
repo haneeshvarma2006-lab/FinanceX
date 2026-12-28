@@ -26,6 +26,8 @@ const NOT_A_PAYMENT = new RegExp(
     String.raw`\b(?:will be|shall be|is due|due (?:on|date|by)|overdue|bill generated)\b`,
     String.raw`\b(?:fail(?:ed|ure)?|declined|unsuccessful|not processed|pending)\b`,
     String.raw`\b(?:pre-?approved|eligible|apply now)\b`,
+    // Adverts from payment apps.
+    String.raw`\b(?:win|earn|get|claim) (?:up ?to|flat|assured|(?:rs\.?|inr|₹) ?\d)|\b(?:invite|refer) (?:and|&|a|your)\b`,
     // Paying off a card is not income.
     String.raw`\b(?:received|credited) (?:towards|on|to|for) your .{0,30}credit card`,
   ].join('|'),
@@ -35,7 +37,7 @@ const NOT_A_PAYMENT = new RegExp(
 // The first of these in the message decides: "Acct debited for Rs 240; ZOMATO
 // credited" is money out.
 const DIRECTION =
-  /\b(?:(paid you|sent you|credited|received|deposited|refunded)|(debited|spent|sent|paid|withdrawn|purchase|payment of \S+ ?\S* to))\b/i;
+  /\b(?:(paid you|sent you|sent \S+(?: \d\S*)? to your (?:bank )?(?:account|a\/c)|credited|received|deposited|refunded)|(debited|spent|sent|paid|withdrawn|purchase|payment of \S+ ?\S* to))\b/i;
 
 const AMOUNT = /(?:\brs\.?|\binr\.?|₹)\s*(\d[\d,]*(?:\.\d{1,2})?)(?![\d,]*\d)/gi;
 /** SBI leaves the currency out: "debited by 20.0". */
@@ -44,7 +46,7 @@ const BARE_AMOUNT = /\b(?:debited|credited) (?:by|for|with) (\d[\d,]*(?:\.\d{1,2
 const BALANCE = /\b(bal|balance|limit|lmt|avl|avbl)\b[^₹\d]{0,12}$/i;
 
 const NAME = String.raw`([A-Za-z][^\n;,()]{0,80}?)`;
-const END = String.raw`(?=\s+(?:on|via|using|from|ref|refno|upi|avl|bal|not|if|is|at|was|has|successful(?:ly)?)\b|\s*[\n;,(]|\.(?:\s|$)|\.[A-Z]|\s*$)`;
+const END = String.raw`(?=\s+(?:on|via|in your|using|from|ref|refno|upi|avl|bal|not|if|is|at|was|has|successful(?:ly)?)\b|\s*[\n;,(]|\.(?:\s|$)|\.[A-Z]|\s*$)`;
 const PAYEE = {
   expense: [
     /\bUPI\/(?:P2[AM]\/)?\d+\/([^/\n]+)/gi,
@@ -57,7 +59,10 @@ const PAYEE = {
   income: [
     /\bUPI\/(?:P2[AM]\/)?\d+\/([^/\n]+)/gi,
     /\bfrom\s+(?:VPA\s+)?([\w.-]+@[a-z]+)/gi,
-    new RegExp(String.raw`(?:^|\n)\s*${NAME} (?:paid|sent) you\b`, 'gi'),
+    new RegExp(
+      String.raw`(?:^|\n)\s*${NAME}\s+(?:has )?(?:paid you|sent (?:you|\S+(?: \d\S*)? to your))\b`,
+      'gi',
+    ),
     new RegExp(String.raw`\b(?:from|by)\s+${NAME}${END}`, 'gi'),
   ],
 };

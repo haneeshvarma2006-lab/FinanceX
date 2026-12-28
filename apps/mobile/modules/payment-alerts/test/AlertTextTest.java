@@ -11,9 +11,19 @@ public final class AlertTextTest {
         check(false, "I sent you Rs 500 for lunch, ok?");
         check(false, "Your bank account statement is ready");
         check(false, "Get flat 50% off today");
+        // A payment app says who paid, and not which bank. The same words from a friend stay on the phone.
+        check(false, "Ravi paid you ₹20.00\nTap to view");
+        checkIn(false, true, "Ravi paid you ₹20.00\nTap to view");
+        checkIn(false, true, "You paid ₹250 to Swiggy\nPayment successful");
+        checkIn(false, false, "Your OTP for ₹250 paid to Swiggy is 482913");
+        checkIn(false, false, "Ravi: see you at 6");
     }
 
     private static void check(boolean expected, String text) {
-        if (AlertText.isPayment(text) != expected) throw new AssertionError(text);
+        checkIn(true, expected, text);
+    }
+
+    private static void checkIn(boolean messagesApp, boolean expected, String text) {
+        if (AlertText.isPayment(text, messagesApp) != expected) throw new AssertionError(text);
     }
 }

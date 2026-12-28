@@ -1,7 +1,7 @@
 # The app on Apple's simulator, used the way a person uses it. Needs the end-to-end
 # test server on port 3100, a build that talks to it, and the two test files on the
 # phone (.github/workflows/ios.yml). A field's label is above it: index 1 is the field.
-appId: dev.workers.skrally.nestedflow
+appId: dev.pages.nestedflow
 ---
 - launchApp
 - extendedWaitUntil: { visible: Create an account, timeout: 60000 }

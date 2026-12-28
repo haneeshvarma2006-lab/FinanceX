@@ -47,6 +47,15 @@ public final class AlertSender extends JobService {
         store(context).edit().putString("address", address).apply();
     }
 
+    /** The apps the person ticked: nothing is read from any other. */
+    static Set<String> apps(Context context) {
+        return store(context).getStringSet("apps", Collections.<String>emptySet());
+    }
+
+    static void setApps(Context context, Set<String> apps) {
+        store(context).edit().putStringSet("apps", apps).apply();
+    }
+
     static synchronized void send(Context context, String message, long time) {
         int id = (message + time).hashCode();
         if (!SENT.add(id)) return;

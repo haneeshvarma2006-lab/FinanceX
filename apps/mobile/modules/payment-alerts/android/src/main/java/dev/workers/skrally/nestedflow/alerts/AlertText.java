@@ -21,12 +21,12 @@ final class AlertText {
     private static final Pattern BANK =
             Pattern.compile("\\b(a/?c|acct?|account|card|upi|imps|neft|bank|wallet)\\b", Pattern.CASE_INSENSITIVE);
 
-    /** Friends write about money too, so a bank, card or account has to be in it. */
-    static boolean isPayment(String text) {
+    /** Friends write about money too, so in a messages app a bank, card or account has to be in it. */
+    static boolean isPayment(String text, boolean messagesApp) {
         return AMOUNT.matcher(text).find()
                 && MOVED.matcher(text).find()
                 && !PASSWORD.matcher(text).find()
-                && BANK.matcher(text).find();
+                && (!messagesApp || BANK.matcher(text).find());
     }
 
     private AlertText() {}

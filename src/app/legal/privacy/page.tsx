@@ -9,7 +9,7 @@ export default function PrivacyPage() {
       <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-balance text-text-primary sm:text-5xl">
         Privacy notice
       </h1>
-      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-12-27 · Draft</p>
+      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-12-28 · Draft</p>
 
       <p className="mt-2 border-y border-border-subtle py-4 text-sm leading-relaxed">
         <strong>This is a draft, not reviewed by a lawyer.</strong> It accurately describes what the
@@ -61,17 +61,18 @@ export default function PrivacyPage() {
 
       <h2>Automatic tracking</h2>
       <p>
-        Off unless you turn it on. You choose which bank messages an app on your phone passes to{' '}
-        {brand.name}. We read the amount, the name, the reference number and whether money came in
-        or went out, save those as a payment, and do not keep the message. Turn it off at any time
-        from Finance → Auto tracking.
+        Off unless you turn it on. You choose which messages your phone passes to {brand.name}. We
+        read the amount, the name, the reference number and whether money came in or went out, save
+        those as a payment, and do not keep the message. Turn it off at any time from Finance → Auto
+        tracking.
       </p>
       <p>
-        Our Android app can do this if you allow it to see new SMS. It never reads older ones.
-        Messages about a payment are sent to us; everything else, and every one-time password, stays
-        on your phone. A message you share to the app yourself is read on your phone, and only the
-        payment you save is sent. If you use another app to forward messages, it is made by someone
-        else and has its own privacy terms.
+        Our Android app can do this if you allow it to read notifications. It reads new ones only,
+        and only from the apps you tick, such as Google Pay or your messages app. The ones about a
+        payment are sent to us; everything else, and every one-time password, stays on your phone. A
+        message you share to the app yourself is read on your phone, and only the payment you save
+        is sent. If you use another app to forward messages, it is made by someone else and has its
+        own privacy terms.
       </p>
 
       <h2>Bill photos</h2>

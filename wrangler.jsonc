@@ -4,8 +4,9 @@
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  // Run near the database, not near the visitor: a page makes many queries.
-  "placement": { "mode": "smart" },
+  // Run near the database (Seoul), not near the visitor: a page makes many queries.
+  // Smart placement needs more visitors than this has, and left it far away.
+  "placement": { "region": "aws:ap-northeast-2" },
   // Exact file names: the default redirects /offline.html, and a browser will
   // not show a redirected page as the offline fallback.
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none" },

@@ -11,7 +11,9 @@ import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 
 const [app, withoutAlerts] = process.argv.slice(2);
-const APP = 'dev.workers.skrally.nestedflow';
+const APP = 'dev.pages.nestedflow';
+/** Where the app's own Java and Kotlin live: it kept its first name. */
+const CODE = 'dev.workers.skrally.nestedflow';
 const SHOTS = '/tmp/shots';
 mkdirSync(SHOTS, { recursive: true });
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', timeout: 60_000 }).trim();
@@ -30,10 +32,12 @@ function look() {
     'grep -E "POST|DELETE|rror" /tmp/server.log | tail -12',
     'adb shell cmd role get-role-holders android.app.role.SMS',
     'adb shell content query --uri content://sms/inbox --projection address:body',
-    `adb shell dumpsys package ${APP} | grep -E "RECEIVE_SMS|SmsReceiver"`,
+    `adb shell dumpsys package ${APP} | grep -E "PaymentListener"`,
+    'adb shell settings get secure enabled_notification_listeners',
+    'adb shell dumpsys notification --noredact | grep -E "NotificationRecord|android.title|android.text" | cut -c1-200 | head -30',
     `adb shell dumpsys jobscheduler ${APP} | grep -vE "^ *$" | cut -c1-200 | head -60`,
     'adb logcat -d -b crash | cut -c1-300 | grep -v " r[0-9a-z]* " | head -70',
-    'adb logcat -d -b main,system | grep -E "ReactNativeJS|has died|AlertSender|SmsReceiver|ShareActivity|JobScheduler|Bugle|cleartext" | cut -c1-220 | tail -40',
+    'adb logcat -d -b main,system | grep -E "ReactNativeJS|has died|AlertSender|PaymentListener|ShareActivity|JobScheduler|Bugle|cleartext" | cut -c1-220 | tail -40',
   ]
     .map((command) => {
       try {
@@ -124,7 +128,7 @@ function picture(name) {
 /** What the messages app does when Nested Flow is picked in its share list. */
 const share = (text) =>
   shell(
-    `am start -W -a android.intent.action.SEND -t text/plain -n ${APP}/${APP}.reader.ShareActivity --es android.intent.extra.TEXT '${text}'`,
+    `am start -W -a android.intent.action.SEND -t text/plain -n ${APP}/${CODE}.reader.ShareActivity --es android.intent.extra.TEXT '${text}'`,
   );
 async function hideKeyboard() {
   if (!shell('dumpsys', 'input_method').includes('mInputShown=true')) return;
@@ -260,18 +264,20 @@ try {
   await tab(/^More$/);
   await tap(/^Auto tracking$/);
   await tap(/^Turn on$/);
-  await find(/^Save payments from SMS/);
+  await find(/^First, tick an app above/);
+  await toTop();
+  await tap(/^Messages/);
+  await tap(/^Turn on$/);
+  await find(/^Save payments by itself/);
   shot('09-ask');
   await tap(/^continue$/i);
-  // Android's own question. Refused once, then allowed.
+  // Android's own page: a switch, then its question.
+  await tap(/^Allow notification access$/);
   await find(/^Allow$/, { scroll: false });
   shot('10-popup');
-  touch(await find(/^Don.t allow$/, { scroll: false }));
-  await find(/^It stays off until you tap Allow/);
-  await tap(/^Turn on$/);
-  await tap(/^continue$/i);
   touch(await find(/^Allow$/, { scroll: false }));
   await pause(1500);
+  await back();
   await toTop();
   await find(/^On\. Make a small payment/, { scroll: false });
   shot('11-tracking-on');
@@ -290,6 +296,9 @@ try {
   console.log(`\nAfter the message:\n${look()}`);
   // Closed and opened again, as a person would later in the day: still signed in.
   shell('am', 'force-stop', APP);
+  // There is no GPay here, so the shell stands in for it: it can show any notification.
+  const kept = `/data/data/${APP}/shared_prefs/alerts.xml`;
+  shell(`su 0 sed -i 's|<set name="apps">|&<string>com.android.shell</string>|' ${kept}`);
   open();
   await tab(/^Finance$/);
   await find(/^Swiggy$/);
@@ -297,6 +306,12 @@ try {
   if (onScreen().some((n) => n.words.some((w) => w.includes('999')))) {
     throw new Error('A one-time password was read as a payment');
   }
+  shell(`cmd notification post -t 'Asha paid you ₹20' pay 'Tap to view'`);
+  await pause(12_000);
+  console.log(`\nAfter the payment app:\n${look()}`);
+  await toTop();
+  await find(/^Asha$/);
+  shot('12a-money-in');
 
   step = 'write down a trade';
   await tab(/^Trading$/);
@@ -455,7 +470,7 @@ try {
   await pause(1000);
   touch(await find(/^sign out$/i, { scroll: false }));
   await find(/^Sign in$/);
-  say('Signed up, added money, a task and a trade, and a bank SMS became a payment.');
+  say('Signed up, added money, a task and a trade, and two notifications became payments.');
 
   step = 'sign in with Google';
   // Chrome's welcome pages would be in the way.
@@ -500,7 +515,7 @@ try {
   open();
   await find(/^Create an account$/);
   shot('16-no-alerts');
-  if (shell('dumpsys', 'package', APP).includes('RECEIVE_SMS')) {
+  if (shell('dumpsys', 'package', APP).includes('PaymentListener')) {
     throw new Error('The build without alerts can still ask to read messages');
   }
   say('The build without message access opens too.');

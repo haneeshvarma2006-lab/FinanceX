@@ -50,6 +50,16 @@ describe('readAlert', () => {
       ['expense', '60', 'Metro Card', null],
     ],
     [
+      'a payment app, money in',
+      'Payment received\nReceived ₹20\nfrom Asha K in your bank account',
+      ['income', '20', 'Asha K', null],
+    ],
+    [
+      'a payment app that names who sent it first',
+      'ASHA K\nhas sent ₹20 to your bank account',
+      ['income', '20', 'Asha K', null],
+    ],
+    [
       'a warning never to share an OTP',
       'Rs 80 debited from A/c XX1234 to TEA STALL on 23-12-26. Never share your OTP or PIN.',
       ['expense', '80', 'Tea Stall', null],
