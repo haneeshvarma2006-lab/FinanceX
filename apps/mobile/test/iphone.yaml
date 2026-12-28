@@ -97,8 +97,8 @@ appId: dev.pages.nestedflow
 - tapOn: Save 7 payments
 - extendedWaitUntil: { visible: 7 payments saved.*, timeout: 60000 }
 - tapOn: Done
-# 9,588 with 85,000 in and 26,935 out.
-- scrollUntilVisible: { element: '₹67,653', direction: UP, timeout: 60000 }
+# October's payments were in the balance already when it was typed in today, so it stays.
+- scrollUntilVisible: { element: '₹9,588', direction: UP, timeout: 60000 }
 - takeScreenshot: 07-saved
 
 - waitForAnimationToEnd
