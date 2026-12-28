@@ -117,7 +117,9 @@ appId: dev.pages.nestedflow
 # Pressing the middle of the month shows that day in place of the month's name.
 - tapOn: Finance
 - waitForAnimationToEnd
-- scrollUntilVisible: { element: Spending by day, centerElement: true }
+# It is the last card, so the end of the page is where it is clear of the bar.
+- repeat: { times: 4, commands: [scroll] }
+- extendedWaitUntil: { visible: Spending by day, timeout: 60000 }
 - takeScreenshot: 10-month
 - tapOn: Spending by day
 - waitForAnimationToEnd
