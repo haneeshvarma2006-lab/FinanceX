@@ -5,8 +5,10 @@ appId: dev.pages.nestedflow
 ---
 - launchApp
 - extendedWaitUntil: { visible: Create an account, timeout: 60000 }
+# The button slides in, and a tap on the way is lost.
+- waitForAnimationToEnd
 - takeScreenshot: 01-open
-- tapOn: Create an account
+- tapOn: { text: Create an account, retryTapIfNoChange: true }
 - tapOn: { text: Name, index: 1 }
 - inputText: iPhone Tester
 - tapOn: { text: Date of birth, index: 1 }
