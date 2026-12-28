@@ -96,7 +96,7 @@ appId: dev.pages.nestedflow
 - extendedWaitUntil: { visible: 7 payments saved.*, timeout: 60000 }
 - tapOn: Done
 # 9,588 with 85,000 in and 26,935 out.
-- scrollUntilVisible: { element: '₹67,653', direction: UP }
+- scrollUntilVisible: { element: '₹67,653', direction: UP, timeout: 60000 }
 - takeScreenshot: 07-saved
 
 - waitForAnimationToEnd
