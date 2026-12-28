@@ -1,5 +1,18 @@
+// @ts-expect-error part of the Workers runtime
+import { DurableObject } from 'cloudflare:workers';
 // @ts-expect-error built by `pnpm cf:build`
 import app from '../.open-next/worker.js';
+import { hash, verify } from '../src/lib/security/argon2';
+
+/** Hashes passwords and keeps nothing: see src/lib/security/password.ts for why it is here. */
+export class PasswordHasher extends DurableObject {
+  hash(plaintext: string): string {
+    return hash(plaintext);
+  }
+  verify(digest: string, plaintext: string): boolean {
+    return verify(digest, plaintext);
+  }
+}
 
 type Env = { APP_URL: string; CRON_SECRET?: string };
 

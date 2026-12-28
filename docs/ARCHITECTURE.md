@@ -94,7 +94,8 @@ leaks between accounts.
 
 Financial and trading data is sensitive. Non-negotiables for M1:
 
-- **Passwords** — argon2id, per-user salt, tuned cost. Never logged, never returned.
+- **Passwords** — argon2id, per-user salt, tuned cost. Never logged, never returned. Hashed in a
+  Durable Object (`PasswordHasher`), because a page on the free plan has too little time for it.
 - **Sessions** — opaque 256-bit tokens, only the SHA-256 hash stored. Cookies `httpOnly`,
   `Secure`, `SameSite=Lax`, absolute + idle expiry, rotated on privilege change.
 - **Authorization** — ownership checked in the data layer (§4), not in the UI. Tested.

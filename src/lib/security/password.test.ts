@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hashPassword, verifyPassword } from './password';
 
 describe('password hashing', () => {
@@ -43,5 +43,37 @@ describe('password hashing', () => {
     const pass = '🔐 गोपनीय passphrase with spaces ' + 'x'.repeat(200);
     const digest = await hashPassword(pass);
     expect(await verifyPassword(digest, pass)).toBe(true);
+  });
+});
+
+describe('where the hashing is done', () => {
+  const context = Symbol.for('__cloudflare-context__');
+  const globals = globalThis as Record<symbol, unknown>;
+  const before = globals[context];
+  afterEach(() => {
+    globals[context] = before;
+    vi.restoreAllMocks();
+  });
+  const bind = (hasher: object) => {
+    globals[context] = {
+      env: { PASSWORDS: { idFromName: (name: string) => name, get: () => hasher } },
+    };
+  };
+
+  it('asks the Durable Object when there is one', async () => {
+    bind({ hash: async () => 'from there', verify: async () => true });
+    expect(await hashPassword('x')).toBe('from there');
+    expect(await verifyPassword('any', 'x')).toBe(true);
+  });
+
+  it('does it here when the Durable Object fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const down = async () => {
+      throw new Error('overloaded');
+    };
+    bind({ hash: down, verify: down });
+    const digest = await hashPassword('correct horse');
+    expect(await verifyPassword(digest, 'correct horse')).toBe(true);
+    expect(await verifyPassword(digest, 'wrong')).toBe(false);
   });
 });

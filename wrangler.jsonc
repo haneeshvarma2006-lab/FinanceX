@@ -10,6 +10,9 @@
   // not show a redirected page as the offline fallback.
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS", "html_handling": "none" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "nested-flow" }],
+  // Password hashing, which needs more time than a page gets: src/lib/security/password.ts.
+  "durable_objects": { "bindings": [{ "name": "PASSWORDS", "class_name": "PasswordHasher" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PasswordHasher"] }],
   // The database: Cloudflare D1. Tables are created by `pnpm db:migrate`.
   "d1_databases": [
     {
@@ -30,6 +33,7 @@
   "env": {
     // This computer only: development and tests. Never deployed.
     "local": {
+      "durable_objects": { "bindings": [{ "name": "PASSWORDS", "class_name": "PasswordHasher" }] },
       "d1_databases": [
         {
           "binding": "DB",
