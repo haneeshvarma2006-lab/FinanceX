@@ -26,13 +26,14 @@ export const brand = {
    */
   wordmark: { lead: 'Nested', accent: 'Flow' },
 
-  description: 'The personal wealth operating system: one place for your tasks, money and trading.',
+  description:
+    'Type a price and see if you can afford it after your bills. Split with friends, and keep money, tasks and trades in one place.',
 
   /** What the product is, in the fewest words. Used as the landing eyebrow. */
   category: 'Personal wealth operating system',
 
   /** The promise, used in page titles and share cards. */
-  tagline: 'One system for tasks, money and trading.',
+  tagline: 'Type a price. See if you can afford it after your bills.',
   /**
    * The brand's line to live by, set large at the foot of the site in two
    * tones — the first half full ink, the second softer.

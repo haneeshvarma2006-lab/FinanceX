@@ -83,6 +83,8 @@ export async function GET(): Promise<NextResponse> {
       locale: user.locale,
       baseCurrency: user.baseCurrency,
       dateOfBirth: user.dateOfBirth,
+      payday: user.payday,
+      upiId: user.upiId,
       emailVerifiedAt: user.emailVerifiedAt,
       createdAt: user.createdAt,
     },
