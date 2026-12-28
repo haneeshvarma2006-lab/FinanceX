@@ -116,7 +116,7 @@ appId: dev.pages.nestedflow
 - extendedWaitUntil: { visible: .*iPhone Tester.*, timeout: 60000 }
 - takeScreenshot: 09-more
 
-# Pressing the middle of the month shows that day in place of the month's name.
+# Pressing the middle of the month shows that day's amount above it.
 - tapOn: Finance
 - waitForAnimationToEnd
 # It is the last card, so the end of the page is where it is clear of the bar.

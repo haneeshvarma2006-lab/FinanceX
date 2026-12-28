@@ -7,3 +7,4 @@ export * from './statement-pdf';
 export * from './can-buy';
 export * from './owed';
 export * from './story';
+export * from './wheel';

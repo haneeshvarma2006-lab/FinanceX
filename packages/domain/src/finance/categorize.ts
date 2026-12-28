@@ -262,48 +262,60 @@ export function looksLikeFriend(key: string, paidMe: Iterable<string>): boolean 
 /**
  * Names a brand is paid under, its company's own included: a bank line may
  * say "Blink Commerce" where the person remembers Blinkit. First match wins.
+ * The colour is close to the one people know it by, so it is found at a glance.
  */
-const BRANDS: readonly (readonly [string, RegExp])[] = [
-  ['Swiggy Instamart', /\binstamart/],
-  ['Swiggy', /\b(swiggy|bundl tech)/],
-  ['District', /\bdistrict (by|movie|event|dining|app)|^ district $/],
-  ['Zomato', /\b(zomato|eternal l)/],
-  ['Blinkit', /\b(blinkit|blink commerce|grofers)/],
-  ['Zepto', /\b(zepto|kiranakart)/],
-  ['BigBasket', /\b(bigbasket|bbnow|innovative retail)/],
-  ['DMart', /\b(dmart|avenue supermarts)/],
-  ['JioMart', /\bjiomart/],
-  ['Myntra', /\bmyntra/],
-  ['Meesho', /\b(meesho|fashnear)/],
-  ['Flipkart', /\bflipkart/],
-  ['Amazon Prime', /\b(amazon prime|prime video|primevideo)/],
-  ['Amazon', /\b(amazon|amzn)/],
-  ['Ajio', /\bajio/],
-  ['Nykaa', /\bnykaa/],
-  ['BookMyShow', /\b(bookmyshow|book my show|bigtree entertainment)/],
-  ['PVR INOX', /\b(pvr|inox)\b/],
-  ['Netflix', /\bnetflix/],
-  ['Spotify', /\bspotify/],
-  ['JioHotstar', /\b(jiohotstar|hotstar|jiocinema)/],
-  ['YouTube Premium', /\byoutube ?premium/],
-  ['Google Play', /\bgoogle ?play/],
-  ['Apple', /\b(apple com bill|itunes|icloud|apple store)/],
-  ['Uber', /\buber/],
-  ['Ola', /\b(ola|olacabs|ani technologies)\b/],
-  ['Rapido', /\b(rapido|roppen)/],
-  ['Namma Yatri', /\bnamma ?yatri/],
-  ['IRCTC', /\birctc/],
-  ['RedBus', /\bredbus/],
-  ['MakeMyTrip', /\bmakemytrip/],
-  ["Domino's", /\bdomino ?s/],
-  ["McDonald's", /\bmc ?donald/],
-  ['KFC', /\bkfc\b/],
-  ['Starbucks', /\bstarbucks/],
-  ['Airtel', /\bairtel/],
-  ['Jio', /\bjio\b/],
-  ['Zerodha', /\bzerodha/],
-  ['Groww', /\b(groww|nextbillion)/],
+const BRANDS: readonly (readonly [string, RegExp, string])[] = [
+  ['Swiggy Instamart', /\binstamart/, '#FC8019'],
+  ['Swiggy', /\b(swiggy|bundl tech)/, '#FC8019'],
+  ['District', /\bdistrict (by|movie|event|dining|app)|^ district $/, '#6B3DF5'],
+  ['Zomato', /\b(zomato|eternal l)/, '#E23744'],
+  ['Blinkit', /\b(blinkit|blink commerce|grofers)/, '#F8CB46'],
+  ['Zepto', /\b(zepto|kiranakart)/, '#6C2BD9'],
+  ['BigBasket', /\b(bigbasket|bbnow|innovative retail)/, '#84C225'],
+  ['DMart', /\b(dmart|avenue supermarts)/, '#0B8F47'],
+  ['JioMart', /\bjiomart/, '#0078AD'],
+  ['Myntra', /\bmyntra/, '#FF3F6C'],
+  ['Meesho', /\b(meesho|fashnear)/, '#9F2089'],
+  ['Flipkart', /\bflipkart/, '#2874F0'],
+  ['Amazon Prime', /\b(amazon prime|prime video|primevideo)/, '#00A8E1'],
+  ['Amazon', /\b(amazon|amzn)/, '#FF9900'],
+  ['Ajio', /\bajio/, '#2C4152'],
+  ['Nykaa', /\bnykaa/, '#E80071'],
+  ['BookMyShow', /\b(bookmyshow|book my show|bigtree entertainment)/, '#F84464'],
+  ['PVR INOX', /\b(pvr|inox)\b/, '#FFC40C'],
+  ['Netflix', /\bnetflix/, '#E50914'],
+  ['Spotify', /\bspotify/, '#1DB954'],
+  ['JioHotstar', /\b(jiohotstar|hotstar|jiocinema)/, '#1F3BB3'],
+  ['YouTube Premium', /\byoutube ?premium/, '#FF0000'],
+  ['Google Play', /\bgoogle ?play/, '#01875F'],
+  ['Apple', /\b(apple com bill|itunes|icloud|apple store)/, '#555555'],
+  ['Uber', /\buber/, '#000000'],
+  ['Ola', /\b(ola|olacabs|ani technologies)\b/, '#CDDC39'],
+  ['Rapido', /\b(rapido|roppen)/, '#F9C935'],
+  ['Namma Yatri', /\bnamma ?yatri/, '#F5C518'],
+  ['IRCTC', /\birctc/, '#213D77'],
+  ['RedBus', /\bredbus/, '#D84E55'],
+  ['MakeMyTrip', /\bmakemytrip/, '#008CFF'],
+  ["Domino's", /\bdomino ?s/, '#006491'],
+  ["McDonald's", /\bmc ?donald/, '#FFC72C'],
+  ['KFC', /\bkfc\b/, '#E4002B'],
+  ['Starbucks', /\bstarbucks/, '#00704A'],
+  ['Airtel', /\bairtel/, '#E40000'],
+  ['Jio', /\bjio\b/, '#0F3CC9'],
+  ['Zerodha', /\bzerodha/, '#387ED1'],
+  ['Groww', /\b(groww|nextbillion)/, '#00B386'],
 ];
+
+const brandOf = (name: string) => {
+  const text = ` ${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()} `;
+  return BRANDS.find(([, pattern]) => pattern.test(text));
+};
+
+/** The colour the brand a payment names is known by, or undefined for a shop or a person. */
+export const brandColour = (name: string): string | undefined => brandOf(name)?.[2];
 
 /**
  * Each name payments were saved under, mapped to the one place it stands
@@ -319,11 +331,7 @@ export function placeNames(names: Iterable<string>): Map<string, string> {
   }
   return new Map(
     all.map((name) => {
-      const text = ` ${name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, ' ')
-        .trim()} `;
-      const brand = BRANDS.find(([, pattern]) => pattern.test(text))?.[0];
+      const brand = brandOf(name)?.[0];
       return [name, brand ?? fullest.get(canonical.get(merchantKey(name)) ?? '') ?? name];
     }),
   );

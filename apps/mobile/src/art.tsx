@@ -21,8 +21,9 @@ import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Users from 'lucide-react-native/icons/users';
 import Utensils from 'lucide-react-native/icons/utensils';
 import Wallet from 'lucide-react-native/icons/wallet';
+import { brandLook, type Paint } from '@nestedflow/domain/finance';
 import { useProgress } from './motion';
-import { font, useColors, type Colors } from './theme';
+import { font, useColors, useTheme, type Colors } from './theme';
 
 export type Icon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -58,20 +59,28 @@ export const toneOf = (name: string): keyof Colors =>
     [...name.toLowerCase()].reduce((n, c) => (n * 31 + c.codePointAt(0)!) % 9973, 7) % TONES.length
   ]!;
 
-/** A picture on a soft square, or a name's first letter: what a row is about, at a glance. */
+/**
+ * A picture on a soft square, or a name's first letter: what a row is about, at a glance.
+ * A brand's letter is on the colour people know it by.
+ */
 export function Tile({
   icon: Picture,
   letterOf,
   tone = 'accentBrand',
   soft = tone === 'accentBrand' ? 'accentSoft' : undefined,
   size = 44,
+  look: own,
 }: ({ icon: Icon; letterOf?: undefined } | { icon?: undefined; letterOf: string }) & {
   tone?: keyof Colors;
   /** Left out, it is a wash of the tone. */
   soft?: keyof Colors;
   size?: number;
+  /** Colours of its own, drawn solid. */
+  look?: Paint;
 }) {
   const colors = useColors();
+  const theme = useTheme();
+  const look = own ?? brandLook(letterOf ?? '')?.[theme];
   return (
     <View
       style={{
@@ -80,16 +89,21 @@ export function Tile({
         borderRadius: size * 0.34,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: soft ? colors[soft] : colors[tone].replace(/[\d.]+\)$/, '0.12)'),
+        backgroundColor:
+          look?.fill ?? (soft ? colors[soft] : colors[tone].replace(/[\d.]+\)$/, '0.12)')),
       }}
     >
       {Picture ? (
-        <Picture size={size * 0.46} color={colors[tone]} strokeWidth={2} />
+        <Picture size={size * 0.46} color={look?.ink ?? colors[tone]} strokeWidth={2} />
       ) : (
         <Text
           aria-hidden
           allowFontScaling={false}
-          style={{ fontFamily: font.semibold, fontSize: size * 0.42, color: colors[tone] }}
+          style={{
+            fontFamily: font.semibold,
+            fontSize: size * 0.42,
+            color: look?.ink ?? colors[tone],
+          }}
         >
           {[...(letterOf ?? '').trim()][0]?.toUpperCase()}
         </Text>

@@ -20,9 +20,11 @@ import {
   type CategorySpend,
 } from '@/modules/finance/insights';
 import { todayFor } from '@/modules/dashboard/service';
-import { AUTO_CATEGORIES } from '@nestedflow/domain/finance';
+import { AUTO_CATEGORIES, brandLook, PLAIN_LOOK, wheelOf } from '@nestedflow/domain/finance';
 import { SUGGESTED_CATEGORIES } from '@/modules/finance/recurring';
 import { SortPayees, type UnsortedPayee } from './sort-payees';
+import { BrandTile, shade } from './brand-tile';
+import { SpendingWheel } from './wheel';
 import { MonthlyBills, type MonthlyView } from './monthly-bills';
 import * as finance from '@/modules/finance/service';
 import { toDecimalString } from '@nestedflow/domain/money';
@@ -87,6 +89,20 @@ export default async function InsightsPage({
     .sort((a, b) => (b.spentMinor > a.spentMinor ? 1 : b.spentMinor < a.spentMinor ? -1 : 0));
 
   const money = (minor: bigint) => formatMoney(minor, currency, { locale });
+
+  const wheel = (list: Parameters<typeof wheelOf>[0], href?: (id: string) => string) =>
+    wheelOf(list).map(({ id, name, spentMinor, from, share, look }) => ({
+      id,
+      name,
+      from,
+      share,
+      look,
+      amount: money(spentMinor),
+      href: id === 'rest' ? undefined : href?.(id),
+    }));
+  const byPlace = wheel(places.map((p) => ({ id: p.name, ...p })));
+  const placeLook = (place: string) =>
+    byPlace.find((p) => p.id === place)?.look ?? brandLook(place) ?? PLAIN_LOOK;
 
   const toSort: UnsortedPayee[] = unsorted.map((p) => ({
     key: p.key,
@@ -265,6 +281,31 @@ export default async function InsightsPage({
                     </li>
                   ))}
                 </ul>
+              </Card>
+            )}
+
+            {rows.length > 0 && (
+              <Card labelledBy="insights-wheel" className="lg:col-span-3">
+                <CardHeader
+                  id="insights-wheel"
+                  title="At a glance"
+                  description="Point at a colour, or press a name"
+                />
+                <SpendingWheel
+                  key={month}
+                  total={money(spent)}
+                  views={[
+                    { id: 'places', label: 'Apps and shops', parts: byPlace },
+                    {
+                      id: 'categories',
+                      label: 'Categories',
+                      parts: wheel(
+                        rows.map((r) => ({ ...r, id: r.id ?? 'none' })),
+                        (id) => `/finance/transactions?month=${month}&category=${id}&direction=out`,
+                      ),
+                    },
+                  ]}
+                />
               </Card>
             )}
 
@@ -484,8 +525,14 @@ export default async function InsightsPage({
                       className="flex min-w-0 items-center gap-3 border-t border-border-subtle py-3"
                     >
                       <span className="numeric w-5 shrink-0 text-sm text-text-muted">{i + 1}</span>
+                      <BrandTile name={p.name} look={placeLook(p.name)} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-text-primary">{p.name}</p>
+                        <p
+                          className="truncate text-sm font-semibold text-text-primary"
+                          style={{ color: shade(placeLook(p.name), 'word') }}
+                        >
+                          {p.name}
+                        </p>
                         <p className="numeric text-xs text-text-muted">
                           {p.count} payment{p.count === 1 ? '' : 's'}
                           {p.categoryId && name.has(p.categoryId)

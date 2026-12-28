@@ -8,8 +8,9 @@ const convert = (theme: typeof light | typeof dark) =>
   Object.fromEntries(Object.entries(theme).map(([k, v]) => [k, toRgb(v)])) as Colors;
 const themes = { light: convert(light), dark: convert(dark) };
 
+export const useTheme = () => (useColorScheme() === 'dark' ? 'dark' : 'light');
 /** The website's own colours, following the phone's light or dark setting. */
-export const useColors = (): Colors => themes[useColorScheme() === 'dark' ? 'dark' : 'light'];
+export const useColors = (): Colors => themes[useTheme()];
 
 export const font = {
   regular: 'Geist-Regular',

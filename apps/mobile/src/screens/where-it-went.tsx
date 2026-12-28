@@ -3,18 +3,20 @@ import { Animated, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import { brandLook, PLAIN_LOOK, wheelOf } from '@nestedflow/domain/finance';
 import type { Spending } from '../api';
 import { categoryIcon, Tile, toneOf } from '../art';
 import { daysIn, isoDay, longMonth, money, shiftMonth, shortDay } from '../format';
 import { feel, Press, useProgress } from '../motion';
 import { useAccount } from '../session';
-import { useColors } from '../theme';
+import { useColors, useTheme } from '../theme';
 import { Button, Card, IconButton, Loading, Segments, Text } from '../ui';
+import { Wheel } from '../wheel';
 
 const TOP = 4;
 const TALL = 84;
 
-function Bar({ share }: { share: number }) {
+function Bar({ share, fill }: { share: number; fill: string }) {
   const colors = useColors();
   const drawn = useProgress(Math.max(share, 0.02), { delay: 150, duration: 700, native: false });
   return (
@@ -23,7 +25,7 @@ function Bar({ share }: { share: number }) {
         style={{
           height: 6,
           borderRadius: 3,
-          backgroundColor: colors.accentBrand,
+          backgroundColor: fill,
           width: drawn.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
         }}
       />
@@ -141,7 +143,7 @@ function Days({
   );
 }
 
-/** A month of spending: turn to another month, press a day, open a category. */
+/** A month of spending: turn to another month, go round the wheel, press a day, open a category. */
 export function WhereItWent({
   month,
   onMonth,
@@ -157,14 +159,14 @@ export function WhereItWent({
   only?: string;
 }) {
   const { navigate } = useNavigation();
+  const theme = useTheme();
   const { baseCurrency } = useAccount().user;
   const [picked, setPicked] = useState<string | null>(null);
+  const [part, setPart] = useState<string | null>(null);
   const [all, setAll] = useState(false);
   const [detailed, setDetailed] = useState(false);
   const day = picked?.startsWith(month) ? picked : null;
-  const shown = day
-    ? (spending?.days.find((d) => d.day === day)?.spentMinor ?? '0')
-    : (spending?.spentMinor ?? '0');
+  const spentOn = spending?.days.find((d) => d.day === day)?.spentMinor ?? '0';
   const turn = (by: number) => {
     feel.tick();
     onMonth(shiftMonth(month, by));
@@ -190,6 +192,9 @@ export function WhereItWent({
         },
         payments: { title: name, category: id, ...span },
       }));
+  const slices = wheelOf(list.map((row) => ({ ...row, spentMinor: BigInt(row.spentMinor) })));
+  const slice = slices.find((s) => s.id === part);
+  const chosen = list.find((row) => row.id === slice?.id);
   // One left over is shown rather than hidden behind a button.
   const cut = all || list.length <= TOP + 1 ? list.length : TOP;
   const most = BigInt(list[0]?.spentMinor ?? 1) || 1n;
@@ -220,31 +225,22 @@ export function WhereItWent({
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text size="title" weight="bold" numberOfLines={1} adjustsFontSizeToFit>
-                {money(shown, baseCurrency)}
+                {money(spending.spentMinor, baseCurrency)}
               </Text>
               <Text size="small" tone="textMuted">
-                {day ? shortDay(day) : longMonth(month)}
+                {longMonth(month)}
                 {only && `, only ${only}`}
               </Text>
             </View>
-            {shown !== '0' && (
+            {spending.spentMinor !== '0' && (
               <Button
                 small
                 kind="secondary"
                 label="See payments"
-                onPress={() =>
-                  navigate('Payments', {
-                    title: day ? shortDay(day) : longMonth(month),
-                    from: day ?? `${month}-01`,
-                    to: day ?? `${month}-31`,
-                  })
-                }
+                onPress={() => navigate('Payments', { title: longMonth(month), ...span })}
               />
             )}
           </View>
-          {list.length > 0 && (
-            <Days key={month} month={month} days={spending.days} picked={day} onPick={setPicked} />
-          )}
           {list.length > 0 && (
             <Segments
               label="How closely to look"
@@ -256,40 +252,80 @@ export function WhereItWent({
               onChange={(to) => {
                 setDetailed(to === 'detailed');
                 setAll(false);
+                setPart(null);
               }}
             />
           )}
-          {list.slice(0, cut).map(({ id, name, spentMinor, detail, tile, payments }) => (
-            <Press
-              key={id}
-              accessibilityRole="button"
-              accessibilityLabel={[name, detail, money(spentMinor, baseCurrency)]
-                .filter(Boolean)
-                .join(', ')}
-              onPress={() => navigate('Payments', payments)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}
-            >
-              <Tile {...tile} size={40} />
-              <View style={{ flex: 1, gap: 8 }}>
-                <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text size="small" weight="medium" numberOfLines={1}>
-                      {name}
-                    </Text>
-                    {detail && (
-                      <Text size="small" tone="textMuted" numberOfLines={1}>
-                        {detail}
-                      </Text>
-                    )}
-                  </View>
-                  <Text size="small" weight="semibold">
-                    {money(spentMinor, baseCurrency)}
+          {slices.length > 0 && (
+            <View style={{ gap: 8 }}>
+              <Wheel
+                key={`${month}${detailed}`}
+                slices={slices}
+                picked={slice}
+                onPick={setPart}
+                total={spending.spentMinor}
+                money={(minor) => money(minor, baseCurrency)}
+              />
+              <View style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                {chosen ? (
+                  <Button
+                    small
+                    kind="link"
+                    label={`See ${chosen.name} payments`}
+                    onPress={() => navigate('Payments', chosen.payments)}
+                  />
+                ) : (
+                  <Text size="small" tone="textMuted">
+                    {slice ? 'All the smaller ones together' : 'Tap a colour, or slide round it'}
                   </Text>
-                </View>
-                <Bar share={Number((BigInt(spentMinor) * 1000n) / most) / 1000} />
+                )}
               </View>
-            </Press>
-          ))}
+            </View>
+          )}
+          {list.slice(0, cut).map(({ id, name, spentMinor, detail, tile, payments }) => {
+            const look = (slices.find((s) => s.id === id)?.look ?? brandLook(name) ?? PLAIN_LOOK)[
+              theme
+            ];
+            return (
+              <Press
+                key={id}
+                accessibilityRole="button"
+                accessibilityLabel={[name, detail, money(spentMinor, baseCurrency)]
+                  .filter(Boolean)
+                  .join(', ')}
+                onPress={() => navigate('Payments', payments)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}
+              >
+                <Tile {...tile} look={look} size={40} />
+                <View style={{ flex: 1, gap: 8 }}>
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        size="small"
+                        weight="semibold"
+                        numberOfLines={1}
+                        style={{ color: look.word }}
+                      >
+                        {name}
+                      </Text>
+                      {detail && (
+                        <Text size="small" tone="textMuted" numberOfLines={1}>
+                          {detail}
+                        </Text>
+                      )}
+                    </View>
+                    <Text size="small" weight="semibold">
+                      {money(spentMinor, baseCurrency)}
+                    </Text>
+                  </View>
+                  <Bar
+                    share={Number((BigInt(spentMinor) * 1000n) / most) / 1000}
+                    fill={look.fill}
+                  />
+                </View>
+              </Press>
+            );
+          })}
           {cut < list.length && (
             <Button
               small
@@ -297,6 +333,39 @@ export function WhereItWent({
               label={`Show all ${list.length} ${detailed ? 'names' : 'categories'}`}
               onPress={() => setAll(true)}
             />
+          )}
+          {list.length > 0 && (
+            <View style={{ gap: 12 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  minHeight: 44,
+                }}
+              >
+                <Text size="small" weight="semibold">
+                  {day ? `${shortDay(day)}: ${money(spentOn, baseCurrency)}` : 'Day by day'}
+                </Text>
+                {day && spentOn !== '0' && (
+                  <Button
+                    small
+                    kind="link"
+                    label="See that day"
+                    onPress={() =>
+                      navigate('Payments', { title: shortDay(day), from: day, to: day })
+                    }
+                  />
+                )}
+              </View>
+              <Days
+                key={month}
+                month={month}
+                days={spending.days}
+                picked={day}
+                onPick={setPicked}
+              />
+            </View>
           )}
         </View>
       )}

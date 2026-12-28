@@ -87,22 +87,31 @@ export function useApi<T>(path: string) {
   const [data, setData] = useState(() => remembered.get(path) as T | undefined);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const latest = useRef(0);
+  const asked = useRef(0);
+  const shown = useRef(0);
 
   const reload = useCallback(async () => {
-    const mine = ++latest.current;
+    const mine = ++asked.current;
+    // Any answer newer than what is shown is worth showing. Waiting for the very last one
+    // would leave old figures up for as long as someone keeps pulling to refresh.
+    const old = () => mine < shown.current;
     try {
       const next = await api<T>('GET', path);
-      if (mine !== latest.current) return;
+      if (old()) return;
+      shown.current = mine;
       remembered.set(path, next);
       setData(next);
       setError(null);
     } catch (e) {
-      if (mine === latest.current) setError(messageOf(e));
+      if (!old() && mine === asked.current) setError(messageOf(e));
     }
   }, [path]);
 
-  useEffect(() => setData(remembered.get(path) as T | undefined), [path]);
+  useEffect(() => {
+    // Answers about the page before are no longer wanted.
+    shown.current = asked.current + 1;
+    setData(remembered.get(path) as T | undefined);
+  }, [path]);
   useFocusEffect(
     useCallback(() => {
       void reload();

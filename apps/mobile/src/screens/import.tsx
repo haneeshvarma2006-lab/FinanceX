@@ -26,7 +26,6 @@ import {
   Card,
   Choice,
   Empty,
-  Field,
   FormScreen,
   Loading,
   Notice,
@@ -34,6 +33,7 @@ import {
   Text,
   useSave,
 } from '../ui';
+import { Password } from './auth';
 import { categories, kindOf } from './finance';
 
 type Table = Exclude<Awaited<ReturnType<typeof readStatement>>, 'locked'>;
@@ -153,7 +153,12 @@ export function ImportScreen() {
             <Button
               label="Open it"
               busy={work.busy}
-              onPress={() => work.save(() => open(file, password))}
+              onPress={() =>
+                work.save(async () => {
+                  if (!password) throw new Error('Type the password first.');
+                  await open(file, password);
+                })
+              }
             />
             <Button kind="link" label="Choose another file" onPress={choose} />
           </>
@@ -162,7 +167,10 @@ export function ImportScreen() {
         ))
       }
     >
-      {(work.message() ?? error) && <Notice>{work.message() ?? error}</Notice>}
+      {/* While it is locked the message is under the password, where the eyes are. */}
+      {((!locked && work.message()) || error) && (
+        <Notice>{(!locked && work.message()) || error}</Notice>
+      )}
       {!data && !error && (
         <Card>
           <Loading rows={1} />
@@ -189,14 +197,13 @@ export function ImportScreen() {
               text="It is often part of your name and date of birth, or your customer ID. The bank’s email says which. It is used once and not kept."
             />
           </Card>
-          <Field
+          <Password
             label="Password of the PDF"
             value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
+            onChange={setPassword}
+            autoComplete="off"
             autoFocus
+            error={work.message() ?? undefined}
             hint={file.name}
           />
         </>

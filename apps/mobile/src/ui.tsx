@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,6 +23,7 @@ import {
   type ScrollViewInstance,
   type TextInputProps,
   type TextProps,
+  type ViewInstance,
 } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
@@ -274,11 +283,23 @@ export function useFieldInView() {
   return scroll;
 }
 
+/** Brings something that went wrong into sight, under the title and above the keyboard. */
+const Show = createContext<((view: ViewInstance | null) => void) | null>(null);
+
 /** A page opened on top of the tabs. The `footer` stays in reach above the keyboard. */
 export function FormScreen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const colors = useColors();
   const { top, bottom } = useSafeAreaInsets();
   const scroll = useFieldInView();
+  const [show] = useState(() => (view: ViewInstance | null) => {
+    const inside = scroll.current?.getInnerViewRef();
+    if (!view || !inside) return;
+    view.measureLayout(
+      inside,
+      (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - 20), animated: !isCalm() }),
+      () => {}, // It has gone already.
+    );
+  });
   return (
     <KeyboardAvoidingView
       behavior="padding"
@@ -292,7 +313,7 @@ export function FormScreen({ children, footer }: { children: ReactNode; footer?:
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {children}
+        <Show.Provider value={show}>{children}</Show.Provider>
       </ScrollView>
       {footer && (
         <View
@@ -305,6 +326,7 @@ export function FormScreen({ children, footer }: { children: ReactNode; footer?:
   );
 }
 
+/** Something to know. What went wrong is scrolled to, or it could sit out of sight above. */
 export function Notice({
   children,
   tone = 'negative',
@@ -313,9 +335,13 @@ export function Notice({
   tone?: 'negative' | 'accentBrand';
 }) {
   const colors = useColors();
+  const show = useContext(Show);
+  const self = useRef<ViewInstance>(null);
   return (
     <View
+      ref={self}
       accessibilityRole="alert"
+      onLayout={() => tone === 'negative' && show?.(self.current)}
       style={{
         backgroundColor: tone === 'negative' ? colors.negativeSoft : colors.accentSoft,
         borderRadius: 16,
@@ -760,8 +786,10 @@ export function Field({
 }: TextInputProps & { label: string; error?: string; hint?: string }) {
   const colors = useColors();
   const [focused, setFocused] = useState(false);
+  const show = useContext(Show);
+  const self = useRef<ViewInstance>(null);
   return (
-    <View style={{ gap: 8 }}>
+    <View ref={self} style={{ gap: 8 }}>
       <Text size="small" weight="medium" tone="textSecondary">
         {label}
       </Text>
@@ -793,7 +821,13 @@ export function Field({
         {...input}
       />
       {(error ?? hint) && (
-        <Text size="small" tone={error ? 'negative' : 'textMuted'}>
+        <Text
+          key={error}
+          size="small"
+          tone={error ? 'negative' : 'textMuted'}
+          accessibilityRole={error ? 'alert' : undefined}
+          onLayout={error ? () => show?.(self.current) : undefined}
+        >
           {error ?? hint}
         </Text>
       )}

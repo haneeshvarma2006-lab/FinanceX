@@ -606,16 +606,21 @@ function FormStep({
   );
 }
 
-function Password({
+/** A password box with an eye to look at what was typed. */
+export function Password({
+  label = 'Password',
   value,
   onChange,
-  autoComplete,
   error,
+  ...input
 }: {
+  label?: string;
   value: string;
   onChange: (text: string) => void;
-  autoComplete: 'new-password' | 'current-password';
+  autoComplete: 'new-password' | 'current-password' | 'off';
+  autoFocus?: boolean;
   error?: string;
+  hint?: string;
 }) {
   const colors = useColors();
   const { fontScale } = useWindowDimensions();
@@ -626,10 +631,10 @@ function Password({
   return (
     <View>
       <Field
-        label="Password"
+        label={label}
         value={value}
         onChangeText={onChange}
-        autoComplete={autoComplete}
+        {...input}
         autoCapitalize="none"
         autoCorrect={false}
         secureTextEntry={!shown}

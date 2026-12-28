@@ -366,6 +366,13 @@ try {
   await tap(/^Choose a file$/);
   // Android's own file list, which opens on recent files or on Downloads.
   await tap(/^statement\.pdf$/);
+  await type(/^Password of the PDF$/, '9');
+  await tap(/^Open it$/);
+  // In sight, and not above the top of the page where nobody looks.
+  await find(/^Wrong password\./, { scroll: false });
+  shot('13c-wrong');
+  touch(await find(/^Password of the PDF$/, { field: true }));
+  shell('input', 'keyevent', 'DEL');
   await type(/^Password of the PDF$/, 'SAMPLE123');
   await hideKeyboard();
   shot('13c-locked');
@@ -446,17 +453,13 @@ try {
   shot('13i-search');
   await back();
   await toTop();
-  const month = /^[A-Z][a-z]+ 20\d\d$/;
-  await find(month);
-  await tap(/^Spending by day/); // Android reads the chosen day out after the name.
-  await pause(1000);
-  shot('13j-day');
-  if (onScreen().some((n) => n.words.some((w) => month.test(w)))) {
-    throw new Error('Pressing a day did not show that day');
-  }
   await tap(/^Detailed$/);
+  await find(/^Tap a colour/);
   await find(/, \d+ payments?, .+₹/); // A name, how often and what for, where a category was.
   shot('13k-detailed');
+  await tap(/^Spending by day/); // Android reads the chosen day out after the name.
+  await find(/^\d+ [A-Z][a-z]+: ₹|^[A-Z][a-z]+ \d+: ₹|^(Today|Yesterday): ₹/, { scroll: false });
+  shot('13j-day');
   say('Filed a name under a category, searched for it, and read one day of the month.');
 
   step = 'dark theme and sign out';

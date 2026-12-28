@@ -26,7 +26,7 @@ type Phrase = { x0: number; x1: number; name: string };
 /** What to tell someone whose PDF gave no table. */
 export const PDF_PROBLEM = {
   'wrong-password':
-    'That password did not open it. Banks often use part of your name and date of birth, or your customer ID — the statement email says which.',
+    'Wrong password. Banks often use part of your name and date of birth, or your customer ID — the statement email says which.',
   'no-text':
     'This PDF is a scanned picture, with no text to read. Download the e-statement from net banking or the bank app instead.',
   'no-table':

@@ -73,7 +73,7 @@ test('a locked statement PDF is read on the device, sorted, imported and explain
   await expect(password).toBeVisible();
   await password.fill('not-it');
   await page.getByRole('button', { name: 'Open statement' }).click();
-  await expect(page.getByText('That password did not open it.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Wrong password.', { exact: false })).toBeVisible();
   await password.fill('SAMPLE123');
   await page.getByRole('button', { name: 'Open statement' }).click();
 
@@ -105,6 +105,16 @@ test('a locked statement PDF is read on the device, sorted, imported and explain
   ).toBeVisible();
   await expect(page.getByRole('region', { name: 'By app, shop and person' })).toContainText(
     'Swiggy',
+  );
+
+  // The wheel names what is pressed, in the middle, and opens a category's payments.
+  const wheel = page.getByRole('region', { name: 'At a glance' });
+  await wheel.getByRole('button', { name: 'Swiggy' }).click();
+  await expect(wheel.getByText(/% of the month$/)).toBeVisible();
+  await wheel.getByRole('button', { name: 'Categories' }).click();
+  await expect(wheel.getByRole('link', { name: 'See Rent payments' })).toHaveAttribute(
+    'href',
+    /category=/,
   );
 
   // The month's numbers match the statement: ₹85,000 in, ₹26,935 out.
