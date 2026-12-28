@@ -13,6 +13,8 @@ export type UnsortedPayee = {
   count: number;
   /** Already formatted in the person's currency and locale. */
   spent: string;
+  /** The likely category, picked already for the person to agree with. */
+  guess: string | null;
 };
 
 /**
@@ -71,7 +73,7 @@ function PayeeRow({
   categories: string[];
   onDone: (message: string) => void;
 }) {
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(payee.guess ?? '');
   const [state, action, pending] = useActionState<FormState, FormData>(async (prev, data) => {
     const result = await sortPayeeAction(prev, data);
     if (result.tone === 'success' && result.message) onDone(result.message);

@@ -16,6 +16,8 @@ import {
   canonicalKeys,
   merchantKey,
   samePlace,
+  looksLikeFriend,
+  placeNames,
   suggestCategory,
   importKeys,
   type ImportRowStatus,
@@ -484,7 +486,12 @@ export async function captureAlert(
   if (alert.kind === 'expense' && alert.payee) {
     const place = merchantKey(alert.payee);
     const known = Object.entries(await knownCategories(userId)).find(([k]) => samePlace(k, place));
-    const category = known?.[1] ?? suggestCategory(alert.payee, -magnitude);
+    // A UPI id in the message can say it is a shop's; the rest of it is the bank talking.
+    const clues = [alert.payee, ...(message.match(/[\w.-]+@[a-z]+/gi) ?? [])].join(' ');
+    const category =
+      known?.[1] ??
+      suggestCategory(clues, -magnitude) ??
+      (looksLikeFriend(place, (await repo.namesPaidBy(userId)).map(merchantKey)) ? FRIENDS : null);
     if (category) categoryId = (await ensureExpenseCategory(userId, category)).id;
   }
 
@@ -547,21 +554,35 @@ export async function knownCategories(userId: string): Promise<Record<string, st
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.category]));
 }
 
+const FRIENDS = 'Friends & family';
+
 /**
  * Spending with no category, one row per place, most often paid first:
- * spellings the bank shortened differently count as the same place.
+ * spellings the bank shortened differently count as the same place. Each
+ * comes with a guess where there is a clue.
  */
 export async function unsortedPlaces(userId: string, from: string, to: string, currency: string) {
-  const unsorted = await repo.uncategorisedPayeesIn(userId, from, to, currency);
+  const [unsorted, payers] = await Promise.all([
+    repo.uncategorisedPayeesIn(userId, from, to, currency),
+    repo.namesPaidBy(userId),
+  ]);
+  const paidMe = new Set(payers.map(merchantKey));
   const places = new Map<
     string,
-    { key: string; name: string; count: number; spentMinor: bigint }
+    { key: string; name: string; count: number; spentMinor: bigint; guess: string | null }
   >();
   const canonical = canonicalKeys(unsorted.map((p) => merchantKey(p.name)));
   for (const p of unsorted) {
     const key = canonical.get(merchantKey(p.name));
     if (!key) continue;
-    const place = places.get(key) ?? { key, name: p.name, count: 0, spentMinor: 0n };
+    const place = places.get(key) ?? {
+      key,
+      name: p.name,
+      count: 0,
+      spentMinor: 0n,
+      guess: looksLikeFriend(key, paidMe) ? FRIENDS : null,
+    };
+    place.guess = suggestCategory(`${p.name} ${p.line ?? ''}`, -1n) ?? place.guess;
     place.count += p.count;
     place.spentMinor += p.spentMinor;
     if (p.name.length > place.name.length) place.name = p.name;
@@ -570,6 +591,36 @@ export async function unsortedPlaces(userId: string, from: string, to: string, c
   return [...places.values()].sort(
     (a, b) => b.count - a.count || (b.spentMinor > a.spentMinor ? 1 : -1),
   );
+}
+
+/**
+ * What was spent at each place, biggest first: brands by the name people
+ * know, everyone else by their own. `names` are what its payments are saved
+ * under, and the category is the one most of its money went to.
+ */
+export async function spendingByPlace(userId: string, from: string, to: string, currency: string) {
+  const rows = await repo.spendingByNameIn(userId, from, to, currency);
+  const placeOf = placeNames(rows.map((r) => r.name));
+  const places = new Map<
+    string,
+    { name: string; categoryId: string | null; count: number; spentMinor: bigint; names: string[] }
+  >();
+  // Rows come biggest first, so a place's first one has its main category.
+  for (const r of rows) {
+    const name = placeOf.get(r.name)!;
+    const place = places.get(name) ?? {
+      name,
+      categoryId: r.categoryId,
+      count: 0,
+      spentMinor: 0n,
+      names: [],
+    };
+    place.count += r.count;
+    place.spentMinor += r.spentMinor;
+    place.names.push(r.name);
+    places.set(name, place);
+  }
+  return [...places.values()].sort((a, b) => (b.spentMinor > a.spentMinor ? 1 : -1));
 }
 
 /**

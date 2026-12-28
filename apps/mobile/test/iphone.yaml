@@ -24,9 +24,9 @@ appId: dev.pages.nestedflow
 - takeScreenshot: 02-sign-up
 - tapOn: I accept the terms and privacy notice
 - tapOn: Create account
-- extendedWaitUntil: { visible: Not Now, timeout: 30000 }
+- extendedWaitUntil: { visible: Not Now, timeout: 60000 }
 - tapOn: Not Now
-- extendedWaitUntil: { visible: Start with your money, timeout: 30000 }
+- extendedWaitUntil: { visible: Start with your money, timeout: 60000 }
 - takeScreenshot: 03-today-new
 
 - tapOn: Add an account

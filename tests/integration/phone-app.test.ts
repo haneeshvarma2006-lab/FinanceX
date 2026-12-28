@@ -324,9 +324,24 @@ describe('what the phone app needs', () => {
     expect((await get(all, 'category=none&month=2026-12&pageSize=1')).total).toBe(3);
 
     expect(await get(unsorted.GET as Route, '')).toEqual([
-      { key: 'ravimartstor', name: 'Ravi Mart Stores', count: 3, spentMinor: '3000' },
-      { key: 'asha', name: 'Asha', count: 1, spentMinor: '1000' },
+      {
+        key: 'ravimartstor',
+        name: 'Ravi Mart Stores',
+        count: 3,
+        spentMinor: '3000',
+        guess: 'Groceries',
+      },
+      { key: 'asha', name: 'Asha', count: 1, spentMinor: '1000', guess: null },
     ]);
+    // Someone who pays back is a friend, not a shop.
+    await call(transactions.POST as Route, token, {
+      accountId: mine.id,
+      kind: 'income',
+      amount: '5',
+      description: 'ASHA',
+      occurredOn: '2026-12-06',
+    });
+    expect((await get(unsorted.GET as Route, ''))[1].guess).toBe('Friends & family');
     const file = (key: string) =>
       call(unsorted.POST as Route, token, { key, category: 'Groceries' });
     expect((await file('ravi%')).status).toBe(422);
@@ -340,11 +355,19 @@ describe('what the phone app needs', () => {
         { id, name: 'Groceries', spentMinor: '2000' },
         { id: 'none', name: 'No category', spentMinor: '1000' },
       ],
+      places: [
+        { name: 'Ravi Mart Stores', category: 'Groceries', count: 2, spentMinor: '2000' },
+        { name: 'Asha', category: null, count: 1, spentMinor: '1000' },
+      ],
       days: [
         { day: '2026-12-02', spentMinor: '2000' },
         { day: '2026-12-05', spentMinor: '1000' },
       ],
     });
+    // One place holds every spelling of its name, and only those.
+    const inPlace = 'from=2026-12-01&to=2026-12-31&place=';
+    expect((await get(all, `${inPlace}Ravi%20Mart%20Stores`)).total).toBe(2);
+    expect((await get(all, `${inPlace}Nobody`)).total).toBe(0);
     // Nobody else's payments moved.
     expect((await get(unsorted.GET as Route, '', other))[0].count).toBe(1);
   });

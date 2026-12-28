@@ -51,7 +51,7 @@ export default async function InsightsPage({
     lastTotals,
     byCategory,
     lastByCategory,
-    payees,
+    places,
     largest,
     categories,
     unsorted,
@@ -63,7 +63,7 @@ export default async function InsightsPage({
     repo.totalsIn(user.id, before.from, before.to, currency),
     repo.spendingByCategoryIn(user.id, from, to, currency),
     repo.spendingByCategoryIn(user.id, before.from, before.to, currency),
-    repo.topPayees(user.id, from, to, currency, 8),
+    finance.spendingByPlace(user.id, from, to, currency),
     repo.largestExpenses(user.id, from, to, currency, 5),
     repo.listCategories(user.id),
     finance.unsortedPlaces(user.id, from, to, currency),
@@ -72,6 +72,7 @@ export default async function InsightsPage({
     repo.listSubscriptions(user.id),
   ]);
 
+  const payees = places.slice(0, 20);
   const name = new Map(categories.map((c) => [c.id, c.name]));
   const lastBy = new Map(lastByCategory.map((r) => [r.categoryId, r.spentMinor]));
   const rows: CategorySpend[] = byCategory
@@ -92,6 +93,7 @@ export default async function InsightsPage({
     name: p.name,
     count: p.count,
     spent: money(p.spentMinor),
+    guess: p.guess,
   }));
   const categoryOptions = [
     ...new Set([
@@ -459,7 +461,15 @@ export default async function InsightsPage({
                 labelledBy="insights-payees"
                 className={cn('flex flex-col', showMonthly ? 'lg:col-span-2' : 'lg:col-span-3')}
               >
-                <CardHeader id="insights-payees" title="Where you spent most" />
+                <CardHeader
+                  id="insights-payees"
+                  title="By app, shop and person"
+                  description={
+                    places.length > payees.length
+                      ? `The ${payees.length} biggest of ${places.length}`
+                      : 'Biggest first'
+                  }
+                />
                 {/* Ranked down the first column, then down the second. */}
                 <ol
                   className={cn(
@@ -478,6 +488,9 @@ export default async function InsightsPage({
                         <p className="truncate text-sm font-medium text-text-primary">{p.name}</p>
                         <p className="numeric text-xs text-text-muted">
                           {p.count} payment{p.count === 1 ? '' : 's'}
+                          {p.categoryId && name.has(p.categoryId)
+                            ? ` · ${name.get(p.categoryId)}`
+                            : ''}
                         </p>
                       </div>
                       <span className="numeric shrink-0 text-sm font-semibold tracking-tight whitespace-nowrap text-text-primary">

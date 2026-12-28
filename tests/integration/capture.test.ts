@@ -66,6 +66,25 @@ describe('payments from a phone', () => {
     expect((await repo.listCaptureKeys(user.id)).get(account.id)).toEqual(now);
   });
 
+  it('tells a shop from a friend when both go by a name', async () => {
+    const user = await makeUser('names@example.com');
+    const key = await turnOn(user.id, (await makeAccount(user.id)).id);
+    const paid = async (message: string) => {
+      expect(await finance.captureAlert(key, message)).toEqual({ ok: true, value: 'saved' });
+      const [names, rows] = [await repo.listCategories(user.id), await saved(user.id)];
+      return (name: string) =>
+        names.find(
+          (c) =>
+            c.id === rows.find((r) => r.description === name && r.kind === 'expense')?.categoryId,
+        )?.name;
+    };
+    const shop = 'Rs 40.00 debited from A/c XX1234 to Q412345678@ybl on 23-12-26. UPI 612345678911';
+    expect((await paid(shop))('Shop 5678')).toBe('Local shops');
+    await paid('Meera Rao paid you ₹30');
+    expect((await paid('You paid ₹60 to Meera Rao'))('Meera Rao')).toBe('Friends & family');
+    expect((await paid('You paid ₹70 to Dev Nair'))('Dev Nair')).toBeUndefined();
+  });
+
   it('counts one payment once, however many messages report it, even at the same moment', async () => {
     const user = await makeUser('twice@example.com');
     const key = await turnOn(user.id, (await makeAccount(user.id)).id);

@@ -1,5 +1,11 @@
 import type { Currency } from '../money/index';
-import { canonicalKeys, cleanNarration, merchantKey, suggestCategory } from './categorize';
+import {
+  canonicalKeys,
+  cleanNarration,
+  looksLikeFriend,
+  merchantKey,
+  suggestCategory,
+} from './categorize';
 import {
   foldDrCrColumn,
   guessMapping,
@@ -71,6 +77,9 @@ export function reviewPayments(
     const root = canonical.get(key);
     if (root && !remembered.has(root)) remembered.set(root, category);
   }
+  const paidMe = new Set(
+    readable.filter((r) => r.amountMinor > 0n).map((r) => merchantKey(r.name)),
+  );
   const payments = readable.map((r): ReviewedPayment => {
     const key = canonical.get(merchantKey(r.name)) ?? merchantKey(r.name);
     if (r.amountMinor > 0n) return { ...r, key, category: null, source: null };
@@ -81,7 +90,9 @@ export function reviewPayments(
       : {
           ...r,
           key,
-          category: suggestCategory(r.description, r.amountMinor),
+          category:
+            suggestCategory(r.description, r.amountMinor) ??
+            (looksLikeFriend(key, paidMe) ? 'Friends & family' : null),
           source: 'guess',
         };
   });

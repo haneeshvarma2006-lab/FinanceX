@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
-import { suggestCategory } from '@nestedflow/domain/finance';
 import { api, useApi, type Money, type Unsorted } from '../api';
 import { Tile, toneOf } from '../art';
 import { money } from '../format';
@@ -9,6 +8,8 @@ import { feel, Rise } from '../motion';
 import { useAccount } from '../session';
 import { Button, Card, Choice, Empty, FormScreen, Loading, Notice, Text, useSave } from '../ui';
 import { categories } from './finance';
+
+const PEOPLE = ['Friends & family', 'Transport', 'Local shops'];
 
 const times = (n: number) => `${n} payment${n === 1 ? '' : 's'}`;
 
@@ -45,7 +46,7 @@ export function SortScreen() {
     );
   }
 
-  const guess = suggestCategory(place.name, -1n) ?? '';
+  const guess = place.guess ?? '';
   const chosen = picked ?? guess;
   const names = accounts.data?.spendingNames ?? [];
   const next = () => {
@@ -96,11 +97,16 @@ export function SortScreen() {
         label="What is it?"
         value={chosen}
         options={categories(
-          // The likely one first.
-          guess ? [guess, ...names.filter((name) => name !== guess)] : names,
+          // The likely one first, or what a person's name with no other clue usually is.
+          [...new Set([...(guess ? [guess] : []), ...PEOPLE, ...names])],
         ).slice(1)}
         onChange={setPicked}
       />
+      {!guess && (
+        <Text size="small" tone="textMuted">
+          Auto, cab and Rapido drivers are paid by their own name. They go under Transport.
+        </Text>
+      )}
     </FormScreen>
   );
 }

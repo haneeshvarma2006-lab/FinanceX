@@ -71,6 +71,9 @@ export function cleanNarration(raw: string): string {
 
   // Only a VPA to go on: "rahul.sharma99@okaxis" reads as "Rahul Sharma".
   const vpa = /([a-z][a-z0-9._-]*)@[a-z]+/i.exec(text)?.[1];
+  // A till's code names nobody, and each is a different shop: "Shop 5678".
+  if (vpa && /^(q\d{6}|paytmqr|paytm\.s|bharatpe|gpay-\d)/i.test(vpa))
+    return `Shop ${vpa.slice(-4)}`;
   const fromVpa = vpa?.replace(/[\d._-]+/g, ' ').trim();
   if (fromVpa) return titleCase(fromVpa.toUpperCase()).slice(0, 240);
 
@@ -131,13 +134,18 @@ export function canonicalKeys(keys: Iterable<string>): Map<string, string> {
  */
 const RULES: readonly (readonly [string, RegExp])[] = [
   ['Cash', /\b(atm|atw|nwd|eaw|cash wdl|cash withdrawal)\b/],
+  // Zomato's app for films and events, and not a district's court or bank.
+  [
+    'Entertainment',
+    /\bdistrict\b(?! (co ?op|court|central|collector|treasury|magistrate|hospital))/,
+  ],
   [
     'Subscriptions',
-    /\b(netflix|spotify|hotstar|disney|prime video|amazon prime|primevideo|youtube premium|youtubepremium|sonyliv|sony liv|zee5|jiocinema|jiohotstar|apple com bill|itunes|google play|icloud|openai|chatgpt|microsoft|office 365|adobe|linkedin|audible|gaana|wynk)/,
+    /\b(netflix|spotify|hotstar|disney|prime video|amazon prime|primevideo|youtube premium|youtubepremium|sonyliv|sony liv|zee5|jiocinema|jiohotstar|apple com bill|itunes|google play|icloud|openai|chatgpt|microsoft|office 365|adobe|linkedin|audible|gaana|wynk|crunchyroll|discord|canva|github|anthropic|claude ai|perplexity|truecaller|google one|jiosaavn|kuku ?fm)/,
   ],
   [
     'Groceries',
-    /\b(bigbasket|bbnow|blinkit|grofers|zepto|instamart|dmart|avenue supermarts|jiomart|reliance fresh|reliance smart|smart bazaar|more retail|more supermarket|spencer|natures basket|ratnadeep|milkbasket|country delight|supermarket|hypermarket|grocer|kirana|provision|supermar|general store|departmental store|vegetable|fruits|dairy|super bazaar)|(?<!s)ma+rt\b/,
+    /\b(bigbasket|bbnow|innovative retail|blinkit|blink commerce|grofers|zepto|kiranakart|licious|freshtohome|otipy|dunzo|flipkart minutes|instamart|dmart|avenue supermarts|jiomart|reliance fresh|reliance smart|smart bazaar|more retail|more supermarket|spencer|natures basket|ratnadeep|milkbasket|country delight|supermarket|hypermarket|grocer|kirana|provision|supermar|general store|departmental store|vegetable|fruits|dairy|super bazaar)|(?<!s)ma+rt\b/,
   ],
   [
     'Fuel',
@@ -149,11 +157,11 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'Food',
-    /\b(swiggy|zomato|eatsure|dominos|domino s|pizza|mcdonald|kfc|burger|starbucks|cafe|coffee|ccd|chaayos|haldiram|restaurant|dhaba|biryani|bakery|sweets|faasos|behrouz|box8|subway|dunkin|barbeque|bbq|food|kitchen|juice|rest(au|ur|ra)|hotel|bites|beverag|tiffin|canteen|bakers|tea stall|ice cream|icecream|dosa|idli|caterer|eatery|chicken|mutton)|\b(dine|eats|mess|meals|grill|cafeteria|chai|mandi)\b/,
+    /\b(swiggy|bundl tech|zomato|eternal l|eatsure|eatclub|magicpin|wow momo|theobroma|blue tokai|third wave|dominos|domino s|pizza|mcdonald|kfc|burger|starbucks|cafe|coffee|ccd|chaayos|haldiram|restaurant|dhaba|biryani|bakery|sweets|faasos|behrouz|box8|subway|dunkin|barbeque|bbq|food|kitchen|juice|rest(au|ur|ra)|hotel|bites|beverag|tiffin|canteen|bakers|tea stall|ice cream|icecream|dosa|idli|caterer|eatery|chicken|mutton)|\b(dine|eats|mess|meals|grill|cafeteria|chai|mandi)\b/,
   ],
   [
     'Transport',
-    /\b(uber|ola|olacabs|rapido|namma yatri|nammayatri|blusmart|metro|fastag|toll|parking|bmtc|best bus|ksrtc|auto rickshaw|apsrtc|tsrtc|msrtc|gsrtc|upsrtc|rsrtc|hrtc|kstdc|srtc|transports?|travels|bus|cabs?|taxi)\b|\btranspor/,
+    /\b(uber|ola|olacabs|ani technologies|rapido|roppen|yulu|chalo|zoomcar|namma yatri|nammayatri|blusmart|metro|fastag|toll|parking|bmtc|best bus|ksrtc|auto rickshaw|apsrtc|tsrtc|msrtc|gsrtc|upsrtc|rsrtc|hrtc|kstdc|srtc|transports?|travels|bus|cabs?|taxi)\b|\btranspor/,
   ],
   [
     'Books',
@@ -161,7 +169,7 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'Shopping',
-    /\b(amazon|amzn|flipkart|myntra|ajio|meesho|nykaa|tata cliq|tatacliq|croma|reliance digital|decathlon|ikea|lifestyle|pantaloons|westside|zara|max fashion|lenskart|firstcry|snapdeal|shoppers stop|trends|uniqlo|apple store|vijay sales)/,
+    /\b(amazon|amzn|flipkart|myntra|ajio|meesho|fashnear|bewakoof|souled store|snitch|purplle|urbanic|nykaa|tata cliq|tatacliq|croma|reliance digital|decathlon|ikea|lifestyle|pantaloons|westside|zara|max fashion|lenskart|firstcry|snapdeal|shoppers stop|trends|uniqlo|apple store|vijay sales)/,
   ],
   [
     'Bills',
@@ -178,7 +186,7 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'Entertainment',
-    /\b(bookmyshow|pvr|inox|cinepolis|cinema|cineplex|multiplex|theatre|theater|paytm insider|steam|playstation|xbox|gaming|e sports|esports|bowling|amusement|wonderla|concert)/,
+    /\b(bookmyshow|bigtree entertainment|book my show|pvr|inox|cinepolis|cinema|cineplex|multiplex|theatre|theater|paytm insider|steam|playstation|xbox|gaming|e sports|esports|bowling|amusement|wonderla|concert)/,
   ],
   [
     'Education',
@@ -190,17 +198,31 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'Investments',
-    /\b(zerodha|groww|upstox|angel one|mutual fund|mutualfund|sip|nps|ppf|indian clearing corp|iccl|bse ltd|nse clearing)\b/,
+    /\b(zerodha|groww|nextbillion|upstox|indmoney|smallcase|kuvera|et money|paytm money|angel one|mutual fund|mutualfund|sip|nps|ppf|indian clearing corp|iccl|bse ltd|nse clearing)\b/,
   ],
-  ['EMI & loans', /\b(emi|loan|bajaj finance|bajaj finserv|home credit)\b/],
+  [
+    'EMI & loans',
+    /\b(emi|loan|lazypay|kreditbee|moneyview|bajaj finance|bajaj finserv|home credit)\b/,
+  ],
 ];
 
 /** Every name `suggestCategory` can return, in the order the rules use. */
 export const AUTO_CATEGORIES: readonly string[] = [
-  ...RULES.map(([name]) => name),
-  // Offered but never guessed: a name does not say who the person is.
+  ...new Set(RULES.map(([name]) => name)),
+  'Local shops',
+  // Never read off a name, which does not say who the person is: see `looksLikeFriend`.
   'Friends & family',
 ];
+
+/**
+ * The UPI ids that payment companies give to shops, on the code by the till.
+ * The shop may well go by its owner's name, and an auto driver may have one.
+ */
+const SHOP_CODE =
+  /\b(paytmqr|paytm\.s|bharatpe|q\d{6,}\b|gpay-\d{6}|vyapar\.|eazypay|ezetap|pinelabs|mswipe)|\.(rzp|payu)@|@(okbiz|fbpe)/i;
+
+/** A payment that takes itself: a mandate with no better clue than that. */
+const AUTOPAY = /\b(auto ?pay|upi mandate|e mandate|standing instruction)\b/;
 
 /**
  * The category a payment probably belongs to, or null when nothing fits —
@@ -222,5 +244,87 @@ export function suggestCategory(narration: string, amountMinor: bigint): string 
   for (const [name, pattern] of RULES) {
     if (pattern.test(text)) return name;
   }
-  return null;
+  if (AUTOPAY.test(text)) return 'Subscriptions';
+  return SHOP_CODE.test(narration) ? 'Local shops' : null;
+}
+
+/**
+ * Whether money has come from this place too. Shops and drivers are paid;
+ * the people someone knows also pay them back.
+ */
+export function looksLikeFriend(key: string, paidMe: Iterable<string>): boolean {
+  for (const other of paidMe) if (samePlace(key, other)) return true;
+  return false;
+}
+
+/* ------------------------------------------------------------- brands --- */
+
+/**
+ * Names a brand is paid under, its company's own included: a bank line may
+ * say "Blink Commerce" where the person remembers Blinkit. First match wins.
+ */
+const BRANDS: readonly (readonly [string, RegExp])[] = [
+  ['Swiggy Instamart', /\binstamart/],
+  ['Swiggy', /\b(swiggy|bundl tech)/],
+  ['District', /\bdistrict (by|movie|event|dining|app)|^ district $/],
+  ['Zomato', /\b(zomato|eternal l)/],
+  ['Blinkit', /\b(blinkit|blink commerce|grofers)/],
+  ['Zepto', /\b(zepto|kiranakart)/],
+  ['BigBasket', /\b(bigbasket|bbnow|innovative retail)/],
+  ['DMart', /\b(dmart|avenue supermarts)/],
+  ['JioMart', /\bjiomart/],
+  ['Myntra', /\bmyntra/],
+  ['Meesho', /\b(meesho|fashnear)/],
+  ['Flipkart', /\bflipkart/],
+  ['Amazon Prime', /\b(amazon prime|prime video|primevideo)/],
+  ['Amazon', /\b(amazon|amzn)/],
+  ['Ajio', /\bajio/],
+  ['Nykaa', /\bnykaa/],
+  ['BookMyShow', /\b(bookmyshow|book my show|bigtree entertainment)/],
+  ['PVR INOX', /\b(pvr|inox)\b/],
+  ['Netflix', /\bnetflix/],
+  ['Spotify', /\bspotify/],
+  ['JioHotstar', /\b(jiohotstar|hotstar|jiocinema)/],
+  ['YouTube Premium', /\byoutube ?premium/],
+  ['Google Play', /\bgoogle ?play/],
+  ['Apple', /\b(apple com bill|itunes|icloud|apple store)/],
+  ['Uber', /\buber/],
+  ['Ola', /\b(ola|olacabs|ani technologies)\b/],
+  ['Rapido', /\b(rapido|roppen)/],
+  ['Namma Yatri', /\bnamma ?yatri/],
+  ['IRCTC', /\birctc/],
+  ['RedBus', /\bredbus/],
+  ['MakeMyTrip', /\bmakemytrip/],
+  ["Domino's", /\bdomino ?s/],
+  ["McDonald's", /\bmc ?donald/],
+  ['KFC', /\bkfc\b/],
+  ['Starbucks', /\bstarbucks/],
+  ['Airtel', /\bairtel/],
+  ['Jio', /\bjio\b/],
+  ['Zerodha', /\bzerodha/],
+  ['Groww', /\b(groww|nextbillion)/],
+];
+
+/**
+ * Each name payments were saved under, mapped to the one place it stands
+ * for: the brand, or else the fullest spelling of the same name.
+ */
+export function placeNames(names: Iterable<string>): Map<string, string> {
+  const all = [...names];
+  const canonical = canonicalKeys(all.map(merchantKey));
+  const fullest = new Map<string, string>();
+  for (const name of all) {
+    const key = canonical.get(merchantKey(name));
+    if (key && name.length > (fullest.get(key)?.length ?? 0)) fullest.set(key, name);
+  }
+  return new Map(
+    all.map((name) => {
+      const text = ` ${name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()} `;
+      const brand = BRANDS.find(([, pattern]) => pattern.test(text))?.[0];
+      return [name, brand ?? fullest.get(canonical.get(merchantKey(name)) ?? '') ?? name];
+    }),
+  );
 }

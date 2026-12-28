@@ -9,7 +9,7 @@ import { daysIn, isoDay, longMonth, money, shiftMonth, shortDay } from '../forma
 import { feel, Press, useProgress } from '../motion';
 import { useAccount } from '../session';
 import { useColors } from '../theme';
-import { Button, Card, IconButton, Loading, Text } from '../ui';
+import { Button, Card, IconButton, Loading, Segments, Text } from '../ui';
 
 const TOP = 4;
 const TALL = 84;
@@ -160,6 +160,7 @@ export function WhereItWent({
   const { baseCurrency } = useAccount().user;
   const [picked, setPicked] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  const [detailed, setDetailed] = useState(false);
   const day = picked?.startsWith(month) ? picked : null;
   const shown = day
     ? (spending?.days.find((d) => d.day === day)?.spentMinor ?? '0')
@@ -168,7 +169,27 @@ export function WhereItWent({
     feel.tick();
     onMonth(shiftMonth(month, by));
   };
-  const list = spending?.categories ?? [];
+  const span = { from: `${month}-01`, to: `${month}-31` };
+  const list = detailed
+    ? (spending?.places ?? []).map(({ name, category, count, spentMinor }) => ({
+        id: name,
+        name,
+        spentMinor,
+        detail: `${count} payment${count === 1 ? '' : 's'}${category ? `, ${category}` : ''}`,
+        tile: { letterOf: name, tone: toneOf(name) },
+        payments: { title: name, place: name, ...span },
+      }))
+    : (spending?.categories ?? []).map(({ id, name, spentMinor }) => ({
+        id,
+        name,
+        spentMinor,
+        detail: null,
+        tile: {
+          icon: categoryIcon(name),
+          tone: id === 'none' ? ('textMuted' as const) : toneOf(name),
+        },
+        payments: { title: name, category: id, ...span },
+      }));
   // One left over is shown rather than hidden behind a button.
   const cut = all || list.length <= TOP + 1 ? list.length : TOP;
   const most = BigInt(list[0]?.spentMinor ?? 1) || 1n;
@@ -224,31 +245,43 @@ export function WhereItWent({
           {list.length > 0 && (
             <Days key={month} month={month} days={spending.days} picked={day} onPick={setPicked} />
           )}
-          {list.slice(0, cut).map(({ id, name, spentMinor }) => (
+          {list.length > 0 && (
+            <Segments
+              label="How closely to look"
+              value={detailed ? 'detailed' : 'basic'}
+              options={[
+                { value: 'basic', label: 'Basic' },
+                { value: 'detailed', label: 'Detailed' },
+              ]}
+              onChange={(to) => {
+                setDetailed(to === 'detailed');
+                setAll(false);
+              }}
+            />
+          )}
+          {list.slice(0, cut).map(({ id, name, spentMinor, detail, tile, payments }) => (
             <Press
               key={id}
               accessibilityRole="button"
-              accessibilityLabel={`${name}, ${money(spentMinor, baseCurrency)}`}
-              onPress={() =>
-                navigate('Payments', {
-                  title: name,
-                  category: id,
-                  from: `${month}-01`,
-                  to: `${month}-31`,
-                })
-              }
+              accessibilityLabel={[name, detail, money(spentMinor, baseCurrency)]
+                .filter(Boolean)
+                .join(', ')}
+              onPress={() => navigate('Payments', payments)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}
             >
-              <Tile
-                icon={categoryIcon(name)}
-                tone={id === 'none' ? 'textMuted' : toneOf(name)}
-                size={40}
-              />
+              <Tile {...tile} size={40} />
               <View style={{ flex: 1, gap: 8 }}>
                 <View style={{ flexDirection: 'row', gap: 12 }}>
-                  <Text size="small" weight="medium" style={{ flex: 1 }}>
-                    {name}
-                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text size="small" weight="medium" numberOfLines={1}>
+                      {name}
+                    </Text>
+                    {detail && (
+                      <Text size="small" tone="textMuted" numberOfLines={1}>
+                        {detail}
+                      </Text>
+                    )}
+                  </View>
                   <Text size="small" weight="semibold">
                     {money(spentMinor, baseCurrency)}
                   </Text>
@@ -261,7 +294,7 @@ export function WhereItWent({
             <Button
               small
               kind="link"
-              label={`Show all ${list.length} categories`}
+              label={`Show all ${list.length} ${detailed ? 'names' : 'categories'}`}
               onPress={() => setAll(true)}
             />
           )}

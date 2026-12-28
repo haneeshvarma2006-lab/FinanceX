@@ -168,9 +168,9 @@ describe('spending insights', () => {
       [null, 1500000n, 1],
     ]);
 
-    const payees = await financeRepo.topPayees(user.id, '2026-10-01', '2026-10-31', 'INR');
-    expect(payees[0]).toEqual({ name: 'Rahul Sample', spentMinor: 1500000n, count: 1 });
-    expect(payees.find((p) => p.name === 'Swiggy')?.spentMinor).toBe(48600n);
+    const places = await finance.spendingByPlace(user.id, '2026-10-01', '2026-10-31', 'INR');
+    expect(places[0]).toMatchObject({ name: 'Rahul Sample', spentMinor: 1500000n, count: 1 });
+    expect(places.find((p) => p.name === 'Swiggy')?.spentMinor).toBe(48600n);
 
     const largest = await financeRepo.largestExpenses(
       user.id,
@@ -380,6 +380,6 @@ describe('remembering and sorting by place', () => {
       '2026-09-30',
       'INR',
     );
-    expect(left).toEqual([{ name: 'Asha K', spentMinor: 7000n, count: 1 }]);
+    expect(left).toMatchObject([{ name: 'Asha K', spentMinor: 7000n, count: 1 }]);
   });
 });

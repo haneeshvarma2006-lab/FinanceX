@@ -3,14 +3,16 @@ import { ok } from '@/lib/result';
 import { todayFor } from '@/modules/dashboard/service';
 import { isMonthKey, monthRange } from '@/modules/finance/insights';
 import * as repo from '@/modules/finance/repository';
+import { spendingByPlace } from '@/modules/finance/service';
 
-/** What a month went on, by category and by day, in the person's main currency. */
+/** What a month went on, by category, by place and by day, in the person's main currency. */
 export const GET = authenticated(async ({ user, request }) => {
   const asked = new URL(request.url).searchParams.get('month') ?? undefined;
   const month = isMonthKey(asked) ? asked : todayFor(user.timezone).slice(0, 7);
   const { from, to } = monthRange(month);
-  const [byCategory, days, categories] = await Promise.all([
+  const [byCategory, places, days, categories] = await Promise.all([
     repo.spendingByCategoryIn(user.id, from, to, user.baseCurrency),
+    spendingByPlace(user.id, from, to, user.baseCurrency),
     repo.dailySpending(user.id, from, to, user.baseCurrency),
     repo.listCategories(user.id),
   ]);
@@ -25,6 +27,12 @@ export const GET = authenticated(async ({ user, request }) => {
         name: categoryId ? (name.get(categoryId) ?? 'Category') : 'No category',
         spentMinor,
       })),
+    places: places.map(({ name: place, categoryId, count, spentMinor }) => ({
+      name: place,
+      category: categoryId ? (name.get(categoryId) ?? null) : null,
+      count,
+      spentMinor,
+    })),
     days,
   });
 });

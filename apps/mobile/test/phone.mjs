@@ -446,6 +446,9 @@ try {
   if (onScreen().some((n) => n.words.some((w) => month.test(w)))) {
     throw new Error('Pressing a day did not show that day');
   }
+  await tap(/^Detailed$/);
+  await find(/, \d+ payments?, .+₹/); // A name, how often and what for, where a category was.
+  shot('13k-detailed');
   say('Filed a name under a category, searched for it, and read one day of the month.');
 
   step = 'dark theme and sign out';

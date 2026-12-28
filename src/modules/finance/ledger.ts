@@ -40,6 +40,8 @@ export type LedgerFilter = {
   categoryId?: string | 'none';
   accountId?: string;
   direction?: 'out' | 'in';
+  /** Exactly these names, for one place that is spelled several ways. */
+  names?: readonly string[];
 };
 
 export function ledgerFilter(params: LedgerParams): LedgerFilter {

@@ -16,6 +16,7 @@ import Repeat from 'lucide-react-native/icons/repeat';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
 import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
 import ShoppingBasket from 'lucide-react-native/icons/shopping-basket';
+import Store from 'lucide-react-native/icons/store';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Users from 'lucide-react-native/icons/users';
 import Utensils from 'lucide-react-native/icons/utensils';
@@ -42,6 +43,7 @@ const CATEGORY: Record<string, Icon> = {
   Health: HeartPulse,
   Entertainment: Clapperboard,
   Education: GraduationCap,
+  'Local shops': Store,
   'Friends & family': Users,
   Insurance: ShieldCheck,
   Investments: TrendingUp,

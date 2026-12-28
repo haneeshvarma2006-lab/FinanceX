@@ -389,6 +389,7 @@ function ledgerWhere(userId: string, f: LedgerFilter) {
   } else if (f.categoryId) {
     conditions.push(eq(transactions.categoryId, f.categoryId));
   }
+  if (f.names) conditions.push(inList(transactions.description, f.names));
   if (f.direction === 'out') conditions.push(eq(transactions.kind, 'expense'));
   if (f.direction === 'in') conditions.push(eq(transactions.kind, 'income'));
   if (f.search) {
@@ -611,10 +612,12 @@ export async function uncategorisedPayeesIn(
   from: string,
   to: string,
   currency: string,
-): Promise<{ name: string; spentMinor: bigint; count: number }[]> {
+): Promise<{ name: string; line: string | null; spentMinor: bigint; count: number }[]> {
   const rows = await db
     .select({
       name: transactions.description,
+      // One of the bank's own lines, which says more than the name in it.
+      line: sql<string | null>`max(${transactions.notes})`,
       spent: sql<number>`(-sum(${transactions.amountMinor}))`,
       count: sql<number>`count(*)`,
     })
@@ -623,7 +626,22 @@ export async function uncategorisedPayeesIn(
     .groupBy(transactions.description)
     .orderBy(sql`sum(${transactions.amountMinor}) asc`)
     .limit(300);
-  return rows.map((r) => ({ name: r.name, spentMinor: toBigInt(r.spent), count: r.count }));
+  return rows.map((r) => ({
+    name: r.name,
+    line: r.line,
+    spentMinor: toBigInt(r.spent),
+    count: r.count,
+  }));
+}
+
+/** The names money has come in from. */
+export async function namesPaidBy(userId: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ name: transactions.description })
+    .from(transactions)
+    .where(and(eq(transactions.userId, userId), eq(transactions.kind, 'income')))
+    .limit(3000);
+  return rows.map((r) => r.name);
 }
 
 /* ------------------------------------------------------------ insights --- */
@@ -692,27 +710,26 @@ export async function spendingByCategoryIn(
   }));
 }
 
-/** Who was paid the most: payments grouped by the name they were recorded under. */
-export async function topPayees(
+/** Spending by the name it was recorded under, and by category. */
+export async function spendingByNameIn(
   userId: string,
   from: string,
   to: string,
   currency: string,
-  limit = 8,
-): Promise<{ name: string; spentMinor: bigint; count: number }[]> {
-  const name = sql<string>`coalesce(${transactions.merchant}, ${transactions.description})`;
+): Promise<{ name: string; categoryId: string | null; spentMinor: bigint; count: number }[]> {
   const rows = await db
     .select({
-      name,
+      name: transactions.description,
+      categoryId: transactions.categoryId,
       spent: sql<number>`(-sum(${transactions.amountMinor}))`,
       count: sql<number>`count(*)`,
     })
     .from(transactions)
     .where(spendingIn(userId, from, to, currency))
-    .groupBy(name)
+    .groupBy(transactions.description, transactions.categoryId)
     .orderBy(sql`sum(${transactions.amountMinor}) asc`)
-    .limit(Math.min(limit, 20));
-  return rows.map((r) => ({ name: r.name, spentMinor: toBigInt(r.spent), count: r.count }));
+    .limit(3000);
+  return rows.map(({ spent, ...r }) => ({ ...r, spentMinor: toBigInt(spent) }));
 }
 
 /** The largest single payments of a period. */

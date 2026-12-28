@@ -95,7 +95,7 @@ const FILTERS = {
 
 /** Every payment, found by name and by direction. More arrive as the list is scrolled. */
 export function PaymentsScreen({ route }: { route: RouteProp<Screens, 'Payments'> }) {
-  const { account, category, from, to } = route.params ?? {};
+  const { account, category, place, from, to } = route.params ?? {};
   const { navigate } = useNavigation();
   const colors = useColors();
   const { bottom } = useSafeAreaInsets();
@@ -112,8 +112,8 @@ export function PaymentsScreen({ route }: { route: RouteProp<Screens, 'Payments'
     'transactions?pageSize=50' +
     (words && `&q=${encodeURIComponent(words)}`) +
     FILTERS[filter] +
-    Object.entries({ account, category, from, to })
-      .map(([name, value]) => (value ? `&${name}=${value}` : ''))
+    Object.entries({ account, category, place, from, to })
+      .map(([name, value]) => (value ? `&${name}=${encodeURIComponent(value)}` : ''))
       .join('');
   const accounts = useApi<Money>('accounts');
   const first = useApi<Payments>(path);

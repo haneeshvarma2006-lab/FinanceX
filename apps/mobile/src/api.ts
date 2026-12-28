@@ -206,10 +206,17 @@ export type Payments = Page<Transaction> & {
 export type Spending = {
   spentMinor: Minor;
   categories: { id: string; name: string; spentMinor: Minor }[];
+  places: { name: string; category: string | null; count: number; spentMinor: Minor }[];
   days: { day: string; spentMinor: Minor }[];
 };
 /** Someone who was paid `count` times with no category yet. */
-export type Unsorted = { key: string; name: string; count: number; spentMinor: Minor };
+export type Unsorted = {
+  key: string;
+  name: string;
+  count: number;
+  spentMinor: Minor;
+  guess: string | null;
+};
 export type Budget = {
   id: string;
   category: string;

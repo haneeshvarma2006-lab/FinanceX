@@ -18,6 +18,15 @@ export const GET = authenticated(async ({ user, request }) => {
     ...ledgerFilter(ledgerParamsSchema.parse(params)),
     ...(params.from ? { from: params.from } : {}),
     ...(params.to ? { to: params.to } : {}),
+    // A place as the spending list names it: every spelling of it in that time.
+    ...(params.place && params.from && params.to
+      ? {
+          names:
+            (
+              await finance.spendingByPlace(user.id, params.from, params.to, user.baseCurrency)
+            ).find((p) => p.name === params.place)?.names ?? [],
+        }
+      : {}),
   };
 
   const [items, { count, totals }] = await Promise.all([
