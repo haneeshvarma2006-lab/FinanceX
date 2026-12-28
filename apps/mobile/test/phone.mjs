@@ -190,7 +190,7 @@ try {
   await type(/^Money in it now$/, '10000');
   shot('04-add-account-typing');
   await tap(/^Add account$/);
-  await find(/10,000\.00/);
+  await find(/₹10,000$/);
   shot('05-today');
 
   step = 'add and finish a task';
@@ -230,7 +230,7 @@ try {
   await hideKeyboard();
   shot('08a-transfer');
   await tap(/^Save$/);
-  await find(/^-?₹500\.00$/);
+  await find(/^-?₹500$/);
 
   step = 'set a limit and pay a bill';
   await toTop();
@@ -255,9 +255,9 @@ try {
   await find(/^Due in \d+ days$/);
   shot('08c-bills');
   await back();
-  await toTop();
 
   step = 'turn on tracking';
+  await tab(/^More$/);
   await tap(/^Auto tracking$/);
   await tap(/^Turn on$/);
   await find(/^Save payments from SMS/);
@@ -314,7 +314,7 @@ try {
   await type(/^Price each$/, '112.50');
   await hideKeyboard();
   await tap(/^Sell$/);
-  await find(/^\+₹125\.00$/);
+  await find(/^\+₹125$/);
   shot('13-trading');
 
   step = 'set a goal that follows the bank account';
@@ -346,7 +346,7 @@ try {
   await hideKeyboard();
   shot('13c-locked');
   await tap(/^Open it$/);
-  await find(/^₹85,000\.00$/);
+  await find(/^₹85,000$/);
   shot('13d-review');
   await tap(/^Save 7 payments$/);
   await find(/^7 payments saved$/);
@@ -417,7 +417,7 @@ try {
   await tap(/^Search payments$/);
   await type(/^Search payments$/, 'asha');
   await hideKeyboard();
-  await find(/^1 payment · ₹75\.00 out$/);
+  await find(/^1 payment · ₹75 out$/);
   await find(/^Friends/);
   shot('13i-search');
   await back();

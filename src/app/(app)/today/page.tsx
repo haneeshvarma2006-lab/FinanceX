@@ -136,6 +136,12 @@ export default async function TodayPage() {
   }
   const calm = attention.length === 0;
 
+  // Nothing is said twice: the guide's first step already asks for an account,
+  // and the figures above already have the result of the closed trades.
+  const showMoney = finance.hasData || !showGuide;
+  const showTrading = trading.closedTrades === 0;
+  const area = nothingYet && showGuide ? 'md:col-span-3' : areaSpan(calm, showMoney && showTrading);
+
   // Late first, then by day, then whatever has no day.
   const work = tasks.next
     .map((task) => ({
@@ -233,7 +239,7 @@ export default async function TodayPage() {
         <Card
           className={
             nothingYet && showGuide
-              ? 'md:col-span-2'
+              ? 'md:col-span-3'
               : cn('md:col-span-full', calm ? 'lg:col-span-4' : 'lg:col-span-2')
           }
         >
@@ -303,71 +309,64 @@ export default async function TodayPage() {
         {!calm && guide}
         {!calm && goalsCard}
 
-        <Card className={cn('flex flex-col', areaSpan(calm, nothingYet && showGuide))}>
-          <CardHeader
-            title="Money this month"
-            action={finance.hasData && <CardAction href="/finance">Finance</CardAction>}
-          />
-          {!finance.hasData ? (
-            <Blank
-              title="No accounts yet"
-              body="Add an account, then record what you actually spent."
-              href="/finance?new=account"
-              cta="Add an account"
+        {showMoney && (
+          <Card className={cn('flex flex-col', area)}>
+            <CardHeader
+              title="Money this month"
+              action={finance.hasData && <CardAction href="/finance">Finance</CardAction>}
             />
-          ) : (
-            <Lines>
-              <Line label="In">
-                <Money
-                  minor={finance.incomeMinor}
-                  currency={finance.currency}
-                  className={finance.incomeMinor > 0n ? 'text-positive' : undefined}
-                />
-              </Line>
-              <Line label="Out">
-                <Money
-                  minor={finance.expenseMinor}
-                  currency={finance.currency}
-                  className={finance.expenseMinor > 0n ? 'text-negative' : undefined}
-                />
-              </Line>
-              <Line label="Balance now">
-                <Money minor={finance.balanceMinor} currency={finance.currency} />
-              </Line>
-            </Lines>
-          )}
-        </Card>
+            {!finance.hasData ? (
+              <Blank
+                title="No accounts yet"
+                body="Add an account, then record what you actually spent."
+                href="/finance?new=account"
+                cta="Add an account"
+              />
+            ) : (
+              <Lines>
+                <Line label="In">
+                  <Money
+                    minor={finance.incomeMinor}
+                    currency={finance.currency}
+                    className={finance.incomeMinor > 0n ? 'text-positive' : undefined}
+                  />
+                </Line>
+                <Line label="Out">
+                  <Money
+                    minor={finance.expenseMinor}
+                    currency={finance.currency}
+                    className={finance.expenseMinor > 0n ? 'text-negative' : undefined}
+                  />
+                </Line>
+              </Lines>
+            )}
+          </Card>
+        )}
 
-        <Card className={cn('flex flex-col', areaSpan(calm, nothingYet && showGuide))}>
-          <CardHeader
-            title="Trading"
-            action={trading.hasData && <CardAction href="/trading">Journal</CardAction>}
-          />
-          {!trading.hasData ? (
-            <Blank
-              title="No trading account yet"
-              body={`Journal trades you placed elsewhere. ${brand.name} places no orders.`}
-              href="/trading?new=account"
-              cta="Set up the journal"
+        {showTrading && (
+          <Card className={cn('flex flex-col', area)}>
+            <CardHeader
+              title="Trading"
+              action={trading.hasData && <CardAction href="/trading">Journal</CardAction>}
             />
-          ) : trading.closedTrades === 0 ? (
-            <CardBody>
-              <p className="text-sm text-pretty text-text-secondary">
-                {trading.openTrades > 0
-                  ? `${trading.openTrades} open position${trading.openTrades === 1 ? '' : 's'}. Statistics appear once a trade is closed.`
-                  : 'No trades recorded yet. Log one to start building a history.'}
-              </p>
-            </CardBody>
-          ) : (
-            <Lines>
-              <Line label="Realised, all time">
-                <Money minor={trading.netPnlMinor} currency={trading.currency} signed />
-              </Line>
-              <Line label="Win rate">{trading.winRatePercent}%</Line>
-              <Line label="Trades closed">{trading.closedTrades}</Line>
-            </Lines>
-          )}
-        </Card>
+            {!trading.hasData ? (
+              <Blank
+                title="No trading account yet"
+                body={`Journal trades you placed elsewhere. ${brand.name} places no orders.`}
+                href="/trading?new=account"
+                cta="Set up the journal"
+              />
+            ) : (
+              <CardBody>
+                <p className="text-sm text-pretty text-text-secondary">
+                  {trading.openTrades > 0
+                    ? `${trading.openTrades} open position${trading.openTrades === 1 ? '' : 's'}. Statistics appear once a trade is closed.`
+                    : 'No trades recorded yet. Log one to start building a history.'}
+                </p>
+              </CardBody>
+            )}
+          </Card>
+        )}
 
         {/* A suggestion, not a task: it waits at the end of the page. */}
         {showPushNudge && (
@@ -402,9 +401,11 @@ export default async function TodayPage() {
   );
 }
 
-/** Three to a row beside another card (goals, or the empty tasks card), two to a row alone. */
-const areaSpan = (calm: boolean, empty: boolean) =>
-  empty ? 'md:col-span-2' : cn('md:col-span-3', !calm && 'lg:col-span-2');
+/** Money and trading: side by side, and beside goals when something is waiting. One alone takes both places. */
+const areaSpan = (calm: boolean, both: boolean) =>
+  both
+    ? cn('md:col-span-3', !calm && 'lg:col-span-2')
+    : cn('md:col-span-full', !calm && 'lg:col-span-4');
 
 /**
  * Figures as lines on a statement: the name on the left, the amount on the

@@ -22,7 +22,7 @@ import Trash2 from 'lucide-react-native/icons/trash-2';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ApiError, messageOf } from './api';
-import { Nest, type Icon } from './art';
+import { Nest, Tile, type Icon } from './art';
 import { dayAfter, isoDay, money, shortDay } from './format';
 import { feel, isCalm, Press, Rise } from './motion';
 import { font, useColors, type Colors } from './theme';
@@ -65,20 +65,30 @@ export function Text({
 }
 
 /** Money with its direction in both a sign and a colour. */
+/** Money in is green. Money out is ordinary ink, as most rows are that, and red only for a loss. */
 export function Amount({
   minor,
   currency,
   plain,
+  result,
 }: {
   minor: string;
   currency: string;
   plain?: boolean;
+  /** What a trade made or lost. */
+  result?: boolean;
 }) {
   const value = BigInt(minor);
   return (
     <Text
       weight="medium"
-      tone={plain || value === 0n ? 'textPrimary' : value > 0n ? 'positive' : 'negative'}
+      tone={
+        plain || value === 0n || (value < 0n && !result)
+          ? 'textPrimary'
+          : value > 0n
+            ? 'positive'
+            : 'negative'
+      }
     >
       {money(minor, currency, plain || value === 0n ? undefined : 'always')}
     </Text>
@@ -411,6 +421,44 @@ export function FigureRow({ items }: { items: { label: string; value: string; ic
         </View>
       ))}
     </View>
+  );
+}
+
+/** The things done most often on a page, as buttons side by side. */
+export function Shortcuts({
+  items,
+}: {
+  items: { icon: Icon; label: string; name?: string; onPress: () => void }[];
+}) {
+  const colors = useColors();
+  return (
+    <Rise style={{ flexDirection: 'row', gap: 10 }}>
+      {items.map(({ icon, label, name = label, onPress }) => (
+        <Press
+          key={label}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={name}
+          style={[
+            {
+              flex: 1,
+              alignItems: 'center',
+              gap: 8,
+              paddingVertical: 14,
+              paddingHorizontal: 4,
+              borderRadius: 22,
+              backgroundColor: colors.surfaceRaised,
+            },
+            LIFT,
+          ]}
+        >
+          <Tile icon={icon} size={40} />
+          <Text size="small" weight="semibold" numberOfLines={1} maxFontSizeMultiplier={1.3}>
+            {label}
+          </Text>
+        </Press>
+      ))}
+    </Rise>
   );
 }
 
@@ -750,14 +798,18 @@ export function Choice<T extends string>({
   label,
   value,
   options,
+  few = options.length,
   onChange,
 }: {
   label?: string;
   value: T;
   options: { value: T; label: string; icon?: Icon }[];
+  /** How many to show before "Show all". The chosen one always shows. */
+  few?: number;
   onChange: (value: T) => void;
 }) {
   const colors = useColors();
+  const [all, setAll] = useState(options.length <= few + 1);
   return (
     <View style={{ gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {label && (
@@ -766,8 +818,9 @@ export function Choice<T extends string>({
         </Text>
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {options.map(({ value: option, label: name, icon: Picture }) => {
+        {options.map(({ value: option, label: name, icon: Picture }, i) => {
           const on = option === value;
+          if (!all && !on && i >= few) return null;
           const ink = on ? colors.accentContrast : colors.textSecondary;
           return (
             <Press
@@ -796,6 +849,7 @@ export function Choice<T extends string>({
             </Press>
           );
         })}
+        {!all && <Button small kind="link" label="Show all" onPress={() => setAll(true)} />}
       </View>
     </View>
   );

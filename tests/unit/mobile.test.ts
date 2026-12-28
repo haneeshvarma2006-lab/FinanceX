@@ -83,9 +83,9 @@ describe('phone app helpers', () => {
 
   it('says what is left of a limit, and what a note is about', () => {
     const food = { limitMinor: '60000', spentMinor: '12050', currency: 'INR' };
-    expect(budgetText(food)).toBe('₹479.50 left of ₹600.00');
+    expect(budgetText(food)).toBe('₹479.50 left of ₹600');
     expect(spentPercent(food)).toBe(20);
-    expect(budgetText({ ...food, spentMinor: '60100' })).toBe('Over by ₹1.00');
+    expect(budgetText({ ...food, spentMinor: '60100' })).toBe('Over by ₹1');
     expect(budgetsText([food, { ...food, spentMinor: '60001' }])).toBe(
       '1 over the limit this month',
     );

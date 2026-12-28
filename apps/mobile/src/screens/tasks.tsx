@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Alert, Animated, TextInput, View } from 'react-native';
+import { Alert, Animated, Pressable, TextInput, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import CalendarClock from 'lucide-react-native/icons/calendar-clock';
 import CalendarOff from 'lucide-react-native/icons/calendar-off';
 import Check from 'lucide-react-native/icons/check';
 import CircleCheckBig from 'lucide-react-native/icons/circle-check-big';
-import ClockAlert from 'lucide-react-native/icons/clock-alert';
 import ListChecks from 'lucide-react-native/icons/list-checks';
 import Plus from 'lucide-react-native/icons/plus';
 import Sun from 'lucide-react-native/icons/sun';
-import Trash2 from 'lucide-react-native/icons/trash-2';
 import { api, messageOf, useApi, type Page, type Task } from '../api';
 import { dayAfter, isoDay, shortDay } from '../format';
 import { feel, isCalm, Press } from '../motion';
@@ -20,7 +18,6 @@ import {
   Choice,
   Empty,
   Figure,
-  FigureRow,
   FormScreen,
   IconButton,
   LIFT,
@@ -110,7 +107,7 @@ export function TaskRow({
   task: Task;
   first: boolean;
   onChanged: () => Promise<unknown>;
-  /** On the Tasks tab: with a bin, and under a heading that already names the day. */
+  /** On the Tasks tab: a press offers to delete it, and it is under a heading that already names the day. */
   full?: boolean;
 }) {
   const colors = useColors();
@@ -126,6 +123,18 @@ export function TaskRow({
       setTicked(done);
       Alert.alert('Not saved', messageOf(e));
     }
+  };
+
+  const tick = () => {
+    if (ticked !== done) return;
+    setTicked(!done);
+    void run(() =>
+      Promise.all([
+        api(done ? 'DELETE' : 'POST', `tasks/${task.id}/complete`),
+        // Lets the tick land before the row leaves the list.
+        new Promise((landed) => setTimeout(landed, 450)),
+      ]),
+    );
   };
 
   const day = dayOf(task);
@@ -163,22 +172,24 @@ export function TaskRow({
           }}
         />
       )}
-      <Tick
-        label={task.title}
-        on={ticked}
-        onPress={() => {
-          if (ticked !== done) return;
-          setTicked(!done);
-          void run(() =>
-            Promise.all([
-              api(done ? 'DELETE' : 'POST', `tasks/${task.id}/complete`),
-              // Lets the tick land before the row leaves the list.
-              new Promise((landed) => setTimeout(landed, 450)),
-            ]),
-          );
-        }}
-      />
-      <View style={{ flex: 1, gap: 2 }}>
+      <Tick label={task.title} on={ticked} onPress={tick} />
+      <Pressable
+        disabled={!full}
+        accessibilityRole={full ? 'button' : undefined}
+        accessibilityHint={full ? 'Finish it or delete it' : undefined}
+        onPress={() =>
+          Alert.alert(task.title, undefined, [
+            {
+              text: 'Delete',
+              style: 'destructive',
+              onPress: () => void run(() => api('DELETE', `tasks/${task.id}`)),
+            },
+            { text: 'Close', style: 'cancel' },
+            { text: done ? 'Not done yet' : 'Mark as done', onPress: tick },
+          ])
+        }
+        style={{ flex: 1, gap: 2, minHeight: 44, justifyContent: 'center' }}
+      >
         <Text
           weight="medium"
           numberOfLines={full ? 4 : 2}
@@ -196,32 +207,7 @@ export function TaskRow({
             {detail}
           </Text>
         )}
-      </View>
-      {full && (
-        <Press
-          accessibilityRole="button"
-          accessibilityLabel={`Delete ${task.title}`}
-          onPress={() =>
-            Alert.alert('Delete this task?', task.title, [
-              { text: 'Keep', style: 'cancel' },
-              {
-                text: 'Delete',
-                style: 'destructive',
-                onPress: () => void run(() => api('DELETE', `tasks/${task.id}`)),
-              },
-            ])
-          }
-          style={{
-            width: 44,
-            height: 44,
-            marginRight: -12,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Trash2 size={18} color={colors.textMuted} />
-        </Press>
-      )}
+      </Pressable>
     </View>
   );
 }
@@ -243,8 +229,6 @@ export function TasksScreen() {
     name,
     tasks: (toDo ?? []).filter((task) => groupOf(task, today) === name),
   }));
-  const count = (name: string) =>
-    String(groups.find((group) => group.name === name)?.tasks.length ?? 0);
   const add = () => {
     setShow('open');
     navigate('AddTask');
@@ -263,17 +247,7 @@ export function TasksScreen() {
       onRefresh={refresh}
       hero={
         toDo ? (
-          <Figure label="Left to do" value={`${toDo.length}${open.data?.hasNext ? '+' : ''}`}>
-            {toDo.length > 0 && (
-              <FigureRow
-                items={[
-                  { label: 'Late', value: count('Late'), icon: ClockAlert },
-                  { label: 'Today', value: count('Today'), icon: Sun },
-                  { label: 'No date', value: count('No date'), icon: CalendarOff },
-                ]}
-              />
-            )}
-          </Figure>
+          <Figure label="Left to do" value={`${toDo.length}${open.data?.hasNext ? '+' : ''}`} />
         ) : (
           <View style={{ height: 160 }} />
         )
@@ -318,20 +292,7 @@ export function TasksScreen() {
           groups
             .filter(({ tasks }) => tasks.length > 0)
             .map(({ name, tasks }, i) => (
-              <Card
-                key={name}
-                order={i}
-                title={name}
-                action={
-                  <Text
-                    size="small"
-                    weight="semibold"
-                    tone={name === 'Late' ? 'negative' : 'textMuted'}
-                  >
-                    {tasks.length}
-                  </Text>
-                }
-              >
+              <Card key={name} order={i} title={name}>
                 {rows(tasks)}
               </Card>
             ))

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Check, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { isCommonPassword, PASSWORD_MIN_LENGTH } from '@/lib/password-policy';
 import { controlClass } from './form';
@@ -10,10 +10,8 @@ import { controlClass } from './form';
  * A password field that helps rather than scolds.
  *
  * Only two things are required — the length, and not being a well-known
- * password — and the server enforces exactly those. Capitals, numbers and
- * symbols are shown as ways to make a password stronger, ticking as you type,
- * so nobody is made to satisfy a checklist to get in. A strength bar sums it
- * up, and the eye button shows what you typed, which prevents more mistakes
+ * password — and the server enforces exactly those, so they are all it asks
+ * for. A strength bar shows what more would add, and the eye button shows what you typed, which prevents more mistakes
  * than a second "confirm" box ever did.
  */
 export function PasswordField({
@@ -33,16 +31,6 @@ export function PasswordField({
   const [value, setValue] = useState('');
   const [visible, setVisible] = useState(false);
 
-  const checks = [
-    {
-      label: `${PASSWORD_MIN_LENGTH} or more characters`,
-      met: value.length >= PASSWORD_MIN_LENGTH,
-      required: true,
-    },
-    { label: 'Upper and lower case', met: /[a-z]/.test(value) && /[A-Z]/.test(value) },
-    { label: 'A number', met: /\d/.test(value) },
-    { label: 'A symbol', met: /[^A-Za-z0-9]/.test(value) },
-  ];
   const common = value.length > 0 && isCommonPassword(value);
   const strength = score(value, common);
   const meter = STRENGTH[strength];
@@ -105,41 +93,13 @@ export function PasswordField({
 
         {error ? (
           <p className="text-xs text-negative">{error}</p>
-        ) : common ? (
-          <p className="text-xs text-warning">
-            That is one of the most common passwords — add a word or two to make it yours.
+        ) : (
+          <p className={cn('text-xs text-pretty', common ? 'text-warning' : 'text-text-muted')}>
+            {common
+              ? 'That is one of the most common passwords. Add a word or two to make it yours.'
+              : `${PASSWORD_MIN_LENGTH} or more characters. Three random words work well.`}
           </p>
-        ) : null}
-
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
-          {checks.map((check) => (
-            <li
-              key={check.label}
-              className={cn(
-                'inline-flex items-center gap-1.5 text-2xs transition-colors',
-                check.met ? 'text-text-primary' : 'text-text-muted',
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn(
-                  'inline-flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors',
-                  check.met
-                    ? 'border-positive bg-positive text-surface-sunken'
-                    : 'border-border-strong',
-                )}
-              >
-                {check.met && <Check className="size-2.5" strokeWidth={3} />}
-              </span>
-              {check.label}
-              {!check.required && <span className="sr-only">(optional, makes it stronger)</span>}
-            </li>
-          ))}
-        </ul>
-        <p className="text-2xs text-pretty text-text-muted">
-          Only the length is required. Tip: three random words — like “river lamp cactus” — make a
-          password that is strong and easy to remember.
-        </p>
+        )}
       </div>
     </div>
   );

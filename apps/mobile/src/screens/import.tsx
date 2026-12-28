@@ -356,6 +356,7 @@ function Review({
                   >
                     <Choice
                       value={category ?? ''}
+                      few={8}
                       options={categories(spendingNames)}
                       onChange={(name) => {
                         setChosen(new Map(chosen).set(place.key, name || null));

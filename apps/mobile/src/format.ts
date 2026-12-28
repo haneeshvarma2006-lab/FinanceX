@@ -1,7 +1,11 @@
 import { formatMoney, type Currency } from '@nestedflow/domain/money';
 
+/** `₹1,200.50`, and `₹1,200` when there are no paise: easier to read down a list. */
 export const money = (minor: string, currency: string, signDisplay?: 'always') =>
-  formatMoney(BigInt(minor), currency as Currency, signDisplay ? { signDisplay } : {});
+  formatMoney(BigInt(minor), currency as Currency, signDisplay ? { signDisplay } : {}).replace(
+    /\.00$/,
+    '',
+  );
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const two = (n: number) => String(n).padStart(2, '0');

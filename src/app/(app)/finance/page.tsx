@@ -10,6 +10,7 @@ import {
   Smartphone,
   Wallet,
 } from 'lucide-react';
+import { cn } from '@/lib/cn';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardAction, CardBody, CardHeader } from '@/components/ui/card';
 import { ExpandableStats } from '@/components/ui/expandable-stats';
@@ -506,7 +507,11 @@ export default async function FinancePage({
                       minor={tx.amountMinor}
                       currency={tx.currency as Currency}
                       signed
-                      className="col-start-2 row-span-2 row-start-1 text-right text-sm font-semibold lg:col-span-2 lg:col-start-11 lg:row-span-1"
+                      // Most rows are money out, so only money in is coloured.
+                      className={cn(
+                        'col-start-2 row-span-2 row-start-1 text-right text-sm font-semibold lg:col-span-2 lg:col-start-11 lg:row-span-1',
+                        tx.amountMinor < 0n && 'text-text-primary',
+                      )}
                     />
                   </li>
                 ))}

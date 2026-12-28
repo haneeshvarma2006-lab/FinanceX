@@ -135,6 +135,7 @@ export function BudgetScreen({ route }: StaticScreenProps<Screens['Budget']>) {
           <Choice
             label="A month, for"
             value={category}
+            few={8}
             options={categories(data.spendingNames).slice(1)}
             onChange={setCategory}
           />
@@ -281,6 +282,7 @@ export function AddBillScreen() {
         <Choice
           label="Category"
           value={category}
+          few={8}
           options={categories(data.spendingNames)}
           onChange={setCategory}
         />

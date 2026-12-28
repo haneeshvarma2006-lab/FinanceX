@@ -110,14 +110,13 @@ export function SignUpForm({
           <CheckboxField
             name="marketingOptIn"
             label="Send me tips and product updates"
-            hint="Optional. Off unless you tick it, and you can change it at any time."
+            hint="Optional. You can change it at any time."
           />
         </div>
 
         {!canResetByEmail && (
           <p className="text-xs text-pretty text-text-muted">
-            Password reset by email is not available in this build — no mail provider is configured.
-            Keep your password somewhere safe.
+            Keep your password somewhere safe. A forgotten one cannot be reset yet.
           </p>
         )}
 

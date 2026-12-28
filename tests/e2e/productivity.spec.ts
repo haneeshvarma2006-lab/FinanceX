@@ -35,7 +35,9 @@ test('dashboard shows honest empty states, not invented data', async ({ page }) 
   await expect(page.getByText(/never invents a balance/i)).toBeVisible();
 
   await expect(page.getByText('No tasks yet')).toBeVisible();
-  await expect(page.getByText('No accounts yet')).toBeVisible();
+  // The guide's first step asks for an account, so the page does not ask again.
+  await expect(page.getByText('Add your bank account')).toBeVisible();
+  await expect(page.getByText('No accounts yet')).toHaveCount(0);
   await expect(page.getByText('No trading account yet')).toBeVisible();
 
   // Each blank offers the action that would fill it.

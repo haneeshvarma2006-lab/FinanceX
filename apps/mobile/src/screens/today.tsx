@@ -1,7 +1,5 @@
 import { useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
-import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
-import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import CircleCheckBig from 'lucide-react-native/icons/circle-check-big';
@@ -12,9 +10,9 @@ import Plus from 'lucide-react-native/icons/plus';
 import ReceiptIndianRupee from 'lucide-react-native/icons/receipt-indian-rupee';
 import { Alert, View } from 'react-native';
 import { api, useApi, type Dashboard } from '../api';
-import { Ring, Tile, type Icon } from '../art';
+import { Ring, Tile } from '../art';
 import { longDay, money } from '../format';
-import { feel, Press, Rise } from '../motion';
+import { feel, Rise } from '../motion';
 import { useAccount } from '../session';
 import { useColors } from '../theme';
 import {
@@ -24,13 +22,12 @@ import {
   Empty,
   Field,
   Figure,
-  FigureRow,
   FormScreen,
-  LIFT,
   Loading,
   Notice,
   Row,
   Screen,
+  Shortcuts,
   Text,
   useSave,
 } from '../ui';
@@ -39,32 +36,6 @@ import { Tick, TaskRow } from './tasks';
 
 const greeting = (hour = new Date().getHours()) =>
   hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-
-function Quick({ icon, label, onPress }: { icon: Icon; label: string; onPress: () => void }) {
-  const colors = useColors();
-  return (
-    <Press
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={[
-        {
-          flex: 1,
-          gap: 10,
-          padding: 14,
-          borderRadius: 22,
-          backgroundColor: colors.surfaceRaised,
-        },
-        LIFT,
-      ]}
-    >
-      <Tile icon={icon} size={40} />
-      <Text size="small" weight="semibold">
-        {label}
-      </Text>
-    </Press>
-  );
-}
 
 export function TodayScreen() {
   const { user } = useAccount();
@@ -88,20 +59,9 @@ export function TodayScreen() {
           <View style={{ height: 160 }} />
         ) : finance.hasData ? (
           <Figure label="Total balance" value={money(finance.balanceMinor, finance.currency)}>
-            <FigureRow
-              items={[
-                {
-                  label: 'In this month',
-                  value: money(finance.incomeMinor, finance.currency),
-                  icon: ArrowDownLeft,
-                },
-                {
-                  label: 'Out this month',
-                  value: money(finance.expenseMinor, finance.currency),
-                  icon: ArrowUpRight,
-                },
-              ]}
-            />
+            <Text size="small" weight="medium" tone="slabInk" style={{ opacity: 0.85 }}>
+              {money(finance.expenseMinor, finance.currency)} spent this month
+            </Text>
           </Figure>
         ) : (
           <Rise style={{ gap: 8, paddingTop: 12 }}>
@@ -131,23 +91,24 @@ export function TodayScreen() {
       )}
       {data && tasks && (
         <>
-          <Rise style={{ flexDirection: 'row', gap: 10 }}>
-            <Quick
-              icon={ReceiptIndianRupee}
-              label="Payment"
-              onPress={() => navigate(data.finance.hasData ? 'AddPayment' : 'AddAccount')}
-            />
-            <Quick icon={ListPlus} label="Task" onPress={() => navigate('AddTask')} />
-            <Quick
-              icon={ChartCandlestick}
-              label="Trade"
-              onPress={() =>
-                data.trading.hasData
-                  ? navigate('AddTrade')
-                  : navigate('Tabs', { screen: 'Trading' })
-              }
-            />
-          </Rise>
+          <Shortcuts
+            items={[
+              {
+                icon: ReceiptIndianRupee,
+                label: 'Add payment',
+                onPress: () => navigate(data.finance.hasData ? 'AddPayment' : 'AddAccount'),
+              },
+              { icon: ListPlus, label: 'Add task', onPress: () => navigate('AddTask') },
+              {
+                icon: ChartCandlestick,
+                label: 'Add trade',
+                onPress: () =>
+                  data.trading.hasData
+                    ? navigate('AddTrade')
+                    : navigate('Tabs', { screen: 'Trading' }),
+              },
+            ]}
+          />
 
           <Card
             order={1}
@@ -295,7 +256,13 @@ export function TodayScreen() {
                 left={<Tile icon={ChartCandlestick} />}
                 title="Result so far"
                 detail={`${data.trading.closedTrades} closed, ${data.trading.openTrades} open`}
-                right={<Amount minor={data.trading.netPnlMinor} currency={data.trading.currency} />}
+                right={
+                  <Amount
+                    result
+                    minor={data.trading.netPnlMinor}
+                    currency={data.trading.currency}
+                  />
+                }
                 onPress={() => navigate('Tabs', { screen: 'Trading' })}
               />
             </Card>

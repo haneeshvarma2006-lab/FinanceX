@@ -51,7 +51,7 @@ import {
   useSave,
 } from '../ui';
 
-const SIDE = { long: 'Bought first', short: 'Sold first' };
+const SIDE = { long: 'Bought', short: 'Sold short' };
 const SIDE_ICON = { long: ArrowDownLeft, short: ArrowUpRight };
 const STATUS = { planned: 'Planned', open: 'Open', closed: 'Closed', cancelled: 'Cancelled' };
 const MONEY_KIND: Record<string, string> = {
@@ -247,7 +247,7 @@ function TradeRow({
       right={
         <View style={{ alignItems: 'flex-end', gap: 2, maxWidth: '60%' }}>
           {status === 'closed' ? (
-            <Amount minor={trade.realizedPnlMinor} currency={currency} />
+            <Amount result minor={trade.realizedPnlMinor} currency={currency} />
           ) : (
             <Text weight="medium" tone={status === 'open' ? 'accentBrand' : 'textMuted'}>
               {STATUS[status]}
@@ -360,7 +360,9 @@ export function TradingScreen() {
                   .filter(Boolean)
                   .join('. ')}
                 right={
-                  stats?.trades ? <Amount minor={stats.netPnlMinor} currency={currency} /> : null
+                  stats?.trades ? (
+                    <Amount result minor={stats.netPnlMinor} currency={currency} />
+                  ) : null
                 }
               />
             ))}
@@ -511,7 +513,7 @@ function Total({ value }: { value: string | null }) {
       }}
     >
       <Text size="small" weight="medium" tone="textSecondary">
-        Quantity times price
+        Total
       </Text>
       <Text
         size="heading"
@@ -575,7 +577,7 @@ export function AddTradeScreen() {
           {
             value: 'short',
             label: SIDE.short,
-            about: 'You sold it, and will buy it back later.',
+            about: 'You sold it first, and will buy it back later.',
           },
         ]}
         onChange={setDirection}

@@ -11,7 +11,6 @@ import { useNavigation, type RouteProp, type StaticScreenProps } from '@react-na
 import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
 import Banknote from 'lucide-react-native/icons/banknote';
-import BellRing from 'lucide-react-native/icons/bell-ring';
 import CalendarClock from 'lucide-react-native/icons/calendar-clock';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
@@ -31,7 +30,6 @@ import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Wallet from 'lucide-react-native/icons/wallet';
 import { merchantKey, readAlert, samePlace, suggestCategory } from '@nestedflow/domain/finance';
 import { parseAmount } from '@nestedflow/domain/money';
-import { alerts } from '../alerts';
 import {
   api,
   useApi,
@@ -68,6 +66,7 @@ import {
   Row,
   Screen,
   Segments,
+  Shortcuts,
   Text,
   useSave,
 } from '../ui';
@@ -75,7 +74,9 @@ import { PaymentRow, PaymentTile } from './payments';
 import { Same, samePayment, ScanBill } from './scan';
 import { WhereItWent } from './where-it-went';
 
-const LATEST = 10;
+const LATEST = 5;
+/** Categories shown before "Show all". */
+const COMMON = 8;
 const KINDS = [
   { value: 'bank', label: 'Bank', icon: Landmark },
   { value: 'cash', label: 'Cash', icon: Banknote },
@@ -91,11 +92,13 @@ function Accounts({ accounts }: { accounts: Money['accounts'] }) {
   const { navigate } = useNavigation();
   const colors = useColors();
   const card = {
-    minWidth: 156,
-    maxWidth: 260,
-    padding: 16,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    maxWidth: 280,
+    padding: 14,
+    paddingRight: 18,
     borderRadius: 22,
-    gap: 14,
+    gap: 12,
   };
   return (
     <Rise style={{ gap: 12 }}>
@@ -139,13 +142,7 @@ function Accounts({ accounts }: { accounts: Money['accounts'] }) {
           onPress={() => navigate('AddAccount')}
           accessibilityRole="button"
           accessibilityLabel="Add account"
-          style={[
-            card,
-            {
-              justifyContent: 'space-between',
-              backgroundColor: colors.surfaceOverlay,
-            },
-          ]}
+          style={[card, { backgroundColor: colors.surfaceOverlay }]}
         >
           <Tile icon={Plus} size={40} soft="surfaceRaised" />
           <Text size="small" weight="semibold" tone="accentBrand">
@@ -183,18 +180,39 @@ export function FinanceScreen() {
     );
 
   const none = accounts.data?.accounts.length === 0;
+  const over = budgets.data?.some((b) => BigInt(b.spentMinor) > BigInt(b.limitMinor));
+  const bill = bills.data?.[0];
+  /** Only what is waiting for the person: with nothing to do, nothing shows. */
+  const asks = [
+    unsorted.data?.length && {
+      icon: ListChecks,
+      title: 'Sort your payments',
+      detail:
+        unsorted.data.length === 1
+          ? '1 name has no category'
+          : `${unsorted.data.length} names have no category`,
+      onPress: () => navigate('Sort'),
+    },
+    over && {
+      icon: PiggyBank,
+      title: 'Spent past a limit',
+      detail: budgetsText(budgets.data),
+      onPress: () => navigate('Budgets'),
+    },
+    bill &&
+      bill.daysLeft <= 3 && {
+        icon: CalendarClock,
+        title: 'A bill to pay',
+        detail: billsText(bills.data),
+        onPress: () => navigate('Bills'),
+      },
+  ].filter((ask) => !!ask);
   return (
     <Screen
       title="Finance"
       error={accounts.error ?? latest.error ?? dashboard.error}
       refreshing={dashboard.refreshing}
       onRefresh={refreshAll}
-      action={
-        accounts.data &&
-        !none && (
-          <IconButton onSlab icon={Plus} label="Add" onPress={() => navigate('AddPayment')} />
-        )
-      }
       hero={
         totals ? (
           <Figure label="Total balance" value={money(totals.balanceMinor, totals.currency)}>
@@ -238,71 +256,37 @@ export function FinanceScreen() {
       )}
       {accounts.data && !none && (
         <>
-          <Accounts accounts={accounts.data.accounts} />
+          <Shortcuts
+            items={[
+              { icon: Plus, label: 'Add', onPress: () => navigate('AddPayment') },
+              {
+                icon: FileUp,
+                label: 'Import',
+                name: 'Import a statement',
+                onPress: () => navigate('Import'),
+              },
+              { icon: PiggyBank, label: 'Budgets', onPress: () => navigate('Budgets') },
+              { icon: CalendarClock, label: 'Bills', onPress: () => navigate('Bills') },
+            ]}
+          />
 
-          {payments.length > 0 && (
-            <WhereItWent
-              month={month}
-              onMonth={setMonth}
-              spending={spending.data}
-              error={spending.error}
-              only={
-                accounts.data.accounts.some((a) => a.currency !== baseCurrency)
-                  ? baseCurrency
-                  : undefined
-              }
-            />
+          {asks.length > 0 && (
+            <Card order={1}>
+              {asks.map(({ icon, title, detail, onPress }, i) => (
+                <Row
+                  key={title}
+                  first={i === 0}
+                  left={<Tile icon={icon} size={40} tone="warning" />}
+                  title={title}
+                  detail={detail}
+                  right={<ChevronRight size={20} color={colors.textMuted} />}
+                  onPress={onPress}
+                />
+              ))}
+            </Card>
           )}
 
-          <Card order={2}>
-            {!!unsorted.data?.length && (
-              <Row
-                first
-                left={<Tile icon={ListChecks} size={40} tone="warning" />}
-                title="Sort your payments"
-                detail={
-                  unsorted.data.length === 1
-                    ? '1 name has no category'
-                    : `${unsorted.data.length} names have no category`
-                }
-                right={<ChevronRight size={20} color={colors.textMuted} />}
-                onPress={() => navigate('Sort')}
-              />
-            )}
-            <Row
-              first={!unsorted.data?.length}
-              left={<Tile icon={PiggyBank} size={40} />}
-              title="Budgets"
-              detail={budgetsText(budgets.data)}
-              right={<ChevronRight size={20} color={colors.textMuted} />}
-              onPress={() => navigate('Budgets')}
-            />
-            <Row
-              left={<Tile icon={CalendarClock} size={40} />}
-              title="Bills"
-              detail={billsText(bills.data)}
-              right={<ChevronRight size={20} color={colors.textMuted} />}
-              onPress={() => navigate('Bills')}
-            />
-            <Row
-              left={<Tile icon={BellRing} size={40} />}
-              title="Auto tracking"
-              detail={
-                alerts?.running() && alerts.allowed()
-                  ? 'On. Payments save themselves.'
-                  : 'Save payments from bank messages'
-              }
-              right={<ChevronRight size={20} color={colors.textMuted} />}
-              onPress={() => navigate('AutoTracking')}
-            />
-            <Row
-              left={<Tile icon={FileUp} size={40} />}
-              title="Import a statement"
-              detail="A month from your bank’s PDF or CSV"
-              right={<ChevronRight size={20} color={colors.textMuted} />}
-              onPress={() => navigate('Import')}
-            />
-          </Card>
+          <Accounts accounts={accounts.data.accounts} />
 
           {(latest.data || !latest.error) && (
             <Card
@@ -324,7 +308,7 @@ export function FinanceScreen() {
                 <Empty
                   icon={ReceiptText}
                   title="No payments yet"
-                  text="Tap the plus to write one down or scan a bill, or import a bank statement."
+                  text="Tap Add to write one down or scan a bill, or Import to read a bank statement."
                 />
               ) : (
                 payments.map((payment, i) => (
@@ -343,6 +327,20 @@ export function FinanceScreen() {
               kind="secondary"
               label={`See all ${latest.data.total} payments`}
               onPress={() => navigate('Payments')}
+            />
+          )}
+
+          {payments.length > 0 && (
+            <WhereItWent
+              month={month}
+              onMonth={setMonth}
+              spending={spending.data}
+              error={spending.error}
+              only={
+                accounts.data.accounts.some((a) => a.currency !== baseCurrency)
+                  ? baseCurrency
+                  : undefined
+              }
             />
           )}
         </>
@@ -491,7 +489,10 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
     samePayment(minor, paid).then(setSame, () => {});
   }, [alert]);
   // Bank messages are in rupees.
-  const usual = (alert && data?.accounts.find((a) => a.currency === 'INR')) || data?.accounts[0];
+  const usual =
+    (alert && data?.accounts.find((a) => a.currency === 'INR')) ||
+    data?.accounts.find((a) => a.kind === 'bank') ||
+    data?.accounts[0];
   const accountId = picked || usual?.id || '';
   const others = data?.accounts.filter((a) => a.id !== accountId) ?? [];
   const toAccountId = (others.find((a) => a.id === pickedTo) ?? others[0])?.id;
@@ -596,6 +597,7 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
         <Choice
           label="Category"
           value={category}
+          few={COMMON}
           options={categories(data.spendingNames)}
           onChange={setCategory}
         />
@@ -707,6 +709,7 @@ export function PaymentScreen({ route }: StaticScreenProps<Screens['Payment']>) 
         <Choice
           label="Category"
           value={chosen}
+          few={COMMON}
           options={categories(data.spendingNames)}
           onChange={setPicked}
         />
