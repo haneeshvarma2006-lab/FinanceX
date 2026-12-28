@@ -103,7 +103,7 @@ test('a locked statement PDF is read on the device, sorted, imported and explain
   await expect(
     page.getByText('Rent took the most: ₹15,000.00, 56% of your spending.'),
   ).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Where you spent most' })).toContainText('Swiggy');
+  await expect(page.getByRole('region', { name: 'By app, shop and person' })).toContainText('Swiggy');
 
   // The month's numbers match the statement: ₹85,000 in, ₹26,935 out.
   const numbers = page.getByRole('region', { name: 'October 2026 in numbers' });
