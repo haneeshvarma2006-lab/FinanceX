@@ -64,7 +64,7 @@ await page.setContent(`<!doctype html><style>
   p { margin: 0; font-size: 34px; font-weight: 600; opacity: .9 }
   h1 { margin: 20px 0 0; font-size: 92px; line-height: 1; letter-spacing: -.04em; font-weight: 700 }
 </style><svg class="nest" viewBox="0 0 1200 630"><g transform="translate(1080 150)" fill="none" stroke="#fff" stroke-width="3" opacity=".22">${nest}</g></svg>
-<main><p>Nested Flow</p><h1>See where your money goes.</h1></main>`);
+<main><p>Nested Flow</p><h1>Know before you spend.</h1></main>`);
 await page.evaluate(() => document.fonts.ready);
 await page.screenshot({ path: join(pub, 'share.png') });
 await browser.close();

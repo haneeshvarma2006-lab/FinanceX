@@ -6,6 +6,7 @@ Android and iPhone, in the website's colours and with its money code
 token kept in the phone's keystore.
 
 **In it:** sign-in and sign-up, with Google once the server has its keys, Today,
+"Can I buy it?" (also before sign-up), splitting with friends, the month as a story,
 tasks, habits, accounts, payments and transfers, budgets, bills, automatic
 tracking, statement import, bill scanning, goals, notes, the trading journal,
 account deletion. **Not yet:** rules, working offline.
@@ -40,6 +41,13 @@ words and where they are printed; `packages/domain/src/finance` turns those into
 payments, for the website too. Only the payments go to the server, never the file.
 ML Kit would report its use to Google; the module's manifest takes that out.
 
+## Left today, on the home screen
+
+`modules/left-today` (Android only) is a widget with what is left to spend today. The
+app hands it the numbers whenever Today loads; the widget asks nobody and needs no
+permission. On a later day it spreads what was free over the days left. Signing out
+empties it.
+
 ## Building
 
 Needs JDK 17 and the Android SDK (`ANDROID_HOME`).
@@ -58,6 +66,9 @@ cd android
 - Always sign with the same key: a phone refuses an update signed with another.
   The key is not in this repository and must never be.
 - Raise `versionCode` in `app.config.ts` for every build people install.
+- Builds before 1.3 were `dev.workers.skrally.nestedflow`. To send an update to somebody who
+  has one, prebuild with `APP_ID` set to that: it installs over the old app and keeps
+  them signed in. With the new ID the phone sees an app it has never met.
 - `EXPO_PUBLIC_ORIGIN` points a build at another server.
 
 ## Tests

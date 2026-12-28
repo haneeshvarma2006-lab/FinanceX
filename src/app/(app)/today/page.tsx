@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 import { dayIn, shortDay } from '@/lib/dates';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card, CardAction, CardBody, CardHeader } from '@/components/ui/card';
-import { Badge, Money, PageHeader, Progress } from '@/components/ui/money';
+import { Badge, Money, Progress } from '@/components/ui/money';
 import { buildTodaySnapshot, runAutomationRules } from '@/modules/dashboard/service';
 import * as decisionsRepo from '@/modules/decisions/repository';
 import * as financeRepo from '@/modules/finance/repository';
@@ -15,6 +15,7 @@ import { remindDueBills } from '@/modules/finance/service';
 import { daysUntil, dueLabel } from '@/modules/finance/recurring';
 import { formatMoney, type Currency } from '@nestedflow/domain/money';
 import { buildWealth } from '@/modules/dashboard/wealth';
+import { TodaySky } from './today-sky';
 import { WealthPanel } from './wealth-panel';
 import { brand } from '@/lib/brand';
 import { hidePushNudge, hideSetupGuide } from './actions';
@@ -206,14 +207,14 @@ export default async function TodayPage() {
 
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
-      <PageHeader
-        eyebrow={longDate(snapshot.today)}
-        title={
-          <>
-            {greeting(renderedAt, user.timezone)}, <em>{firstName(user.displayName)}</em>
-          </>
-        }
-        description={calm && !nothingYet ? 'Nothing needs your attention right now.' : undefined}
+      <TodaySky
+        today={snapshot.today}
+        hour={hourIn(renderedAt, user.timezone)}
+        date={longDate(snapshot.today)}
+        name={firstName(user.displayName)}
+        currency={finance.currency as Currency}
+        ahead={finance.ahead}
+        hasMoney={finance.hasData}
       />
 
       {/* In the order a person asks: what needs me, what do I do today, how is
@@ -662,21 +663,17 @@ function SetupGuide({
   );
 }
 
-/** Morning, afternoon or evening where the user is, not where the server is. */
-function greeting(at: number, timeZone: string): string {
-  let hour = 12;
+/** The hour where the user is, not where the server is. An unknown zone counts as noon. */
+function hourIn(at: number, timeZone: string): number {
   try {
-    hour = Number(
+    return Number(
       new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone }).format(
         new Date(at),
       ),
     );
   } catch {
-    // An unknown zone keeps the neutral midday greeting.
+    return 12;
   }
-  if (hour >= 5 && hour < 12) return 'Good morning';
-  if (hour >= 12 && hour < 17) return 'Good afternoon';
-  return 'Good evening';
 }
 
 /** "Haneesh Varma" → "Haneesh". A single name is used whole. */

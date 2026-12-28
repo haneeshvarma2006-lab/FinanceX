@@ -148,6 +148,8 @@ export const dark = {
   /** The solid block behind the number that matters. Deep in both themes. */
   slab: 'oklch(0.45 0.21 264)',
   slabInk: 'oklch(1 0 0)',
+  /** The sun in the sky on Today. A picture only, never a meaning. */
+  sun: 'oklch(0.88 0.14 90)',
 
   positive: 'oklch(0.78 0.16 155)',
   positiveSoft: 'oklch(0.78 0.16 155 / 0.14)',
@@ -184,6 +186,7 @@ export const light = {
   accentSoft: 'oklch(0.47 0.23 264 / 0.08)',
   slab: 'oklch(0.47 0.23 264)',
   slabInk: 'oklch(1 0 0)',
+  sun: 'oklch(0.88 0.14 90)',
 
   positive: 'oklch(0.5 0.13 155)',
   positiveSoft: 'oklch(0.5 0.13 155 / 0.1)',

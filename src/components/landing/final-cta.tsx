@@ -47,7 +47,7 @@ export function FinalCta({ signedIn = false }: { signedIn?: boolean }) {
                 type="submit"
                 className="inline-flex h-13 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-slab-ink px-7 text-base font-semibold text-slab transition-colors duration-[var(--duration-fast)] hover:bg-slab-ink/90 focus-visible:outline-slab-ink"
               >
-                Get early access <ArrowRight aria-hidden className="size-4" />
+                Sign up free <ArrowRight aria-hidden className="size-4" />
               </button>
             </div>
             <p className="mt-3 text-sm opacity-80">

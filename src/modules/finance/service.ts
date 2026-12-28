@@ -9,12 +9,14 @@ import { dayIn } from '@/lib/dates';
 import * as email from '@/modules/email/service';
 import * as identityRepo from '@/modules/identity/repository';
 import { notify } from '@/modules/productivity/notifications';
+import { settleFrom } from './friends';
 import { daysUntil, dueLabel, monthStart, nextDue, type Cadence } from './recurring';
 import type { Account, Budget, Category, Subscription, Transaction } from './schema';
 import * as repo from './repository';
 import {
   canonicalKeys,
   merchantKey,
+  samePerson,
   samePlace,
   looksLikeFriend,
   placeNames,
@@ -123,6 +125,7 @@ export async function createTransaction(
     before: null,
     after: snapshot(row),
   });
+  await applyPayments(userId, [row]);
 
   return ok(row);
 }
@@ -201,6 +204,7 @@ export async function deleteTransaction(userId: string, id: string): Promise<Res
     return ok(null);
   }
 
+  await repo.reopenIousPaidBy(userId, id);
   const removed = await repo.deleteTransaction(userId, id);
   if (!removed) return notFound();
 
@@ -424,7 +428,19 @@ export async function importStatement(
     }),
   );
 
-  return ok({ inserted, skipped: chosen.length - inserted });
+  await applyPayments(userId, inserted);
+
+  // The balance they gave had everything before that day in it. Counting an old
+  // statement on top would make the account richer or poorer than it is.
+  const toldOn =
+    account.balanceOn ??
+    (account.openingBalanceMinor !== 0n ? account.createdAt.toISOString().slice(0, 10) : null);
+  const before = inserted
+    .filter((t) => toldOn && t.occurredOn < toldOn)
+    .reduce((sum, t) => sum + t.amountMinor, 0n);
+  if (before !== 0n) await repo.lowerOpeningBalance(userId, account.id, before);
+
+  return ok({ inserted: inserted.length, skipped: chosen.length - inserted.length });
 }
 
 /* ------------------------------------------------- payments from a phone --- */
@@ -520,6 +536,7 @@ export async function captureAlert(
     before: null,
     after: snapshot(row),
   });
+  await applyPayments(userId, [row]);
   return ok('saved');
 }
 
@@ -554,7 +571,7 @@ export async function knownCategories(userId: string): Promise<Record<string, st
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.category]));
 }
 
-const FRIENDS = 'Friends & family';
+export const FRIENDS = 'Friends & family';
 
 /**
  * Spending with no category, one row per place, most often paid first:
@@ -797,7 +814,83 @@ export async function setMonthlyBudget(
   );
 }
 
+/** What is really in an account today, when the sum here has drifted from the bank's. */
+export async function setBalance(
+  userId: string,
+  accountId: string,
+  amount: string,
+  today: string,
+): Promise<Result<Account>> {
+  const account = await repo.findAccount(userId, accountId);
+  if (!account) return notFound();
+  let balanceMinor: bigint;
+  try {
+    balanceMinor = parseAmount(amount, account.currency as Currency);
+  } catch (error) {
+    return invalid('balance', error instanceof Error ? error.message : 'Invalid amount');
+  }
+  const row = await repo.setBalance(userId, accountId, balanceMinor, today);
+  if (!row) return notFound();
+  await repo.insertRevision({
+    userId,
+    entityType: 'account',
+    entityId: row.id,
+    action: 'updated',
+    before: { openingBalanceMinor: account.openingBalanceMinor.toString() },
+    after: { openingBalanceMinor: row.openingBalanceMinor.toString() },
+  });
+  return ok(row);
+}
+
 /* ------------------------------------------------------ recurring bills --- */
+
+/** What newly saved payments settle: money between friends, and bills that were due. */
+async function applyPayments(userId: string, payments: readonly repo.Saved[]): Promise<void> {
+  await Promise.all([settleFrom(userId, payments), closeBills(userId, payments)]);
+}
+
+/**
+ * Move a bill on when its payment turns up, so that it is not kept aside twice.
+ * shortcut: deleting that payment later does not bring the bill back, until someone asks for it.
+ */
+async function closeBills(userId: string, payments: readonly repo.Saved[]): Promise<void> {
+  const spent = payments.filter((p) => p.amountMinor < 0n);
+  if (spent.length === 0) return;
+  const bills = (await repo.listSubscriptions(userId)).filter((b) => b.status === 'active');
+  for (const bill of bills) {
+    const paid = spent.find((p) => paysBill(bill, p));
+    if (!paid) continue;
+    await repo.advanceSubscription(
+      userId,
+      bill.id,
+      { nextDueOn: bill.nextDueOn },
+      {
+        nextDueOn: nextDue(bill.nextDueOn, bill.cadence as Cadence),
+        lastChargedOn: paid.occurredOn,
+      },
+    );
+  }
+}
+
+/** The same name, about the same amount, around the day it was due, and not already counted. */
+export function paysBill(
+  bill: Pick<
+    Subscription,
+    'name' | 'amountMinor' | 'currency' | 'cadence' | 'nextDueOn' | 'lastChargedOn'
+  >,
+  payment: Pick<repo.Saved, 'description' | 'amountMinor' | 'currency' | 'occurredOn'>,
+): boolean {
+  const near = bill.cadence === 'weekly' ? 2 : 10;
+  const off = -payment.amountMinor - bill.amountMinor;
+  return (
+    payment.currency === bill.currency &&
+    (off < 0n ? -off : off) * 10n <= bill.amountMinor &&
+    Math.abs(daysUntil(bill.nextDueOn, payment.occurredOn)) <= near &&
+    (!bill.lastChargedOn || daysUntil(payment.occurredOn, bill.lastChargedOn) > near) &&
+    (samePlace(merchantKey(bill.name), merchantKey(payment.description)) ||
+      samePerson(bill.name, payment.description))
+  );
+}
 
 export async function addRecurring(
   userId: string,

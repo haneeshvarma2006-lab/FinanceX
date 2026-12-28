@@ -58,6 +58,8 @@ export const RULES = {
   alertChecksPerHour: { limit: 300, windowSeconds: 3600 },
   /** Messages one phone passes on: far more than anyone pays in an hour. */
   capturePerHour: { limit: 120, windowSeconds: 3600 },
+  /** "I have paid" on one friend's link. A person presses it once. */
+  saidPaidPerHour: { limit: 10, windowSeconds: 3600 },
   // Turning push on and off, and test notifications: a person does this a few
   // times, a script would do it thousands.
   pushSubscribePerHour: { limit: 30, windowSeconds: 3600 },

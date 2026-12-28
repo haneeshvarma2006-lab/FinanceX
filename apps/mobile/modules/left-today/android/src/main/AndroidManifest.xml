@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- The square for the home screen. Android asks it to draw; it can be asked nothing else. -->
+        <receiver
+            android:name=".LeftTodayWidget"
+            android:exported="false"
+            android:label="@string/left_today_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/left_today" />
+        </receiver>
+    </application>
+</manifest>

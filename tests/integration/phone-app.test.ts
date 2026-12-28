@@ -5,6 +5,15 @@ import * as accounts from '@/app/api/v1/accounts/route';
 import * as capture from '@/app/api/v1/accounts/[id]/capture/route';
 import * as budget from '@/app/api/v1/budgets/[id]/route';
 import * as budgets from '@/app/api/v1/budgets/route';
+import * as ahead from '@/app/api/v1/ahead/route';
+import * as friend from '@/app/api/v1/friends/[id]/route';
+import * as friendPaid from '@/app/api/v1/friends/[id]/paid/route';
+import * as friendLink from '@/app/api/v1/friends/link/route';
+import * as balanceOf from '@/app/api/v1/accounts/[id]/balance/route';
+import * as notifications from '@/app/api/v1/notifications/route';
+import * as profile from '@/app/api/v1/profile/route';
+import * as friends from '@/app/api/v1/friends/route';
+import * as story from '@/app/api/v1/story/route';
 import * as goal from '@/app/api/v1/goals/[id]/route';
 import * as goals from '@/app/api/v1/goals/route';
 import * as habit from '@/app/api/v1/habits/[id]/route';
@@ -421,5 +430,165 @@ describe('what the phone app needs', () => {
     expect((await call(accounts.GET, token)).status).toBe(200);
     expect((await call(account.DELETE, token, { password: PASSWORD })).status).toBe(200);
     expect((await call(accounts.GET, token)).status).toBe(403);
+  });
+
+  it('splits a bill, and ticks it off when the friend pays', async () => {
+    const [token, other] = [await join('split@example.com'), await join('not-split@example.com')];
+    const { data: account } = await call(accounts.POST as Route, token, bank);
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const split = (body: object) =>
+      call(friends.POST as Route, token, { people: ['Meera', 'Dev'], amount: '1000', ...body });
+
+    const { data: made } = await split({ how: 'split', note: 'Dinner' });
+    expect(made.map((i: { amountMinor: string }) => i.amountMinor)).toEqual(['33333', '33333']);
+    expect((await split({ how: 'i-owe' })).data.error.field).toBe('people');
+    expect((await split({ how: 'split', amount: '0.01' })).data.error.field).toBe('amount');
+    await split({ how: 'they-owe', people: ['dev', 'Dev'], amount: '50' });
+
+    // Meera pays: hers is ticked by itself. Deleting that payment opens it again.
+    const pay = (description: string, amount: string) =>
+      call(transactions.POST as Route, token, {
+        accountId: account.id,
+        kind: 'income',
+        amount,
+        description,
+        occurredOn: today,
+      });
+    const { data: payment } = await pay('MEERA RAO', '333.33');
+    const seen = async (who = token) => (await call(friends.GET as Route, who)).data;
+    expect(await seen()).toMatchObject({
+      open: [{ person: 'Dev' }, { person: 'Dev' }],
+      settled: [{ person: 'Meera', settledOn: today }],
+    });
+    await call(transaction.DELETE, token, undefined, payment.id);
+    expect((await seen()).open).toHaveLength(3);
+
+    // Dev pays everything at once.
+    await pay('DEV NAIR', '383.33');
+    const left = await seen();
+    expect(left.open).toMatchObject([{ person: 'Meera' }]);
+
+    const id = left.open[0].id;
+    expect(await seen(other)).toMatchObject({ open: [], settled: [], names: [] });
+    expect((await call(friendPaid.POST, other, undefined, id)).status).toBe(404);
+    expect((await call(friend.DELETE, other, undefined, id)).status).toBe(404);
+    expect((await call(friendPaid.POST, token, undefined, id)).status).toBe(200);
+    expect((await seen()).open).toEqual([]);
+    expect((await call(friendPaid.DELETE, token, undefined, id)).status).toBe(200);
+    expect((await call(friend.DELETE, token, undefined, id)).status).toBe(200);
+    expect((await seen()).open).toEqual([]);
+  });
+
+  it('says what there is to spend, and tells a month as counted', async () => {
+    const token = await join('ahead@example.com');
+    const { data: account } = await call(accounts.POST as Route, token, bank);
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    await call(bills.POST as Route, token, {
+      name: 'Phone',
+      amount: '400',
+      cadence: 'monthly',
+      nextDueOn: today,
+      accountId: account.id,
+    });
+    for (const amount of ['10', '20', '30']) {
+      await call(transactions.POST as Route, token, {
+        accountId: account.id,
+        kind: 'expense',
+        amount,
+        description: 'Zomato',
+        occurredOn: today,
+      });
+    }
+    const { data: room } = await call(ahead.GET as Route, token);
+    expect(room).toMatchObject({
+      balanceMinor: '94000',
+      favourite: { name: 'Zomato', averageMinor: '2000' },
+    });
+    expect(Number(room.billsMinor)).toBeGreaterThanOrEqual(40_000);
+    expect(Number(room.freeMinor)).toBe(94_000 - Number(room.billsMinor));
+
+    const told = await story.GET(
+      new Request(`http://localhost/api?month=${today.slice(0, 7)}`, {
+        headers: { authorization: `Bearer ${token}` },
+      }),
+      { params: Promise.resolve({}) },
+    );
+    expect(await told.json()).toMatchObject({
+      month: today.slice(0, 7),
+      spentMinor: '6000',
+      payments: 3,
+      top: { name: 'Zomato', count: 3 },
+      biggestDay: { day: today },
+      quietDays: 0,
+      trading: null,
+    });
+  });
+
+  it('shows a friend only their own share on a link, and tells the user when they say they paid', async () => {
+    const [token, other] = [await join('link@example.com'), await join('no-link@example.com')];
+    const seen = async () => (await call(friends.GET as Route, token)).data;
+    await call(friends.POST as Route, token, {
+      people: ['Meera', 'Dev'],
+      amount: '900',
+      how: 'split',
+      note: 'Dinner',
+    });
+    const link = (person: string, who = token) => call(friendLink.POST as Route, who, { person });
+    const url = (await link('meera')).data.url as string;
+    const key = url.split('/s/')[1]!;
+    expect((await link('Meera', other)).status).toBe(404);
+    expect((await link('Asha')).status).toBe(404);
+
+    const { sharedWith, sayPaid } = await import('@/modules/finance/friends');
+    await call(profile.PATCH as Route, token, { upiId: 'phone@okbank' });
+    const shared = await sharedWith(key);
+    expect(shared).toMatchObject({ from: 'Phone', person: 'Meera', upiId: 'phone@okbank' });
+    expect(shared!.open.map((i) => [i.person, i.amountMinor])).toEqual([['Meera', 30_000n]]);
+    expect(await sharedWith(`${key}x`)).toBeNull();
+    expect(await sharedWith(key, new Date(Date.now() + 31 * 86_400_000))).toBeNull();
+
+    // Saying so settles nothing: the user still has to agree.
+    expect((await sayPaid(key)).ok).toBe(true);
+    expect((await sayPaid(key)).ok).toBe(true);
+    const { open } = await seen();
+    expect(open.filter((i: { saidPaidOn: string | null }) => i.saidPaidOn)).toHaveLength(1);
+    const told = (await call(notifications.GET as Route, token)).data;
+    expect(JSON.stringify(told).match(/Meera says they paid you/g)).toHaveLength(1);
+
+    await call(friendPaid.DELETE as Route, token, undefined, open[0].id);
+    expect((await seen()).open.every((i: { saidPaidOn: string | null }) => !i.saidPaidOn)).toBe(
+      true,
+    );
+    expect((await call(profile.PATCH as Route, token, { upiId: 'not an id' })).status).toBe(422);
+  });
+
+  it('puts a balance right, and an old statement does not change it again', async () => {
+    const [token, other] = [await join('right@example.com'), await join('not-right@example.com')];
+    const { data: account } = await call(accounts.POST as Route, token, bank);
+    const right = (balance: string, who = token) =>
+      call(balanceOf.POST as Route, who, { balance }, account.id);
+    const now = async () => (await call(ahead.GET as Route, token)).data;
+
+    expect((await right('1', other)).status).toBe(404);
+    expect((await right('abc')).status).toBe(422);
+    expect((await right('5000')).status).toBe(200);
+    expect((await now()).balanceMinor).toBe('500000');
+
+    const row = (occurredOn: string, amountMinor: string) => ({
+      occurredOn,
+      description: 'Zomato',
+      amountMinor,
+      selected: true,
+    });
+    const { status } = await call(imports.POST as Route, token, {
+      accountId: account.id,
+      rows: [row('2026-01-05', '-20000'), row('2026-01-06', '-30000')],
+    });
+    expect(status).toBeLessThan(300);
+    expect((await now()).balanceMinor).toBe('500000');
+
+    await call(profile.PATCH as Route, token, { payday: 1 });
+    expect(await now()).toMatchObject({ payday: 1, payer: null });
+    expect((await now()).until.slice(8)).toBe('01');
   });
 });

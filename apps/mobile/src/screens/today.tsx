@@ -1,20 +1,31 @@
-import { useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import CircleCheckBig from 'lucide-react-native/icons/circle-check-big';
+import BookOpenText from 'lucide-react-native/icons/book-open-text';
 import Flame from 'lucide-react-native/icons/flame';
 import Goal from 'lucide-react-native/icons/goal';
+import HandCoins from 'lucide-react-native/icons/hand-coins';
+import LayoutGrid from 'lucide-react-native/icons/layout-grid';
 import ListPlus from 'lucide-react-native/icons/list-plus';
 import Plus from 'lucide-react-native/icons/plus';
 import ReceiptIndianRupee from 'lucide-react-native/icons/receipt-indian-rupee';
+import Users from 'lucide-react-native/icons/users';
 import { Alert, View } from 'react-native';
-import { api, useApi, type Dashboard } from '../api';
+import { leftText, roughly } from '@nestedflow/domain/finance';
+import type { Currency } from '@nestedflow/domain/money';
+import { greetingFor } from '@nestedflow/domain/productivity';
+import { api, useApi, type Dashboard, type Weather } from '../api';
 import { Ring, Tile } from '../art';
-import { longDay, money } from '../format';
+import { friendsText, isoDay, longDay, longMonth, money, shiftMonth } from '../format';
 import { feel, Rise } from '../motion';
+import { widget } from '../left-today';
+import { celebrate } from '../party';
 import { useAccount } from '../session';
+import { Sky } from '../sky';
 import { useColors } from '../theme';
+import { useCity } from '../weather';
 import {
   Amount,
   Button,
@@ -34,23 +45,39 @@ import {
 import { GoalRow } from './goals';
 import { Tick, TaskRow } from './tasks';
 
-const greeting = (hour = new Date().getHours()) =>
-  hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+/** The story is of the last month until a week of this one has gone, as the server picks it. */
+const toldMonth = (today = isoDay()) =>
+  Number(today.slice(8)) <= 7 ? shiftMonth(today.slice(0, 7), -1) : today.slice(0, 7);
 
 export function TodayScreen() {
   const { user } = useAccount();
   const { navigate } = useNavigation();
   const colors = useColors();
   const { data, error, reload, refresh, refreshing } = useApi<Dashboard>('dashboard');
+  const city = useCity();
+  const sky = useApi<{ weather: Weather | null }>(
+    `weather${city ? `?city=${encodeURIComponent(city)}` : ''}`,
+  );
+  const weather = sky.data?.weather;
   const change = useSave();
   const finance = data?.finance;
+  const currency = finance?.currency as Currency;
+  // Spendable money, not every account: a loan or a fund says nothing about today.
+  const ahead = finance && BigInt(finance.ahead.balanceMinor) > 0n ? finance.ahead : null;
+  useEffect(() => {
+    if (finance) widget?.show(ahead, currency);
+  }, [finance, ahead, currency]);
+  const [canAdd, setCanAdd] = useState(false);
+  useFocusEffect(useCallback(() => setCanAdd(widget?.canAdd() ?? false), []));
   const tasks = data?.tasks;
   const toDo = tasks ? tasks.openTotal + tasks.completedToday : 0;
 
   return (
     <Screen
-      eyebrow={longDay()}
-      title={`${greeting()}, ${user.displayName.split(' ')[0]}`}
+      eyebrow={`${longDay()} · ${weather ? `${weather.degrees}° ${weather.city}` : 'Add weather'}`}
+      onEyebrow={() => navigate('City')}
+      title={`${greetingFor(isoDay(), new Date().getHours())}, ${user.displayName.split(' ')[0]}`}
+      scene={<Sky weather={weather} />}
       error={error}
       refreshing={refreshing}
       onRefresh={refresh}
@@ -58,25 +85,87 @@ export function TodayScreen() {
         !finance ? (
           <View style={{ height: 160 }} />
         ) : finance.hasData ? (
-          <Figure label="Total balance" value={money(finance.balanceMinor, finance.currency)}>
-            <Text size="small" weight="medium" tone="slabInk" style={{ opacity: 0.85 }}>
-              {money(finance.expenseMinor, finance.currency)} spent this month
-            </Text>
-          </Figure>
+          <View style={{ gap: 18 }}>
+            {ahead ? (
+              <Figure label="Left today" value={roughly(BigInt(ahead.leftTodayMinor), currency)}>
+                <Text weight="medium" tone="slabInk" style={{ opacity: 0.92, maxWidth: '68%' }}>
+                  {leftText(
+                    {
+                      ...ahead,
+                      leftTodayMinor: BigInt(ahead.leftTodayMinor),
+                      tomorrowMinor: BigInt(ahead.tomorrowMinor),
+                      billsMinor: BigInt(ahead.billsMinor),
+                    },
+                    currency,
+                    isoDay(),
+                  )}
+                </Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    columnGap: 8,
+                    marginTop: 10,
+                  }}
+                >
+                  <Text size="small" tone="slabInk" style={{ opacity: 0.85 }}>
+                    Total balance
+                  </Text>
+                  <Text size="small" weight="semibold" tone="slabInk">
+                    {money(finance.balanceMinor, finance.currency)}
+                  </Text>
+                  <Text
+                    size="small"
+                    weight="semibold"
+                    tone="slabInk"
+                    accessibilityRole="button"
+                    onPress={() => navigate('SetRight')}
+                    style={{ paddingVertical: 8, textDecorationLine: 'underline' }}
+                  >
+                    {ahead.payday || ahead.payer ? 'Not right?' : 'Set your payday'}
+                  </Text>
+                </View>
+              </Figure>
+            ) : (
+              <Figure label="Total balance" value={money(finance.balanceMinor, finance.currency)}>
+                <Text weight="medium" tone="slabInk" style={{ opacity: 0.92, maxWidth: '68%' }}>
+                  {`${money(finance.expenseMinor, finance.currency)} spent this month`}
+                </Text>
+              </Figure>
+            )}
+            <Button
+              kind="slab"
+              label="Can I buy it?"
+              icon={HandCoins}
+              onPress={() => navigate('CanBuy')}
+            />
+          </View>
         ) : (
           <Rise style={{ gap: 8, paddingTop: 12 }}>
-            <Text size="title" weight="bold" tone="slabInk" accessibilityRole="header">
+            <Text
+              size="title"
+              weight="bold"
+              tone="slabInk"
+              accessibilityRole="header"
+              style={{ maxWidth: '68%' }}
+            >
               Start with your money
             </Text>
-            <Text tone="slabInk" style={{ opacity: 0.85, maxWidth: 300 }}>
+            <Text tone="slabInk" style={{ opacity: 0.85, maxWidth: '68%' }}>
               Add your bank account or cash, then every payment you make has a place.
             </Text>
-            <View style={{ marginTop: 14 }}>
+            <View style={{ marginTop: 14, gap: 4 }}>
               <Button
                 kind="slab"
                 label="Add an account"
                 icon={Plus}
                 onPress={() => navigate('AddAccount')}
+              />
+              <Button
+                kind="slabLink"
+                label="Or just ask: can I buy it?"
+                onPress={() => navigate('CanBuy')}
               />
             </View>
           </Rise>
@@ -95,13 +184,26 @@ export function TodayScreen() {
             items={[
               {
                 icon: ReceiptIndianRupee,
-                label: 'Add payment',
+                label: 'Payment',
+                name: 'Add payment',
                 onPress: () => navigate(data.finance.hasData ? 'AddPayment' : 'AddAccount'),
               },
-              { icon: ListPlus, label: 'Add task', onPress: () => navigate('AddTask') },
+              {
+                icon: ListPlus,
+                label: 'Task',
+                name: 'Add task',
+                onPress: () => navigate('AddTask'),
+              },
+              {
+                icon: Users,
+                label: 'Split',
+                name: 'Split with friends',
+                onPress: () => navigate('Friends'),
+              },
               {
                 icon: ChartCandlestick,
-                label: 'Add trade',
+                label: 'Trade',
+                name: 'Add trade',
                 onPress: () =>
                   data.trading.hasData
                     ? navigate('AddTrade')
@@ -109,6 +211,40 @@ export function TodayScreen() {
               },
             ]}
           />
+
+          {(data.finance.hasData || data.finance.friends.people > 0) && (
+            <Card order={1}>
+              {data.finance.hasData && (
+                <Row
+                  first
+                  left={<Tile icon={BookOpenText} />}
+                  title={`Your ${longMonth(toldMonth()).split(' ')[0]}, as a story`}
+                  detail="Tap through it, then share it"
+                  right={<ChevronRight size={20} color={colors.textMuted} />}
+                  onPress={() => navigate('Story')}
+                />
+              )}
+              {ahead && canAdd && (
+                <Row
+                  left={<Tile icon={LayoutGrid} />}
+                  title="Put this on your home screen"
+                  detail="What is left today, without opening the app"
+                  right={<ChevronRight size={20} color={colors.textMuted} />}
+                  onPress={() => widget?.add()}
+                />
+              )}
+              {data.finance.friends.people > 0 && (
+                <Row
+                  first={!data.finance.hasData}
+                  left={<Tile icon={Users} />}
+                  title={friendsText(data.finance.friends, data.finance.currency)}
+                  detail="Ticks itself off when a payment matches"
+                  right={<ChevronRight size={20} color={colors.textMuted} />}
+                  onPress={() => navigate('Friends')}
+                />
+              )}
+            </Card>
+          )}
 
           <Card
             order={1}
@@ -141,7 +277,15 @@ export function TodayScreen() {
               />
             ) : (
               tasks.next.map((task, i) => (
-                <TaskRow key={task.id} task={task} first={i === 0} onChanged={reload} />
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  first={i === 0}
+                  onChanged={() => {
+                    if (tasks.openTotal === 1) celebrate();
+                    return reload();
+                  }}
+                />
               ))
             )}
           </Card>

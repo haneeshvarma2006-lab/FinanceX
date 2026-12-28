@@ -49,7 +49,7 @@ export function SiteNav({ signedIn = false }: { signedIn?: boolean }) {
                 Sign in
               </Link>
               <ButtonLink href="/sign-up" className="h-10 px-3 whitespace-nowrap sm:px-4">
-                Get early access
+                Sign up free
               </ButtonLink>
             </>
           )}

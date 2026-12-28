@@ -1,0 +1,12 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/left_today_about"
+    android:initialLayout="@layout/left_today"
+    android:minWidth="140dp"
+    android:minHeight="80dp"
+    android:minResizeWidth="110dp"
+    android:previewLayout="@layout/left_today"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="3600000"
+    android:widgetCategory="home_screen" />

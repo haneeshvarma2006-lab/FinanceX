@@ -15,6 +15,7 @@ import ChartCandlestick from 'lucide-react-native/icons/chart-candlestick';
 import Check from 'lucide-react-native/icons/check';
 import Eye from 'lucide-react-native/icons/eye';
 import EyeOff from 'lucide-react-native/icons/eye-off';
+import HandCoins from 'lucide-react-native/icons/hand-coins';
 import Wallet from 'lucide-react-native/icons/wallet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -25,10 +26,11 @@ import { GoogleMark, useGoogle } from '../google';
 import { feel, Press, Rise, useProgress } from '../motion';
 import { SessionContext } from '../session';
 import { font, useColors } from '../theme';
+import { BuyCheck } from './can-buy';
 import { Button, Field, IconButton, Notice, Text, useFieldInView, useSave } from '../ui';
 
-type Step = 'welcome' | 'signIn' | 'about' | 'account';
-const BEFORE = { signIn: 'welcome', about: 'welcome', account: 'about' } as const;
+type Step = 'welcome' | 'try' | 'signIn' | 'about' | 'account';
+const BEFORE = { try: 'welcome', signIn: 'welcome', about: 'welcome', account: 'about' } as const;
 const FILL = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const;
 
 export function AuthScreen() {
@@ -104,10 +106,28 @@ export function AuthScreen() {
       <Welcome
         onCreate={() => go('about')}
         onSignIn={() => go('signIn')}
+        onTry={() => go('try')}
         onGoogle={google.available ? google.start : undefined}
         busy={form.busy}
         message={form.message()}
       />
+    );
+  }
+
+  if (step === 'try') {
+    return (
+      <FormStep
+        key={step}
+        title="Can I buy it?"
+        onBack={() => go('welcome')}
+        failed={false}
+        footer={<Button label="Create a free account" onPress={() => go('about')} />}
+      >
+        <BuyCheck currency="INR" />
+        <Text size="small" tone="textMuted">
+          What you type here stays on this phone. With an account it counts your bills for you.
+        </Text>
+      </FormStep>
     );
   }
 
@@ -244,12 +264,15 @@ export function AuthScreen() {
 function Welcome({
   onCreate,
   onSignIn,
+  onTry,
   onGoogle,
   busy,
   message,
 }: {
   onCreate: () => void;
   onSignIn: () => void;
+  /** The one thing that works before there is an account. */
+  onTry: () => void;
   /** Missing while the server has no Google sign-in set up. */
   onGoogle?: () => void;
   busy: boolean;
@@ -279,7 +302,10 @@ function Welcome({
             accessibilityRole="header"
             style={{ fontSize: 34, lineHeight: 40, letterSpacing: -1 }}
           >
-            Your money, tasks and trades in one place
+            Know before you spend
+          </Text>
+          <Text size="heading" tone="slabInk" style={{ opacity: 0.9, marginTop: 10 }}>
+            Type a price. See if you can afford it.
           </Text>
         </Rise>
         <Cards />
@@ -294,6 +320,7 @@ function Welcome({
         }}
       >
         {message && <Notice>{message}</Notice>}
+        <Button kind="slab" label="Try it: can I buy it?" icon={HandCoins} onPress={onTry} />
         {onGoogle ? (
           <Button
             kind="slab"
@@ -302,11 +329,9 @@ function Welcome({
             busy={busy}
             onPress={onGoogle}
           />
-        ) : (
-          <Button kind="slab" label="Create an account" onPress={onCreate} />
-        )}
+        ) : null}
         <View style={{ flexDirection: 'row' }}>
-          {onGoogle && <SlabLink label="Create an account" onPress={onCreate} />}
+          <SlabLink label="Create an account" onPress={onCreate} />
           <SlabLink label="Sign in" onPress={onSignIn} />
         </View>
       </View>

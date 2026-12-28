@@ -27,6 +27,7 @@ import Plus from 'lucide-react-native/icons/plus';
 import ReceiptText from 'lucide-react-native/icons/receipt-text';
 import Search from 'lucide-react-native/icons/search';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
+import Users from 'lucide-react-native/icons/users';
 import Wallet from 'lucide-react-native/icons/wallet';
 import { merchantKey, readAlert, samePlace, suggestCategory } from '@nestedflow/domain/finance';
 import { parseAmount } from '@nestedflow/domain/money';
@@ -267,6 +268,7 @@ export function FinanceScreen() {
               },
               { icon: PiggyBank, label: 'Budgets', onPress: () => navigate('Budgets') },
               { icon: CalendarClock, label: 'Bills', onPress: () => navigate('Bills') },
+              { icon: Users, label: 'Split', onPress: () => navigate('Friends') },
             ]}
           />
 

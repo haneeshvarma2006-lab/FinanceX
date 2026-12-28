@@ -4,7 +4,14 @@ export type Screens = {
   Tabs: { screen: 'Today' | 'Tasks' | 'Finance' | 'Trading' | 'More' } | undefined;
   AddTask: undefined;
   Goals: undefined;
-  AddGoal: undefined;
+  /** `target`: a price to save up for. */
+  AddGoal: { target?: string } | undefined;
+  CanBuy: undefined;
+  Friends: undefined;
+  Split: undefined;
+  Story: undefined;
+  City: undefined;
+  SetRight: undefined;
   Goal: { id: string };
   AddHabit: undefined;
   /** `text`: a bank's message shared to the app, to fill it in from. */

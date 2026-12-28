@@ -152,6 +152,9 @@ export type Dashboard = {
     balanceMinor: Minor;
     incomeMinor: Minor;
     expenseMinor: Minor;
+    ahead: Omit<Ahead, 'favourite'>;
+    /** Open sums between the person and friends: owed to them, and by them. */
+    friends: { people: number; owedMinor: Minor; owingMinor: Minor };
   };
   trading: {
     hasData: boolean;
@@ -161,6 +164,42 @@ export type Dashboard = {
     netPnlMinor: Minor;
   };
 };
+/** What there is to spend before the next money comes in. */
+export type Ahead = {
+  balanceMinor: Minor;
+  billsMinor: Minor;
+  freeMinor: Minor;
+  perDayMinor: Minor;
+  leftTodayMinor: Minor;
+  /** What each day after gets, once today's share is spent. */
+  tomorrowMinor: Minor;
+  usualPerDayMinor: Minor | null;
+  days: number;
+  until: string;
+  payer: string | null;
+  payday: number | null;
+  favourite: { name: string; averageMinor: Minor } | null;
+};
+export type Weather = {
+  city: string;
+  degrees: number;
+  sky: 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm';
+  night: boolean;
+};
+export type Iou = {
+  id: string;
+  person: string;
+  note: string | null;
+  /** Above zero they owe the user, below zero the user owes them. */
+  amountMinor: Minor;
+  currency: string;
+  createdOn: string;
+  /** The friend pressed "I have paid" on their link. */
+  saidPaidOn: string | null;
+  settledOn: string | null;
+  settledById: string | null;
+};
+export type Friends = { open: Iou[]; settled: Iou[]; names: string[]; upiId: string | null };
 /** What `goals` answers with, one for each. */
 export type Goal = Omit<Dashboard['goals']['items'][number], 'id' | 'title'> & {
   goal: {

@@ -9,7 +9,7 @@ export default function PrivacyPage() {
       <h1 className="font-display text-4xl leading-[1.05] font-bold tracking-display text-balance text-text-primary sm:text-5xl">
         Privacy notice
       </h1>
-      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-12-28 · Draft</p>
+      <p className="numeric -mt-1 text-sm text-text-muted">Version 2026-12-29 · Draft</p>
 
       <p className="mt-2 border-y border-border-subtle py-4 text-sm leading-relaxed">
         <strong>This is a draft, not reviewed by a lawyer.</strong> It accurately describes what the
@@ -33,6 +33,12 @@ export default function PrivacyPage() {
           and notes — including handwritten diary pages, stored as the pen strokes you made.
         </li>
         <li>
+          Names and amounts you type when you split a bill with friends. Those people are not
+          contacted by us and get no account: a reminder is only sent if you send it yourself. The
+          link in it needs no account and works for 30 days. Whoever has it sees your first name,
+          what that friend owes you, what each part was for, and your UPI ID if you added one.
+        </li>
+        <li>
           A security log of sign-ins, sign-outs, failed attempts and account changes, including IP
           address and browser, so you can see access you did not expect.
         </li>
@@ -52,8 +58,8 @@ export default function PrivacyPage() {
 
       <h2>Who it is shared with</h2>
       <p>
-        Nobody. {brand.name} has no third-party processors configured — no analytics provider, no
-        email provider, no payment provider. Handwritten pages are stored as you drew them and are
+        Your records are shared with nobody. {brand.name} has no analytics provider, no email
+        provider and no payment provider. Handwritten pages are stored as you drew them and are
         never sent anywhere to be read. Bills you scan and bank statements you import are read on
         your own device: the file and its password stay there, and only the payments found in it are
         sent to us. If that changes, this notice changes with it and its version is bumped.
@@ -92,6 +98,14 @@ export default function PrivacyPage() {
         gold, forex and shares are fetched by {brand.name}&apos;s server from a market-data provider
         (Alpha Vantage or Twelve Data), which receives only the symbols asked for, never who asked.
         Which markets you watch is kept in your browser, not on our servers.
+      </p>
+
+      <h2>Weather</h2>
+      <p>
+        The weather on Today comes from Open-Meteo. Our server asks for it with the town your
+        internet connection appears to be in, or the city you type in the app, rounded to about ten
+        kilometres. Open-Meteo is never told who asked, and we do not store where you were. Your
+        phone&apos;s own location is not used.
       </p>
 
       <h2>Email</h2>

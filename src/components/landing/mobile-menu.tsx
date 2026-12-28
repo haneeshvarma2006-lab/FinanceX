@@ -85,7 +85,7 @@ export function MobileMenu({ signedIn }: { signedIn: boolean }) {
             ) : (
               <>
                 <ButtonLink href="/sign-up" className="h-13 text-base">
-                  Get early access <ArrowRight aria-hidden className="size-4" />
+                  Sign up free <ArrowRight aria-hidden className="size-4" />
                 </ButtonLink>
                 <ButtonLink href="/sign-in" variant="secondary" className="h-13 text-base">
                   Sign in

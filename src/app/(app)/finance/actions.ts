@@ -7,14 +7,18 @@ import { fieldErrorsFrom, toFormState, type FormState } from '@/lib/result';
 
 export type { FormState };
 import * as repo from '@/modules/finance/repository';
+import * as friends from '@/modules/finance/friends';
 import * as finance from '@/modules/finance/service';
 import {
   accountSchema,
   categorySchema,
+  moneyProfileSchema,
+  splitSchema,
   subscriptionSchema,
   transactionSchema,
   transferSchema,
 } from '@/modules/finance/validators';
+import { updateProfile } from '@/modules/identity/repository';
 import { todayFor } from '@/modules/dashboard/service';
 import type { Currency } from '@nestedflow/domain/money';
 
@@ -212,4 +216,81 @@ export async function deleteRecurring(_prev: FormState, formData: FormData): Pro
   revalidatePath('/finance');
   revalidatePath('/today');
   return { message: 'Recurring bill removed', tone: 'success' };
+}
+
+export async function splitAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const parsed = splitSchema.safeParse({
+    people: String(formData.get('people') ?? '')
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean),
+    amount: formData.get('amount'),
+    note: formData.get('note') || undefined,
+    how: formData.get('how'),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };
+
+  const result = await friends.splitBill(
+    user.id,
+    parsed.data,
+    user.baseCurrency as Currency,
+    todayFor(user.timezone),
+  );
+  if (!result.ok) return toFormState(result.error);
+  revalidatePath('/finance', 'layout');
+  return { message: 'Saved', tone: 'success' };
+}
+
+/** A link to send one friend, made when it is about to be sent. */
+export async function friendLinkAction(person: string): Promise<string | null> {
+  const user = await requireUser();
+  const result = await friends.linkFor(user.id, String(person));
+  return result.ok ? result.value.url : null;
+}
+
+export async function upiAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const parsed = moneyProfileSchema.safeParse({ upiId: formData.get('upiId') || null });
+  if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };
+  await updateProfile(user.id, parsed.data);
+  revalidatePath('/finance', 'layout');
+  return { message: 'Saved', tone: 'success' };
+}
+
+/** The numbers "left today" is counted from: what is in each account, and payday. */
+export async function setRightAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const day = String(formData.get('payday') ?? '').trim();
+  const parsed = moneyProfileSchema.safeParse({ payday: day ? Number(day) : null });
+  if (!parsed.success) return { fieldErrors: { payday: 'A day of the month, 1 to 31' } };
+
+  for (const [name, value] of formData) {
+    // Only the balances that were changed: the rest keep their history as it is.
+    if (!name.startsWith('balance:') || value === formData.get(`was:${name.slice(8)}`)) continue;
+    const result = await finance.setBalance(
+      user.id,
+      name.slice(8),
+      String(value),
+      todayFor(user.timezone),
+    );
+    if (!result.ok) return { fieldErrors: { [name]: result.error.message } };
+  }
+  await updateProfile(user.id, parsed.data);
+  revalidatePath('/', 'layout');
+  return { message: 'Saved. Your numbers are counted again.', tone: 'success' };
+}
+
+/** Paid, not paid after all, or never happened. */
+export async function iouAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const id = String(formData.get('id') ?? '');
+  const what = formData.get('do');
+  const result =
+    what === 'delete'
+      ? await friends.removeIou(user.id, id)
+      : await friends.markPaid(user.id, id, what === 'paid' ? todayFor(user.timezone) : null);
+  if (!result.ok) return toFormState(result.error);
+  revalidatePath('/finance', 'layout');
+  return { message: 'Saved', tone: 'success' };
 }

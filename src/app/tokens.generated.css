@@ -85,6 +85,7 @@
   --accent-soft: oklch(0.72 0.15 264 / 0.14);
   --slab: oklch(0.45 0.21 264);
   --slab-ink: oklch(1 0 0);
+  --sun: oklch(0.88 0.14 90);
   --positive: oklch(0.78 0.16 155);
   --positive-soft: oklch(0.78 0.16 155 / 0.14);
   --negative: oklch(0.72 0.17 22);
@@ -117,6 +118,7 @@
   --accent-soft: oklch(0.47 0.23 264 / 0.08);
   --slab: oklch(0.47 0.23 264);
   --slab-ink: oklch(1 0 0);
+  --sun: oklch(0.88 0.14 90);
   --positive: oklch(0.5 0.13 155);
   --positive-soft: oklch(0.5 0.13 155 / 0.1);
   --negative: oklch(0.53 0.2 25);
@@ -149,6 +151,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-slab: var(--slab);
   --color-slab-ink: var(--slab-ink);
+  --color-sun: var(--sun);
   --color-tasks: var(--accent-tasks);
   --color-habits: var(--accent-habits);
   --color-finance: var(--accent-finance);

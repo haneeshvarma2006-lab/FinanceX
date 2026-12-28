@@ -164,8 +164,16 @@ try {
   await pause(1500);
   shot('01-sign-in');
 
+  step = 'ask before there is an account';
+  await tap(/^Try it: can I buy it\?$/);
+  await type(/^Amount$/, '2499');
+  await type(/^Money you have$/, '30000');
+  await hideKeyboard();
+  await find(/^Yes, you can\.$/);
+  shot('01b-try-it');
+  await tap(/^Create a free account$/);
+
   step = 'sign up';
-  await tap(/^Create an account$/);
   await type(/^Name$/, 'Phone Tester');
   await type(/^Date of birth$/, '01442007');
   await find(/^That day does not exist/, { scroll: false });
@@ -458,6 +466,22 @@ try {
   await find(/^Total balance$/, { scroll: false });
   await pause(1500);
   shot('14-today-dark');
+
+  step = 'put what is left on the home screen';
+  await tap(/^Put this on your home screen$/);
+  await pause(1500);
+  shot('14b-widget-asked');
+  await tap(/^Add (automatically|to home screen)$/i);
+  await pause(1500);
+  shell('input', 'keyevent', 'HOME');
+  for (let i = 0; !onScreen().some((n) => n.words.includes('after your bills')); i += 1) {
+    if (i === 6) throw new Error('Left today is not on the home screen');
+    shell('input', 'swipe', '900', '1100', '150', '1100', '200');
+    await pause(2000);
+  }
+  shot('14c-widget');
+  say('Put "Left today" on the home screen, where it shows a figure.');
+  open();
   await tab(/^More$/);
   await find(/^Phone Tester$/);
   shot('15-more-dark');

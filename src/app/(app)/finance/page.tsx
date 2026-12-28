@@ -4,10 +4,12 @@ import {
   ArrowLeftRight,
   CalendarClock,
   FileUp,
+  HandCoins,
   PieChart,
   Receipt,
   ScanLine,
   Smartphone,
+  Users,
   Wallet,
 } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -118,17 +120,29 @@ export default async function FinancePage({
         title="Finance"
         description="Accounts, spending and bills. Never linked to a bank."
         action={
-          <div className="grid grid-cols-5 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-4 gap-2 sm:flex sm:flex-wrap sm:items-center">
             {accounts.length > 0 && (
               <Sheet
                 label="Add transaction"
                 description="Money in or out of one of your accounts."
                 defaultOpen={opening === 'transaction'}
-                className="col-span-5 h-12 text-base sm:order-last sm:h-10 sm:px-4.5 sm:text-sm"
+                className="col-span-4 h-12 text-base sm:order-last sm:h-10 sm:px-4.5 sm:text-sm"
               >
                 <AddTransactionForm accounts={accounts} categories={categories} today={today} />
               </Sheet>
             )}
+            <Link href="/finance/can-buy" className={TOOL_LINK}>
+              <HandCoins aria-hidden className="size-4 text-text-secondary" />
+              <span>
+                <span className="max-sm:sr-only">Can I </span>
+                <span className="max-sm:hidden">buy it?</span>
+                <span className="sm:hidden">Buy it?</span>
+              </span>
+            </Link>
+            <Link href="/finance/friends" className={TOOL_LINK}>
+              <Users aria-hidden className="size-4 text-text-secondary" />
+              Friends
+            </Link>
             <Link href="/finance/scan" className={TOOL_LINK}>
               <ScanLine aria-hidden className="size-4 text-text-secondary" />
               <span>

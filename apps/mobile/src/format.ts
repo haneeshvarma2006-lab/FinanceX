@@ -126,6 +126,20 @@ export const billsText = (bills?: { name: string; due: string }[]) =>
     ? `${bills[0].name}: ${bills[0].due.toLowerCase()}`
     : 'Rent, phone, Netflix: see what is due next';
 
+/** Open sums between friends in one line. */
+export function friendsText(
+  { people, owedMinor, owingMinor }: { people: number; owedMinor: string; owingMinor: string },
+  currency: string,
+) {
+  const parts = [
+    BigInt(owedMinor) > 0n &&
+      `${people === 1 ? 'A friend owes' : 'Friends owe'} you ${money(owedMinor, currency)}`,
+    BigInt(owingMinor) > 0n && `you owe ${money(owingMinor, currency)}`,
+  ].filter((part) => !!part);
+  const text = parts.join(', ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** A note in a list: its title, or its first line when it has none, then what follows. */
 export function noteLines({ title, body }: { title: string | null; body: string }) {
   const lines = body.split('\n').flatMap((line) => line.trim() || []);

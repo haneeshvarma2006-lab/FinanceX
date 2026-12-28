@@ -114,3 +114,31 @@ export const sortPayeeSchema = z.object({
 });
 
 export type StatementImportInput = z.infer<typeof statementImportSchema>;
+
+/** A bill split with friends, or money borrowed. */
+export const splitSchema = z.object({
+  people: z
+    .array(z.string().trim().min(1).max(80))
+    .min(1, 'Add at least one name')
+    .max(20, 'Split between at most 20 people'),
+  amount: z.string().trim().min(1, 'Enter an amount').max(20),
+  note: z.string().trim().max(120).optional(),
+  /** `split`: equally, the user included. `they-owe`: the others owe all of it. */
+  how: z.enum(['split', 'they-owe', 'i-owe']),
+});
+/** The numbers "left today" is counted from. */
+export const balanceSchema = z.object({
+  balance: z.string().trim().min(1, 'Enter what is in it now').max(20),
+});
+export const moneyProfileSchema = z.object({
+  payday: z.number().int().min(1).max(31).nullable().optional(),
+  upiId: z
+    .string()
+    .trim()
+    .max(80)
+    .regex(/^[\w.-]{2,}@[a-z][a-z0-9]+$/i, 'A UPI ID looks like name@bank')
+    .nullable()
+    .optional(),
+});
+
+export type SplitInput = z.infer<typeof splitSchema>;

@@ -52,6 +52,12 @@ jobs:
           javac -d /tmp/alerts android/src/main/java/dev/workers/skrally/nestedflow/alerts/AlertText.java test/AlertTextTest.java
           java -cp /tmp/alerts dev.workers.skrally.nestedflow.alerts.AlertTextTest
 
+      - name: Check the words on the home screen
+        working-directory: apps/mobile/modules/left-today
+        run: |
+          javac -d /tmp/left android/src/main/java/dev/pages/nestedflow/lefttoday/LeftToday.java test/LeftTodayTest.java
+          java -cp /tmp/left dev.pages.nestedflow.lefttoday.LeftTodayTest
+
       - name: Type-check the app
         run: pnpm --filter @nestedflow/mobile typecheck
 

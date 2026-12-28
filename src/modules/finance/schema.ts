@@ -28,6 +28,8 @@ export const accounts = sqliteTable(
     openingBalanceMinor: minorUnits()
       .notNull()
       .default(sql`0`),
+    /** The day the person last said what is in it. Payments from before are in that already. */
+    balanceOn: date(),
 
     archivedAt: timestamp(),
     createdAt: timestamp().notNull().defaultNow(),
@@ -310,6 +312,55 @@ export const captureKeys = sqliteTable(
     uniqueIndex('capture_keys_hash_key').on(t.keyHash),
     index('capture_keys_user_id_idx').on(t.userId),
   ],
+);
+
+/** Money between friends: a bill that was split, or something borrowed. */
+export const ious = sqliteTable(
+  'ious',
+  {
+    id: text({ length: 36 }).primaryKey().$defaultFn(newId),
+    userId: text({ length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    person: text({ length: 80 }).notNull(),
+    /** What it was for. */
+    note: text({ length: 120 }),
+    /** Above zero they owe the user, below zero the user owes them. */
+    amountMinor: minorUnits().notNull(),
+    currency: text({ length: 3 }).notNull(),
+    createdOn: date().notNull(),
+    /** The friend pressed "I have paid" on their link. The user still decides. */
+    saidPaidOn: date(),
+    settledOn: date(),
+    /** The payment that settled it, when one did. */
+    settledById: text({ length: 36 }).references(() => transactions.id, { onDelete: 'set null' }),
+    createdAt: timestamp().notNull().defaultNow(),
+  },
+  (t) => [
+    index('ious_user_settled_idx').on(t.userId, t.settledOn),
+    index('ious_settled_by_idx').on(t.settledById),
+    check('ious_amount_nonzero', sql`${t.amountMinor} <> 0`),
+  ],
+);
+
+export type Iou = typeof ious.$inferSelect;
+
+/**
+ * A link that shows one friend what is open between them and the user, with no
+ * account. Each reminder makes a new one and older ones keep working until
+ * they run out. Only the hash is kept, as for sessions.
+ */
+export const friendLinks = sqliteTable(
+  'friend_links',
+  {
+    tokenHash: text({ length: 64 }).primaryKey(),
+    userId: text({ length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    person: text({ length: 80 }).notNull(),
+    expiresAt: timestamp().notNull(),
+  },
+  (t) => [index('friend_links_user_id_idx').on(t.userId)],
 );
 
 export const accountsRelations = relations(accounts, ({ many }) => ({

@@ -364,7 +364,7 @@ export async function completeOnboarding(userId: string, at: Date): Promise<void
 
 export async function updateProfile(
   userId: string,
-  input: { displayName: string; timezone: string; locale: string },
+  input: Partial<Pick<User, 'displayName' | 'timezone' | 'locale' | 'payday' | 'upiId'>>,
 ): Promise<void> {
   await db
     .update(users)

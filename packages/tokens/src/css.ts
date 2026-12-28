@@ -119,6 +119,7 @@ const UTILITY_COLORS: Record<string, string> = {
   'accent-soft': 'accent-soft',
   slab: 'slab',
   'slab-ink': 'slab-ink',
+  sun: 'sun',
   tasks: 'accent-tasks',
   habits: 'accent-habits',
   finance: 'accent-finance',

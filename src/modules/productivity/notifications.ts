@@ -35,6 +35,10 @@ export const NOTIFICATION_KINDS = {
     label: 'Bills due',
     description: 'Three days before a recurring bill is due, and when one is overdue.',
   },
+  paid_back: {
+    label: 'Paid back',
+    description: 'When a payment settles money between you and a friend.',
+  },
   price_alert: {
     label: 'Price alerts',
     description: 'When a market you set an alert on crosses your price.',

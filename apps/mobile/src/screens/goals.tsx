@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
+import { useNavigation, type RouteProp, type StaticScreenProps } from '@react-navigation/native';
 import Check from 'lucide-react-native/icons/check';
 import Flag from 'lucide-react-native/icons/flag';
 import GoalIcon from 'lucide-react-native/icons/goal';
@@ -124,14 +124,15 @@ const WAYS = [
   },
 ];
 
-export function AddGoalScreen() {
+export function AddGoalScreen({ route }: { route: RouteProp<Screens, 'AddGoal'> }) {
   const { goBack } = useNavigation();
   const { user } = useAccount();
   const { data, error } = useApi<Money>('accounts');
   const [title, setTitle] = useState('');
-  const [picked, setWay] = useState('');
+  // Saving up for a price: money counted by hand, as an account's whole balance is not for it.
+  const [picked, setWay] = useState(route.params?.target ? 'financial' : '');
   const [pickedAccount, setAccount] = useState('');
-  const [target, setTarget] = useState('');
+  const [target, setTarget] = useState(route.params?.target ?? '');
   const [unit, setUnit] = useState('');
   const [months, setMonths] = useState('');
   const form = useSave();

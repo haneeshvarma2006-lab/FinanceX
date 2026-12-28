@@ -343,6 +343,58 @@ p {
   animation: spark-draw 900ms var(--ease-out-soft) 200ms forwards;
 }
 
+/* The sky on Today (components/sky.tsx): a few seconds of drift and rain when it opens, then still. */
+@keyframes sky-drift {
+  from {
+    transform: translateX(-28px);
+  }
+}
+@keyframes sky-fall {
+  from {
+    transform: translate(6px, -24px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@keyframes sky-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+.sky-drift {
+  animation: sky-drift 6s var(--ease-out-soft);
+}
+.sky-fall {
+  animation: sky-fall 900ms linear 8;
+}
+.sky-twinkle {
+  animation: sky-twinkle 2.4s ease-in-out 3;
+}
+
+/* The bar across the top of each screen of the month's story. */
+@keyframes story-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.story-fill {
+  transform-origin: left;
+  animation: story-fill 5s linear;
+}
+
+/* Paper that falls once when something is finished. */
+@keyframes confetti {
+  to {
+    transform: translate(var(--drift), 105vh) rotate(var(--turn));
+    opacity: 0.7;
+  }
+}
+.confetti {
+  animation: confetti 2.2s cubic-bezier(0.3, 0.2, 0.7, 1) var(--late) both;
+}
+
 /* Scrollbars that belong to the surface rather than the operating system. */
 @supports (scrollbar-color: auto) {
   * {
@@ -357,6 +409,16 @@ p {
  * rather than travelling. Opacity is not what makes people motion-sick.
  */
 @media (prefers-reduced-motion: reduce) {
+  .sky-drift,
+  .sky-fall,
+  .sky-twinkle,
+  .story-fill {
+    animation: none;
+  }
+  .confetti {
+    display: none;
+  }
+
   /* A sparkline appears whole rather than drawing itself. */
   .spark-draw {
     stroke-dashoffset: 0;

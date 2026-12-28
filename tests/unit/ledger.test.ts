@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { lookAhead } from '@/modules/finance/ahead';
+import { paysBill } from '@/modules/finance/service';
 import { detectMonthly, type Payment } from '@/modules/finance/detect-monthly';
 import {
   csvCell,
@@ -225,5 +227,111 @@ describe('finding payments that come round every month', () => {
       { today, trackedNames: [] },
     );
     expect(found?.nextDueOn).toBe('2026-11-03');
+  });
+});
+
+describe('what there is to spend before the next money', () => {
+  const salary = (occurredOn: string): Payment => ({
+    occurredOn,
+    amountMinor: 5_000_000n,
+    currency: 'INR',
+    description: 'Acme Payroll',
+    accountId: 'acc',
+    categoryId: null,
+  });
+  const base = { today: '2026-10-24', balanceMinor: 1_000_000n, bills: [], incomes: [], spent: [] };
+
+  it('counts to the next payday when pay is regular, and 30 days when it is not', () => {
+    const paid = ['2026-08-01', '2026-09-01', '2026-10-01'].map(salary);
+    expect(lookAhead({ ...base, incomes: paid })).toMatchObject({
+      until: '2026-11-01',
+      days: 8,
+      payer: 'Acme Payroll',
+      perDayMinor: 125_000n,
+      usualPerDayMinor: null,
+    });
+    expect(lookAhead(base)).toMatchObject({ until: '2026-11-23', days: 30, payer: null });
+  });
+
+  it('keeps aside late bills once and every one that falls due before then', () => {
+    const ahead = lookAhead({
+      ...base,
+      bills: [
+        { amountMinor: 10_000n, cadence: 'weekly', nextDueOn: '2026-10-26' },
+        { amountMinor: 300_000n, cadence: 'monthly', nextDueOn: '2026-10-20' },
+        { amountMinor: 700_000n, cadence: 'yearly', nextDueOn: '2026-12-01' },
+      ],
+    });
+    // Four weeks of the weekly one, and the monthly one both late and on 20 November.
+    expect(ahead.billsMinor).toBe(4n * 10_000n + 2n * 300_000n);
+    expect(ahead.freeMinor).toBe(ahead.balanceMinor - ahead.billsMinor);
+  });
+
+  it('knows an ordinary day after a week of records, without the bills in it', () => {
+    const spent = [
+      { day: '2026-10-14', spentMinor: 50_000n },
+      { day: '2026-10-20', spentMinor: 50_000n },
+    ];
+    expect(lookAhead({ ...base, spent }).usualPerDayMinor).toBe(10_000n);
+    expect(lookAhead({ ...base, spent: spent.slice(1) }).usualPerDayMinor).toBeNull();
+  });
+
+  it('gives today its share of this morning, and says what tomorrow gets once it is spent', () => {
+    // ₹10,000 now and ₹1,000 gone today: ₹11,000 over 8 days was ₹1,375 a day.
+    const eight = { ...base, payday: 1 };
+    const spent = (spentMinor: bigint) => [{ day: base.today, spentMinor }];
+    expect(lookAhead({ ...eight, spent: spent(100_000n) })).toMatchObject({
+      days: 8,
+      leftTodayMinor: 37_500n,
+      usualPerDayMinor: null,
+    });
+    expect(lookAhead({ ...eight, spent: spent(300_000n) })).toMatchObject({
+      leftTodayMinor: 0n,
+      tomorrowMinor: 1_000_000n / 7n,
+    });
+    // Rent paid today was kept aside already: it is not today's spending.
+    const rent = {
+      amountMinor: 800_000n,
+      cadence: 'monthly' as const,
+      nextDueOn: '2026-11-24',
+      lastChargedOn: base.today,
+    };
+    expect(lookAhead({ ...eight, bills: [rent], spent: spent(800_000n) }).leftTodayMinor).toBe(
+      125_000n,
+    );
+  });
+
+  it('counts to the payday the person gave, in short months too', () => {
+    const until = (today: string, payday: number) => lookAhead({ ...base, today, payday }).until;
+    expect(until('2026-10-24', 1)).toBe('2026-11-01');
+    expect(until('2026-10-24', 28)).toBe('2026-10-28');
+    expect(until('2026-10-24', 24)).toBe('2026-11-24');
+    expect(until('2027-02-10', 31)).toBe('2027-02-28');
+    expect(until('2026-12-31', 31)).toBe('2027-01-31');
+  });
+
+  it('knows the payment of a bill from one that only looks like it', () => {
+    const bill = {
+      name: 'Netflix',
+      amountMinor: 19_900n,
+      currency: 'INR',
+      cadence: 'monthly',
+      nextDueOn: '2026-10-25',
+      lastChargedOn: null,
+    };
+    const paid = {
+      description: 'NETFLIX COM',
+      amountMinor: -19_900n,
+      currency: 'INR',
+      occurredOn: '2026-10-24',
+    };
+    expect(paysBill(bill, paid)).toBe(true);
+    expect(paysBill(bill, { ...paid, amountMinor: -64_900n })).toBe(false);
+    expect(paysBill(bill, { ...paid, occurredOn: '2026-09-25' })).toBe(false);
+    expect(paysBill(bill, { ...paid, description: 'Zomato' })).toBe(false);
+    // "Paid" was pressed for it already, and the bill has moved on.
+    expect(paysBill({ ...bill, nextDueOn: '2026-10-28', lastChargedOn: '2026-10-23' }, paid)).toBe(
+      false,
+    );
   });
 });

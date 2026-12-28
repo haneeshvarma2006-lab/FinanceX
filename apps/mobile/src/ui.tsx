@@ -105,8 +105,10 @@ export const TAB_BAR = 96;
 export function Screen({
   title,
   eyebrow,
+  onEyebrow,
   action,
   hero,
+  scene = <Nest />,
   error,
   refreshing = false,
   onRefresh,
@@ -115,8 +117,11 @@ export function Screen({
   title: string;
   /** A small line above the title. */
   eyebrow?: string;
+  onEyebrow?: () => void;
   action?: ReactNode;
   hero?: ReactNode;
+  /** What is drawn on the cobalt, in place of the app's own pattern. */
+  scene?: ReactNode;
   error?: string | null;
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -170,7 +175,7 @@ export function Screen({
             backgroundColor: onSlab ? colors.slab : undefined,
           }}
         >
-          {onSlab && <Nest />}
+          {onSlab && scene}
           <View
             style={{
               flexDirection: 'row',
@@ -187,6 +192,8 @@ export function Screen({
                   weight="medium"
                   tone={onSlab ? 'slabInk' : 'textMuted'}
                   style={onSlab && { opacity: 0.85 }}
+                  onPress={onEyebrow}
+                  accessibilityRole={onEyebrow && 'button'}
                 >
                   {eyebrow}
                 </Text>
@@ -624,6 +631,7 @@ const BUTTON: Record<string, [background: keyof Colors | null, ink: keyof Colors
   danger: ['negativeSoft', 'negative'],
   link: [null, 'accentBrand'],
   slab: ['slabInk', 'slab'],
+  slabLink: [null, 'slabInk'],
 };
 
 export function Button({
@@ -637,7 +645,7 @@ export function Button({
   label: string;
   onPress: () => void;
   /** `slab` is the white button for use on cobalt. */
-  kind?: 'primary' | 'secondary' | 'danger' | 'link' | 'slab';
+  kind?: 'primary' | 'secondary' | 'danger' | 'link' | 'slab' | 'slabLink';
   busy?: boolean;
   small?: boolean;
   icon?: Icon;
@@ -799,10 +807,13 @@ export function Choice<T extends string>({
   value,
   options,
   few = options.length,
+  many,
   onChange,
 }: {
   label?: string;
   value: T;
+  /** For picking several: those already picked, in place of `value`. */
+  many?: T[];
   options: { value: T; label: string; icon?: Icon }[];
   /** How many to show before "Show all". The chosen one always shows. */
   few?: number;
@@ -811,7 +822,11 @@ export function Choice<T extends string>({
   const colors = useColors();
   const [all, setAll] = useState(options.length <= few + 1);
   return (
-    <View style={{ gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View
+      style={{ gap: 10 }}
+      accessibilityRole={many ? undefined : 'radiogroup'}
+      accessibilityLabel={label}
+    >
       {label && (
         <Text size="small" weight="medium" tone="textSecondary">
           {label}
@@ -819,7 +834,7 @@ export function Choice<T extends string>({
       )}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {options.map(({ value: option, label: name, icon: Picture }, i) => {
-          const on = option === value;
+          const on = many ? many.includes(option) : option === value;
           if (!all && !on && i >= few) return null;
           const ink = on ? colors.accentContrast : colors.textSecondary;
           return (
@@ -829,7 +844,7 @@ export function Choice<T extends string>({
                 feel.tick();
                 onChange(option);
               }}
-              accessibilityRole="radio"
+              accessibilityRole={many ? 'checkbox' : 'radio'}
               accessibilityLabel={name}
               accessibilityState={{ checked: on }}
               style={{

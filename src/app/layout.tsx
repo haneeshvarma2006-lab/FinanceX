@@ -30,7 +30,7 @@ export const generateMetadata = (): Metadata => ({
     siteName: brand.name,
     title: brand.name,
     description: brand.tagline,
-    images: [{ url: '/share.png', width: 1200, height: 630, alt: 'See where your money goes.' }],
+    images: [{ url: '/share.png', width: 1200, height: 630, alt: 'Know before you spend.' }],
   },
   // iPhones read their home-screen icon and full-screen mode from these.
   icons: { apple: '/icons/apple-touch-icon.png' },

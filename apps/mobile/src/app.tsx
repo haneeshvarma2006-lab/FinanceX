@@ -25,14 +25,19 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { alerts } from './alerts';
 import { api, useSession, type Session } from './api';
 import type { Screens } from './nav';
+import { widget } from './left-today';
+import { Party } from './party';
 import { AuthScreen } from './screens/auth';
 import { AutoTrackingScreen } from './screens/auto-tracking';
+import { CanBuyScreen } from './screens/can-buy';
+import { CityScreen } from './screens/city';
 import {
   AddAccountScreen,
   AddPaymentScreen,
   FinanceScreen,
   PaymentScreen,
 } from './screens/finance';
+import { FriendsScreen, SplitScreen } from './screens/friends';
 import { AddGoalScreen, GoalScreen, GoalsScreen } from './screens/goals';
 import { ImportScreen } from './screens/import';
 import { DeleteAccountScreen, MoreScreen } from './screens/more';
@@ -45,7 +50,9 @@ import {
   BudgetScreen,
   BudgetsScreen,
 } from './screens/plans';
+import { SetRightScreen } from './screens/set-right';
 import { SortScreen } from './screens/sort';
+import { StoryScreen } from './screens/story';
 import { AddTaskScreen, TasksScreen } from './screens/tasks';
 import { AddHabitScreen, TodayScreen } from './screens/today';
 import {
@@ -136,6 +143,7 @@ export default function App() {
   const forget = useCallback(() => {
     // This phone stops saving payments to an account nobody here is signed in to.
     alerts?.stop();
+    widget?.clear();
     void SecureStore.deleteItemAsync(KEY);
     setSession(null);
   }, []);
@@ -197,6 +205,40 @@ export default function App() {
                 name="AddGoal"
                 component={AddGoalScreen}
                 options={{ title: 'Set a goal', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen
+                name="CanBuy"
+                component={CanBuyScreen}
+                options={{ title: 'Can I buy it?', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen
+                name="SetRight"
+                component={SetRightScreen}
+                options={{ title: 'Fix my numbers', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen
+                name="Friends"
+                component={FriendsScreen}
+                options={{ title: 'Friends' }}
+              />
+              <Stack.Screen
+                name="Split"
+                component={SplitScreen}
+                options={{ title: 'Split a bill', animation: 'slide_from_bottom' }}
+              />
+              <Stack.Screen
+                name="Story"
+                component={StoryScreen}
+                options={{
+                  headerShown: false,
+                  animation: 'fade_from_bottom',
+                  ...(Platform.OS === 'ios' && { statusBarStyle: 'light' }),
+                }}
+              />
+              <Stack.Screen
+                name="City"
+                component={CityScreen}
+                options={{ title: 'Weather', animation: 'slide_from_bottom' }}
               />
               <Stack.Screen
                 name="AddHabit"
@@ -278,6 +320,7 @@ export default function App() {
         ) : (
           <AuthScreen />
         )}
+        <Party />
       </SessionContext>
     </SafeAreaProvider>
   );

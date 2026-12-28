@@ -45,6 +45,7 @@ export async function GET(): Promise<NextResponse> {
     priceAlerts,
     holdings,
     devices,
+    betweenFriends,
   ] = await Promise.all([
     financeRepo.listAccounts(user.id, true),
     financeRepo.listCategories(user.id),
@@ -69,6 +70,7 @@ export async function GET(): Promise<NextResponse> {
     marketsRepo.listAlerts(user.id),
     marketsRepo.listHoldings(user.id),
     pushRepo.listForUser(user.id),
+    financeRepo.listAllIous(user.id),
   ]);
 
   const payload = {
@@ -94,6 +96,7 @@ export async function GET(): Promise<NextResponse> {
       budgets,
       subscriptions,
       netWorth,
+      betweenFriends,
       // The records of kept bill photos. Each photo opens at /api/bills/<id>
       // while signed in; the images are not inlined into this file.
       bills: bills.map(({ storageKey: _key, ...bill }) => bill),

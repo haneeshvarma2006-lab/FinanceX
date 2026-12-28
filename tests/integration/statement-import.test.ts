@@ -100,11 +100,11 @@ describe('statement import', () => {
     await expect(financeRepo.insertImportedTransactions(user.id, broken)).rejects.toThrow();
     expect(await financeRepo.countTransactions(user.id)).toBe(0);
 
-    expect(await financeRepo.insertImportedTransactions(user.id, rows)).toBe(2_300);
+    expect(await financeRepo.insertImportedTransactions(user.id, rows)).toHaveLength(2_300);
     expect(await revisions('imported')).toBe(2_300);
     // A row already there is skipped, and leaves no revision either.
     const oneNew = [...rows.slice(0, 5), { ...rows[0]!, externalId: 'new' }];
-    expect(await financeRepo.insertImportedTransactions(user.id, oneNew)).toBe(1);
+    expect(await financeRepo.insertImportedTransactions(user.id, oneNew)).toHaveLength(1);
     expect(await revisions('imported')).toBe(2_301);
 
     const food = await financeRepo.insertCategory(user.id, { name: 'Food', kind: 'expense' });

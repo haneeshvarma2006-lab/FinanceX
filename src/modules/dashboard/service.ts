@@ -4,6 +4,7 @@ import * as productivityRepo from '@/modules/productivity/repository';
 import * as productivity from '@/modules/productivity/service';
 import * as financeRepo from '@/modules/finance/repository';
 import * as finance from '@/modules/finance/service';
+import { moneyAhead, type Ahead } from '@/modules/finance/ahead';
 import * as tradingRepo from '@/modules/trading/repository';
 import { computeStrategyStats } from '@nestedflow/domain/trading';
 import type { Task } from '@/modules/productivity/schema';
@@ -65,6 +66,9 @@ export type TodaySnapshot = {
     incomeMinor: bigint;
     expenseMinor: bigint;
     overBudget: { categoryId: string; spentMinor: bigint; limitMinor: bigint }[];
+    ahead: Ahead;
+    /** Open sums between the user and friends: owed to them, and by them. */
+    friends: { people: number; owedMinor: bigint; owingMinor: bigint };
   };
   trading: {
     hasData: boolean;
@@ -108,6 +112,8 @@ export async function buildTodaySnapshot(
     budgets,
     tradingAccounts,
     focusMinutes,
+    ahead,
+    ious,
   ] = await Promise.all([
     productivityRepo.taskCounts(userId, today, now),
     productivityRepo.listTasks(userId, {
@@ -124,6 +130,8 @@ export async function buildTodaySnapshot(
     finance.budgetProgress(userId, monthStart, monthEnd),
     tradingRepo.listTradingAccounts(userId),
     productivityRepo.focusMinutesSince(userId, dayStart),
+    moneyAhead(userId, baseCurrency, today),
+    financeRepo.listOpenIous(userId),
   ]);
 
   const goalProgress = goals.map((goal) => productivity.describeProgress(goal, today));
@@ -183,6 +191,7 @@ export async function buildTodaySnapshot(
     }
   }
 
+  const friends = ious.filter((f) => f.currency === baseCurrency);
   const balanceMinor = [...balances.values()].reduce((a, b) => a + b, 0n);
 
   return {
@@ -227,6 +236,12 @@ export async function buildTodaySnapshot(
           spentMinor: b.spentMinor,
           limitMinor: b.limitMinor,
         })),
+      ahead,
+      friends: {
+        people: new Set(friends.map((f) => f.person.toLowerCase())).size,
+        owedMinor: friends.reduce((sum, f) => sum + (f.amountMinor > 0n ? f.amountMinor : 0n), 0n),
+        owingMinor: friends.reduce((sum, f) => sum - (f.amountMinor < 0n ? f.amountMinor : 0n), 0n),
+      },
     },
     trading: {
       hasData: tradingAccounts.length > 0,

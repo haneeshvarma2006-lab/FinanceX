@@ -42,6 +42,10 @@ export const users = sqliteTable(
     timezone: text({ length: 64 }).notNull().default('Asia/Kolkata'),
     locale: text({ length: 16 }).notNull().default('en-IN'),
     baseCurrency: text({ length: 3 }).notNull().default('INR'),
+    /** The day of the month their money comes in, 1 to 31. */
+    payday: integer(),
+    /** Shown to friends on a split link, so that they can pay. */
+    upiId: text({ length: 80 }),
 
     createdAt: timestamp().notNull().defaultNow(),
     updatedAt: timestamp().notNull().defaultNow(),

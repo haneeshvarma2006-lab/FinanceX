@@ -1,4 +1,19 @@
-import { and, asc, desc, eq, gte, isNull, like, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  like,
+  lt,
+  lte,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { db } from '@/lib/db/client';
 import { containsText, exact, inList, toBigInt } from '@/lib/db/columns';
 import { newId } from '@/lib/db/id';
@@ -8,6 +23,8 @@ import {
   budgets,
   captureKeys,
   categories,
+  friendLinks,
+  ious,
   netWorthSnapshots,
   recordRevisions,
   subscriptions,
@@ -16,6 +33,7 @@ import {
   type Bill,
   type Budget,
   type Category,
+  type Iou,
   type Subscription,
   type Transaction,
 } from './schema';
@@ -76,6 +94,35 @@ export async function updateAccount(
     .returning();
 
   return row;
+}
+
+/** What is in the account now, as the person says. The payments stay as they are. */
+export async function setBalance(
+  userId: string,
+  id: string,
+  balanceMinor: bigint,
+  today: string,
+): Promise<Account | undefined> {
+  const [row] = await db
+    .update(accounts)
+    .set({
+      openingBalanceMinor: sql`${exact(balanceMinor)} - coalesce(
+        (select sum(${transactions.amountMinor}) from ${transactions}
+          where ${transactions.accountId} = ${id} and ${transactions.userId} = ${userId}), 0)`,
+      balanceOn: today,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(accounts.id, id), eq(accounts.userId, userId)))
+    .returning();
+  return row;
+}
+
+/** Take payments out of the balance an account began with: it had them in it already. */
+export async function lowerOpeningBalance(userId: string, id: string, byMinor: bigint) {
+  await db
+    .update(accounts)
+    .set({ openingBalanceMinor: sql`${accounts.openingBalanceMinor} - ${exact(byMinor)}` })
+    .where(and(eq(accounts.id, id), eq(accounts.userId, userId)));
 }
 
 export async function archiveAccount(userId: string, id: string): Promise<boolean> {
@@ -450,6 +497,7 @@ export async function paymentsSince(
   userId: string,
   from: string,
   limit = 5000,
+  kind: 'expense' | 'income' = 'expense',
 ): Promise<
   {
     occurredOn: string;
@@ -473,7 +521,7 @@ export async function paymentsSince(
     .where(
       and(
         eq(transactions.userId, userId),
-        eq(transactions.kind, 'expense'),
+        eq(transactions.kind, kind),
         gte(transactions.occurredOn, from),
       ),
     )
@@ -999,6 +1047,16 @@ export async function manualEntriesBetween(
 /** Rows sent per statement: D1 takes at most 2 MB in one parameter. */
 const IMPORT_CHUNK = 1000;
 
+/** What a payment that was just saved is known by. */
+const SAVED = {
+  id: transactions.id,
+  description: transactions.description,
+  amountMinor: transactions.amountMinor,
+  currency: transactions.currency,
+  occurredOn: transactions.occurredOn,
+};
+export type Saved = Pick<Transaction, keyof typeof SAVED>;
+
 /**
  * Insert a statement's rows in one batch: all of them or none. A row whose
  * import id is already on the account is skipped by the unique index rather
@@ -1009,7 +1067,7 @@ const IMPORT_CHUNK = 1000;
 export async function insertImportedTransactions(
   userId: string,
   rows: readonly NewTransaction[],
-): Promise<number> {
+): Promise<Saved[]> {
   const now = Date.now();
   const insertChunk = (chunk: string) =>
     db
@@ -1022,7 +1080,7 @@ export async function insertImportedTransactions(
           from json_each(${chunk}) where true`,
       )
       .onConflictDoNothing()
-      .returning({ id: transactions.id });
+      .returning(SAVED);
   // Joined on the new ids, so a skipped row leaves no revision.
   const logChunk = (chunk: string) =>
     db.insert(recordRevisions).select(
@@ -1048,9 +1106,9 @@ export async function insertImportedTransactions(
     );
   }
   const [first, ...rest] = chunks.map(insertChunk);
-  if (!first) return 0;
+  if (!first) return [];
   const written = await db.batch([first, ...rest, ...chunks.map(logChunk)]);
-  return written.slice(0, chunks.length).flat().length;
+  return written.slice(0, chunks.length).flat() as Saved[];
 }
 
 /* ------------------------------------------------- payments from a phone --- */
@@ -1252,4 +1310,119 @@ export async function billKeysForUser(userId: string): Promise<string[]> {
     .from(bills)
     .where(eq(bills.userId, userId));
   return rows.map((r) => r.storageKey);
+}
+
+/* ------------------------------------------------- money between friends --- */
+
+export async function insertIous(
+  userId: string,
+  rows: Pick<Iou, 'person' | 'note' | 'amountMinor' | 'currency' | 'createdOn'>[],
+): Promise<Iou[]> {
+  return db
+    .insert(ious)
+    .values(rows.map((row) => ({ ...row, userId })))
+    .returning();
+}
+
+/** What is still open, oldest first. */
+export async function listOpenIous(userId: string): Promise<Iou[]> {
+  return db
+    .select()
+    .from(ious)
+    .where(and(eq(ious.userId, userId), isNull(ious.settledOn)))
+    .orderBy(asc(ious.createdOn), asc(ious.createdAt))
+    .limit(500);
+}
+
+export async function listAllIous(userId: string): Promise<Iou[]> {
+  return db.select().from(ious).where(eq(ious.userId, userId)).orderBy(asc(ious.createdOn));
+}
+
+/** What was paid, the latest first. */
+export async function listSettledIous(userId: string, limit = 20): Promise<Iou[]> {
+  return db
+    .select()
+    .from(ious)
+    .where(and(eq(ious.userId, userId), isNotNull(ious.settledOn)))
+    .orderBy(desc(ious.settledOn), desc(ious.createdAt))
+    .limit(limit);
+}
+
+/** The friend says so. The ids are those their link showed. */
+export async function saidPaid(userId: string, ids: string[], day: string): Promise<Iou[]> {
+  return db
+    .update(ious)
+    .set({ saidPaidOn: day })
+    .where(
+      and(
+        eq(ious.userId, userId),
+        inList(ious.id, ids),
+        isNull(ious.settledOn),
+        isNull(ious.saidPaidOn),
+      ),
+    )
+    .returning();
+}
+
+export async function insertFriendLink(link: typeof friendLinks.$inferInsert, now: Date) {
+  await db.batch([
+    db
+      .delete(friendLinks)
+      .where(and(eq(friendLinks.userId, link.userId), lt(friendLinks.expiresAt, now))),
+    db.insert(friendLinks).values(link),
+  ]);
+}
+
+export async function findFriendLink(tokenHash: string, now: Date) {
+  const [row] = await db
+    .select()
+    .from(friendLinks)
+    .where(and(eq(friendLinks.tokenHash, tokenHash), gt(friendLinks.expiresAt, now)))
+    .limit(1);
+  return row;
+}
+
+export async function settleIous(
+  userId: string,
+  ids: string[],
+  settledOn: string | null,
+  settledById: string | null = null,
+): Promise<Iou[]> {
+  return (
+    db
+      .update(ious)
+      // Not paid after all: what the friend said no longer counts either.
+      .set({ settledOn, settledById, ...(settledOn === null && { saidPaidOn: null }) })
+      .where(and(eq(ious.userId, userId), inList(ious.id, ids)))
+      .returning()
+  );
+}
+
+/** A payment that goes away no longer settles anything. */
+export async function reopenIousPaidBy(userId: string, transactionId: string): Promise<void> {
+  await db
+    .update(ious)
+    .set({ settledOn: null, settledById: null })
+    .where(and(eq(ious.userId, userId), eq(ious.settledById, transactionId)));
+}
+
+export async function deleteIou(userId: string, id: string): Promise<boolean> {
+  const rows = await db
+    .delete(ious)
+    .where(and(eq(ious.userId, userId), eq(ious.id, id)))
+    .returning({ id: ious.id });
+  return rows.length > 0;
+}
+
+/** Names filed under one category, the latest first: people to offer when a bill is split. */
+export async function namesIn(userId: string, category: string, limit = 12): Promise<string[]> {
+  const rows = await db
+    .select({ name: transactions.description })
+    .from(transactions)
+    .innerJoin(categories, eq(categories.id, transactions.categoryId))
+    .where(and(eq(transactions.userId, userId), eq(categories.name, category)))
+    .groupBy(transactions.description)
+    .orderBy(desc(sql`max(${transactions.occurredOn})`))
+    .limit(limit);
+  return rows.map((r) => r.name);
 }

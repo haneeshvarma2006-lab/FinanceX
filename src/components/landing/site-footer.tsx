@@ -5,7 +5,7 @@ import { Container } from './primitives';
 
 const ACCOUNT_LINKS = {
   signedOut: [
-    { href: '/sign-up', label: 'Get early access' },
+    { href: '/sign-up', label: 'Sign up free' },
     { href: '/sign-in', label: 'Sign in' },
   ],
   signedIn: [
