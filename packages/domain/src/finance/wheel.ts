@@ -48,17 +48,20 @@ export function brandLook(name: string): Look | undefined {
   return colour ? look(colour) : undefined;
 }
 
-/** For everything else: eight that stay apart for colour-blind eyes too, on white and on black. */
+/**
+ * For everything else: eight bright ones, any two of which stay apart for colour-blind eyes too.
+ * The order gives Food orange and Groceries green.
+ */
 const OTHERS = [
-  ['#257de0', '#338ced'],
-  ['#f47230', '#e76624'],
-  ['#00b894', '#00a888'],
-  ['#f2a600', '#d28e05'],
-  ['#ee7fac', '#e24d8b'],
-  ['#008a17', '#0aac23'],
-  ['#6a4ce2', '#9887ef'],
-  ['#ec4647', '#eb6263'],
-].map(([light, dark]) => look(light!, dark));
+  '#fe4fd5',
+  '#0352b5',
+  '#ffdc4c',
+  '#02c37b',
+  '#7ad5fe',
+  '#ee0443',
+  '#f88701',
+  '#9719ff',
+].map((colour) => look(colour));
 /** For what is not one thing: no category, and all the small ones together. */
 export const PLAIN_LOOK = look('#9aa1af', '#6b7280');
 

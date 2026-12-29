@@ -17,7 +17,7 @@ describe('the spending wheel', () => {
   it('gives a person no colour that looks like a brand beside them', () => {
     const warm = ['Amazon', 'Swiggy', 'Blinkit'].map((name) => row(name, 9n));
     const [, , , person] = wheelOf([...warm, row('Meera Rao', 1n)]);
-    expect(['#f47230', '#f2a600']).not.toContain(person!.look.light.fill);
+    expect(['#f88701', '#ffdc4c']).not.toContain(person!.look.dark.fill);
   });
 
   it('keeps the name of a single one left over, and leaves out what cost nothing', () => {

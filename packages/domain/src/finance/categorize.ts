@@ -278,7 +278,8 @@ const BRANDS: readonly (readonly [string, RegExp, string])[] = [
   ['Meesho', /\b(meesho|fashnear)/, '#9F2089'],
   ['Flipkart', /\bflipkart/, '#2874F0'],
   ['Amazon Prime', /\b(amazon prime|prime video|primevideo)/, '#00A8E1'],
-  ['Amazon', /\b(amazon|amzn)/, '#FF9900'],
+  // Its Prime blue: its orange looks the same as Swiggy's in the wheel.
+  ['Amazon', /\b(amazon|amzn)/, '#00A8E1'],
   ['Ajio', /\bajio/, '#2C4152'],
   ['Nykaa', /\bnykaa/, '#E80071'],
   ['BookMyShow', /\b(bookmyshow|book my show|bigtree entertainment)/, '#F84464'],
