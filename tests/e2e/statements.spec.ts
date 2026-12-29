@@ -123,6 +123,21 @@ test('a locked statement PDF is read on the device, sorted, imported and explain
   await expect(numbers).toContainText('₹85,000.00');
 });
 
+test('a sample statement can be tried before there is an account, and saves nothing', async ({
+  page,
+}) => {
+  await register(page, 'sample');
+  await page.goto('/finance/import');
+  await page.getByText('Try a sample statement').click();
+  await expect(page.getByText('16 made-up payments', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: /^Zomato/ }).click();
+  await expect(page.getByText('₹2,387.00').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Categories' }).click();
+  await expect(page.getByRole('button', { name: /^Food/ })).toBeVisible();
+  await page.goto('/finance/transactions');
+  await expect(page.getByText('Zomato')).toHaveCount(0);
+});
+
 test('a scanned or unrelated PDF is turned away with a reason', async ({ page }) => {
   await register(page, 'notpdf');
   await page.goto('/finance?new=account');

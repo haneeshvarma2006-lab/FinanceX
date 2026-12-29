@@ -9,14 +9,17 @@ import LockKeyhole from 'lucide-react-native/icons/lock-keyhole';
 import {
   importRows,
   MAX_STATEMENT_ROWS,
+  placeNames,
   placesIn,
   reviewPayments,
+  sampleStatement,
+  wheelOf,
   type ImportRowStatus,
 } from '@nestedflow/domain/finance';
 import type { Currency } from '@nestedflow/domain/money';
 import { api, useApi, type Account, type Money } from '../api';
 import { categoryIcon, Tile } from '../art';
-import { money, shortDay } from '../format';
+import { isoDay, money, shortDay } from '../format';
 import { feel, Rise } from '../motion';
 import { forget, pickStatement, readStatement, type StatementFile } from '../reader';
 import { useColors } from '../theme';
@@ -33,6 +36,7 @@ import {
   Text,
   useSave,
 } from '../ui';
+import { Wheel } from '../wheel';
 import { Password } from './auth';
 import { categories, kindOf } from './finance';
 
@@ -51,6 +55,7 @@ export function ImportScreen() {
   const [locked, setLocked] = useState(false);
   const [password, setPassword] = useState('');
   const [checked, setChecked] = useState<{ table: Table; preview: Preview } | null>(null);
+  const [sample, setSample] = useState<Table | null>(null);
   const [saved, setSaved] = useState<{ inserted: number; skipped: number } | null>(null);
   const work = useSave();
   // The bank's file is not left lying on the phone twice.
@@ -116,6 +121,20 @@ export function ImportScreen() {
       </FormScreen>
     );
   }
+  if (sample && account) {
+    return (
+      <Review
+        table={sample}
+        preview={{ statuses: sample.body.map(() => 'new'), known: {} }}
+        // Rupees, whatever the account is in.
+        account={{ ...account, currency: 'INR' }}
+        spendingNames={data!.spendingNames}
+        busy={false}
+        problem={null}
+        onLeave={() => setSample(null)}
+      />
+    );
+  }
   if (checked && account) {
     return (
       <Review
@@ -163,7 +182,14 @@ export function ImportScreen() {
             <Button kind="link" label="Choose another file" onPress={choose} />
           </>
         ) : (
-          <Button label="Choose a file" icon={FileUp} busy={work.busy} onPress={choose} />
+          <>
+            <Button label="Choose a file" icon={FileUp} busy={work.busy} onPress={choose} />
+            <Button
+              kind="link"
+              label="Try a sample statement"
+              onPress={() => setSample(sampleStatement(isoDay()))}
+            />
+          </>
         ))
       }
     >
@@ -229,6 +255,7 @@ function Review({
   problem,
   onSwap,
   onSave,
+  onLeave,
 }: {
   table: Table;
   preview: Preview;
@@ -236,14 +263,17 @@ function Review({
   spendingNames: string[];
   busy: boolean;
   problem: string | null;
-  onSwap: () => void;
-  onSave: (rows: ReturnType<typeof importRows>) => void;
+  onSwap?: () => void;
+  onSave?: (rows: ReturnType<typeof importRows>) => void;
+  /** Given for the sample, which can be looked at and tried but not saved. */
+  onLeave?: () => void;
 }) {
   const colors = useColors();
   const currency = account.currency as Currency;
   const [chosen, setChosen] = useState(NOTHING_CHOSEN);
   const [sorting, setSorting] = useState<string | null>(null);
   const [shown, setShown] = useState(20);
+  const [part, setPart] = useState<string | null>(null);
   const [ticked, setTicked] = useState(
     () => new Set(statuses.flatMap((status, i) => (status === 'new' ? [i] : []))),
   );
@@ -268,6 +298,14 @@ function Review({
       const minor = p.amountMinor * BigInt(way);
       return minor > 0n ? total + minor : total;
     }, 0n);
+  const names = placeNames(saving.map((p) => p.name));
+  const slices = onLeave
+    ? wheelOf(
+        placesIn(saving)
+          .map((p) => ({ id: p.key, name: names.get(p.name) ?? p.name, spentMinor: p.spentMinor }))
+          .sort((a, b) => Number(b.spentMinor - a.spentMinor)),
+      )
+    : [];
   const days = saving.map((p) => p.occurredOn).sort();
   const already = statuses.filter((status) => status === 'already-imported').length;
   const toggle = (i: number) => {
@@ -280,16 +318,25 @@ function Review({
   return (
     <FormScreen
       footer={
-        saving.length > 0 && (
-          <Button
-            label={`Save ${counted(saving.length, 'payment')}`}
-            busy={busy}
-            onPress={() => onSave(importRows(payments, (i) => ticked.has(i)))}
-          />
+        onLeave ? (
+          <Button label="Use my own statement" onPress={onLeave} />
+        ) : (
+          saving.length > 0 && (
+            <Button
+              label={`Save ${counted(saving.length, 'payment')}`}
+              busy={busy}
+              onPress={() => onSave?.(importRows(payments, (i) => ticked.has(i)))}
+            />
+          )
         )
       }
     >
       {problem && <Notice>{problem}</Notice>}
+      {onLeave && (
+        <Notice tone="accentBrand">
+          This is a sample with made-up payments. Try anything: nothing here is saved.
+        </Notice>
+      )}
       <Rise style={{ alignItems: 'center', gap: 4 }}>
         <Text size="title" weight="bold">
           {saving.length
@@ -300,7 +347,7 @@ function Review({
         </Text>
         <Text tone="textSecondary" style={{ textAlign: 'center' }}>
           {saving.length
-            ? `${shortDay(days[0]!)} to ${shortDay(days.at(-1)!)}, into ${account.name}`
+            ? `${shortDay(days[0]!)} to ${shortDay(days.at(-1)!)}${onLeave ? '' : `, into ${account.name}`}`
             : already === payments.length
               ? `Every payment in this file is in ${account.name} already.`
               : 'Tick the payments to save below.'}
@@ -316,16 +363,31 @@ function Review({
           title="Money in"
           right={<Text weight="semibold">{money(String(sum(1)), currency)}</Text>}
         />
-        <View style={{ alignItems: 'center', paddingBottom: 12 }}>
-          <Button
-            small
-            kind="link"
-            label="Out and in are the wrong way round"
-            icon={ArrowUpDown}
-            onPress={onSwap}
-          />
-        </View>
+        {onSwap && (
+          <View style={{ alignItems: 'center', paddingBottom: 12 }}>
+            <Button
+              small
+              kind="link"
+              label="Out and in are the wrong way round"
+              icon={ArrowUpDown}
+              onPress={onSwap}
+            />
+          </View>
+        )}
       </Card>
+      {slices.length > 0 && (
+        <Card order={2} title="Where it went">
+          <View style={{ padding: 18 }}>
+            <Wheel
+              slices={slices}
+              picked={slices.find((s) => s.id === part)}
+              onPick={setPart}
+              total={String(sum(-1))}
+              money={(minor) => money(minor, currency)}
+            />
+          </View>
+        </Card>
+      )}
       {(already > 0 || unread.length > 0) && (
         <Notice tone="accentBrand">
           {[

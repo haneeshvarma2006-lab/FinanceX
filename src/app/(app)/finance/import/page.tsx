@@ -8,6 +8,7 @@ import { AddAccountForm } from '../forms';
 import { EmptyState } from '@/components/ui/states';
 import { todayFor } from '@/modules/dashboard/service';
 import * as repo from '@/modules/finance/repository';
+import { SampleStatement } from './sample';
 import { ImportWizard } from './wizard';
 
 export const metadata: Metadata = { title: 'Import a statement' };
@@ -52,6 +53,7 @@ export default async function ImportPage() {
           />
         </Card>
       )}
+      <SampleStatement today={todayFor(user.timezone)} />
     </div>
   );
 }
