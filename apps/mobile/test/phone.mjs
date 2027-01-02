@@ -205,6 +205,35 @@ try {
   await find(/₹10,000$/);
   shot('05-today');
 
+  step = 'lock the app with the phone’s own PIN';
+  const pin = async () => {
+    await pause(2500);
+    shell('input', 'text', '1234');
+    shell('input', 'keyevent', 'ENTER');
+  };
+  shell('locksettings', 'set-pin', '1234');
+  await tab(/^More$/);
+  await tap(/^App lock$/);
+  await pin();
+  await find(/^On$/);
+  shell('am', 'force-stop', APP);
+  open();
+  await pause(2500);
+  shot('15c-locked');
+  if (onScreen().some((n) => n.words.some((w) => /₹/.test(w)))) {
+    throw new Error('Money can be read while the app is locked');
+  }
+  await pin();
+  await tab(/^Today$/);
+  await find(/^Total balance$/);
+  await tab(/^More$/);
+  await tap(/^App lock$/);
+  await pin();
+  await find(/^Off$/);
+  await tab(/^Today$/);
+  shell('locksettings', 'clear', '--old', '1234');
+  say('Locked the app with the phone’s PIN, and opened it again.');
+
   step = 'add and finish a task';
   await tab(/^Tasks$/);
   await tap(/^Add task$/);
@@ -369,6 +398,7 @@ try {
   await tap(/^An account/);
   await pause(1500); // The boxes below move when the way of counting changes.
   await type(/^What are you aiming for/, 'New phone');
+  await hideKeyboard(); // It lies over the amount.
   await type(/^Amount$/, '18259');
   await tap(/^Save goal$/);
   // 10,000 less the tea and the meal is half of it, the 500 moved to the wallet included.
@@ -560,29 +590,6 @@ try {
   // The message shared before signing out must not open again for whoever signs in.
   await find(/^Phone Tester$/);
   say('Signed in by the link the browser comes back with.');
-
-  step = 'lock the app with the phone’s own PIN';
-  const pin = async () => {
-    await pause(2500);
-    shell('input', 'text', '1234');
-    shell('input', 'keyevent', 'ENTER');
-  };
-  shell('locksettings', 'set-pin', '1234');
-  await tap(/^App lock/);
-  await pin();
-  await find(/^On$/);
-  shell('am', 'force-stop', APP);
-  open();
-  await pause(2500);
-  shot('15c-locked');
-  if (onScreen().some((n) => n.words.some((w) => /₹/.test(w)))) {
-    throw new Error('Money can be read while the app is locked');
-  }
-  await pin();
-  await tab(/^Today$/);
-  await find(/^Total balance$/);
-  shell('locksettings', 'clear', '--old', '1234');
-  say('Locked the app with the phone’s PIN, and opened it again.');
 
   step = 'open the build without message access';
   adb('uninstall', APP);
