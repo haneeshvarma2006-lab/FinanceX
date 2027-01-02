@@ -366,8 +366,9 @@ try {
   shell('input', 'swipe', '540', '1500', '540', '900', '300'); // Clear of the tab bar.
   await pause(800);
   await tap(/^Set a goal$/);
-  await type(/^What are you aiming for/, 'New phone');
   await tap(/^An account/);
+  await pause(1500); // The boxes below move when the way of counting changes.
+  await type(/^What are you aiming for/, 'New phone');
   await type(/^Amount$/, '18259');
   await tap(/^Save goal$/);
   // 10,000 less the tea and the meal is half of it, the 500 moved to the wallet included.
