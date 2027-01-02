@@ -82,6 +82,8 @@ appId: dev.pages.nestedflow
 - tapOn: Import a statement.*
 - tapOn: Choose a file
 - waitForAnimationToEnd
+# The system's window is blank at first. It opens on the files themselves, or on Recents.
+- extendedWaitUntil: { visible: 'Browse|On My iPhone|statement, pdf.*', timeout: 60000 }
 - takeScreenshot: 07-files
 - tapOn: { text: Browse, optional: true }
 - waitForAnimationToEnd
