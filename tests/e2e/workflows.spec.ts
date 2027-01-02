@@ -118,7 +118,7 @@ test('rejects an amount with impossible precision', async ({ page }) => {
   await page.getByLabel('Amount').first().fill('10.5678');
   await page.getByRole('button', { name: /record transaction/i }).click();
 
-  await expect(page.getByText(/at most 2 decimal place/i)).toBeVisible();
+  await expect(page.getByText(/at most 2 digits after the point/i)).toBeVisible();
 });
 
 test('journals a trade and derives P&L from its fills', async ({ page }) => {

@@ -303,6 +303,8 @@ export function ImportWizard({
         skipped: result.skipped,
         month: busiestMonth(valid.filter((_, i) => selected.has(i)).map((r) => r.occurredOn)),
       });
+      // The result is at the top, and the button was under a long list.
+      window.scrollTo(0, 0);
     });
   }
 
