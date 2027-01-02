@@ -399,9 +399,9 @@ try {
   await pause(1500); // The boxes below move when the way of counting changes.
   await type(/^What are you aiming for/, 'New phone');
   await hideKeyboard(); // It lies over the amount.
-  await type(/^Amount$/, '18259');
+  await type(/^Amount$/, '17563');
   await tap(/^Save goal$/);
-  // 10,000 less the tea and the meal is half of it, the 500 moved to the wallet included.
+  // Half of it: 10,000 less the tea, the meal, the bill and the 500 in the wallet, and 20 from Meera.
   await tap(/^New phone$/);
   await find(/^50%$/);
   shot('13b-goal');
