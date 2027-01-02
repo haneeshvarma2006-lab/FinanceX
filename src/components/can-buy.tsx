@@ -14,6 +14,7 @@ export type Known = {
   days: number;
   usualPerDayMinor: bigint | null;
   usual: { name: string; averageMinor: bigint } | null;
+  leftTodayMinor: bigint;
 };
 
 const LOOK = {
@@ -59,6 +60,11 @@ export function CanBuy({
             freeMinor: haveMinor - billsMinor,
             days: left,
             usualPerDayMinor: known?.usualPerDayMinor ?? null,
+            // Not once they try other numbers: it is about their own.
+            leftTodayMinor:
+              known && have === known.balance && bills === known.bills
+                ? known.leftTodayMinor
+                : undefined,
           },
           currency,
           known?.usual,

@@ -39,6 +39,20 @@ export function nextDue(day: string, cadence: Cadence): string {
   return iso(Date.UTC(year, month, Math.min(d, lastDay)));
 }
 
+/** The due date `nextDue` came from. */
+// shortcut: a bill due on the 31st comes back from 28 February as 28 January, keep the day itself on the bill if that matters
+export function dueBefore(day: string, cadence: Cadence): string {
+  const [y, m, d] = parts(day);
+  if (cadence === 'weekly') return iso(Date.UTC(y, m - 1, d - 7));
+  const first = new Date(
+    Date.UTC(y, m - 1 - (cadence === 'monthly' ? 1 : cadence === 'quarterly' ? 3 : 12), 1),
+  );
+  const lastDay = new Date(
+    Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  return iso(first.getTime() + (Math.min(d, lastDay) - 1) * 86_400_000);
+}
+
 /** What a bill costs per month, in minor units — for the "a month" total. */
 export function monthlyEquivalent(amountMinor: bigint, cadence: Cadence): bigint {
   switch (cadence) {

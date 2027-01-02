@@ -1,14 +1,15 @@
 import { Fragment } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Download, Receipt, Search } from 'lucide-react';
+import { Download, Pencil, Receipt, Search } from 'lucide-react';
 import { requireUser } from '@/lib/auth/current-user';
 import { Card } from '@/components/ui/card';
 import { Field, SelectField } from '@/components/ui/form';
 import { Money, PageHeader } from '@/components/ui/money';
+import { Sheet } from '@/components/ui/sheet';
 import { Pagination } from '@/components/ui/pagination';
 import { EmptyState } from '@/components/ui/states';
-import { formatMoney, isCurrency, type Currency } from '@nestedflow/domain/money';
+import { formatMoney, isCurrency, toDecimalString, type Currency } from '@nestedflow/domain/money';
 import { cn } from '@/lib/cn';
 import { shortDay } from '@/lib/dates';
 import { paginate, paginationSchema } from '@/lib/query';
@@ -18,7 +19,7 @@ import { ledgerFilter, ledgerParamsSchema, ledgerQuery } from '@/modules/finance
 import { SUGGESTED_CATEGORIES } from '@/modules/finance/recurring';
 import * as repo from '@/modules/finance/repository';
 import { monthLabel, shiftMonth } from '@/modules/finance/insights';
-import { DeleteTransactionButton } from '../forms';
+import { AddTransactionForm, DeleteButton } from '../forms';
 import { CategoryPicker } from './category-picker';
 
 export const metadata: Metadata = { title: 'All transactions' };
@@ -83,6 +84,9 @@ export default async function TransactionsPage({
 
   // Nothing recorded at all: there is nothing to search or download yet.
   const blank = summary.count === 0 && !filtered;
+
+  const formAccounts = accounts.map(({ id, name, currency }) => ({ id, name, currency }));
+  const formCategories = categories.map(({ id, name, kind }) => ({ id, name, kind }));
 
   return (
     <div className="flex flex-col gap-4 sm:gap-6">
@@ -369,7 +373,35 @@ export default async function TransactionsPage({
                       )}
                     </div>
                     <div className="-mr-3.5 flex h-10 shrink-0 items-center sm:col-start-6 sm:row-start-1 sm:mr-0">
-                      <DeleteTransactionButton id={tx.id} />
+                      {tx.kind !== 'transfer' && (
+                        <Sheet
+                          iconOnly
+                          label={`Change ${tx.description}`}
+                          title="Change this payment"
+                          variant="ghost"
+                          icon={<Pencil />}
+                          className="max-sm:size-10"
+                        >
+                          <AddTransactionForm
+                            accounts={formAccounts}
+                            categories={formCategories}
+                            today={today}
+                            payment={{
+                              id: tx.id,
+                              description: tx.description,
+                              amount: toDecimalString(
+                                tx.amountMinor < 0n ? -tx.amountMinor : tx.amountMinor,
+                                tx.currency as Currency,
+                              ),
+                              kind: tx.kind,
+                              accountId: tx.accountId,
+                              categoryId: tx.categoryId,
+                              occurredOn: tx.occurredOn,
+                            }}
+                          />
+                        </Sheet>
+                      )}
+                      <DeleteButton id={tx.id} />
                     </div>
                   </div>
                 </li>

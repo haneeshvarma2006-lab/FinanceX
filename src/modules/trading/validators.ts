@@ -3,10 +3,16 @@ import { SUPPORTED_CURRENCIES } from '@nestedflow/domain/money';
 
 const decimalString = z
   .string()
-  .trim()
-  .min(1, 'Enter a number')
-  .max(32)
-  .regex(/^[+-]?\d*(\.\d{1,8})?$/, 'Use up to 8 decimal places');
+  .max(40)
+  // "1,725.50" is how a broker writes it.
+  .transform((v) => v.replace(/[\s,]/g, ''))
+  .pipe(
+    z
+      .string()
+      .min(1, 'Enter a number')
+      .max(32)
+      .regex(/^[+-]?\d*(\.\d{1,8})?$/, 'Enter a number with up to 8 decimal places'),
+  );
 
 export const TRADE_ENVIRONMENTS = ['live', 'paper', 'backtest'] as const;
 export const ASSET_CLASSES = ['equity', 'crypto', 'forex', 'futures', 'option'] as const;

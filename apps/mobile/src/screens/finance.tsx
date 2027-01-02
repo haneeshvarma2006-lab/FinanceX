@@ -22,6 +22,7 @@ import FileUp from 'lucide-react-native/icons/file-up';
 import HandCoins from 'lucide-react-native/icons/hand-coins';
 import Landmark from 'lucide-react-native/icons/landmark';
 import ListChecks from 'lucide-react-native/icons/list-checks';
+import Pencil from 'lucide-react-native/icons/pencil';
 import PiggyBank from 'lucide-react-native/icons/piggy-bank';
 import Plus from 'lucide-react-native/icons/plus';
 import ReceiptText from 'lucide-react-native/icons/receipt-text';
@@ -29,7 +30,13 @@ import Search from 'lucide-react-native/icons/search';
 import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Users from 'lucide-react-native/icons/users';
 import Wallet from 'lucide-react-native/icons/wallet';
-import { merchantKey, readAlert, samePlace, suggestCategory } from '@nestedflow/domain/finance';
+import {
+  merchantKey,
+  readAlert,
+  samePlace,
+  suggestCategory,
+  usualAccount,
+} from '@nestedflow/domain/finance';
 import { parseAmount } from '@nestedflow/domain/money';
 import {
   api,
@@ -44,7 +51,7 @@ import {
   type Unsorted,
 } from '../api';
 import { categoryIcon, Tile } from '../art';
-import { billsText, budgetsText, isoDay, money, shortDay } from '../format';
+import { billsText, budgetsText, isoDay, money, plainNumber, shortDay } from '../format';
 import { feel, Press, Rise } from '../motion';
 import type { Screens } from '../nav';
 import { useAccount } from '../session';
@@ -71,6 +78,7 @@ import {
   Text,
   useSave,
 } from '../ui';
+import { QuickAdd } from '../quick-add';
 import { PaymentRow, PaymentTile } from './payments';
 import { Same, samePayment, ScanBill } from './scan';
 import { WhereItWent } from './where-it-went';
@@ -131,7 +139,7 @@ function Accounts({ accounts }: { accounts: Money['accounts'] }) {
             style={[card, { backgroundColor: colors.surfaceRaised }, LIFT]}
           >
             <Tile icon={kindOf(account.kind).icon} size={40} />
-            <View style={{ gap: 2 }}>
+            <View style={{ gap: 2, flexShrink: 1 }}>
               <Text size="small" tone="textSecondary" numberOfLines={1}>
                 {account.name}
               </Text>
@@ -272,6 +280,7 @@ export function FinanceScreen() {
             ]}
           />
 
+          <QuickAdd onChange={refreshAll} />
           {asks.length > 0 && (
             <Card order={1}>
               {asks.map(({ icon, title, detail, onPress }, i) => (
@@ -460,17 +469,22 @@ export function AmountField({
   );
 }
 
+/** An amount as someone would type it: no minus, and no `.00` to edit around. */
+export const typable = (minor: string, currency: string) =>
+  plainNumber(money(minor, currency).replace(/[^\d.]/g, ''));
+
 export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPayment'> }) {
-  const { goBack } = useNavigation();
+  const { goBack, navigate } = useNavigation();
+  const old = route.params?.payment;
   const { user } = useAccount();
   const { data, error } = useApi<Money>('accounts');
-  const [kind, setKind] = useState<Transaction['kind']>('expense');
-  const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
-  const [picked, setAccount] = useState('');
+  const [kind, setKind] = useState<Transaction['kind']>(old?.kind ?? 'expense');
+  const [amount, setAmount] = useState(old ? typable(old.amountMinor, old.currency) : '');
+  const [description, setDescription] = useState(old?.description ?? '');
+  const [picked, setAccount] = useState(old?.accountId ?? '');
   const [pickedTo, setTo] = useState('');
-  const [category, setCategory] = useState('');
-  const [day, setDay] = useState(isoDay());
+  const [chosen, setCategory] = useState<string>();
+  const [day, setDay] = useState(old?.occurredOn ?? isoDay());
   const form = useSave();
   // A link can name it twice, which makes it a list.
   const shared = route.params?.text === undefined ? undefined : String(route.params.text);
@@ -493,8 +507,9 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
   // Bank messages are in rupees.
   const usual =
     (alert && data?.accounts.find((a) => a.currency === 'INR')) ||
-    data?.accounts.find((a) => a.kind === 'bank') ||
-    data?.accounts[0];
+    usualAccount(data?.accounts ?? []);
+  const category =
+    chosen ?? data?.categories.find((c) => old && c.id === old.categoryId)?.name ?? '';
   const accountId = picked || usual?.id || '';
   const others = data?.accounts.filter((a) => a.id !== accountId) ?? [];
   const toAccountId = (others.find((a) => a.id === pickedTo) ?? others[0])?.id;
@@ -519,18 +534,26 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
                   amount,
                   occurredOn: day,
                 });
-              } else {
-                await api('POST', 'transactions', {
+                feel.done();
+                goBack();
+                return;
+              }
+              const payment = await api<Transaction>(
+                old ? 'PUT' : 'POST',
+                `transactions${old ? `/${old.id}` : ''}`,
+                {
                   accountId,
                   kind,
                   amount,
-                  description,
+                  // Picking what it was for is enough.
+                  description: description.trim() || category,
                   occurredOn: day,
                   ...(kind === 'expense' && category ? { category } : {}),
-                });
-              }
+                },
+              );
               feel.done();
-              goBack();
+              if (old) navigate('Payment', { payment }, { pop: true });
+              else goBack();
             })
           }
         />
@@ -551,7 +574,7 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
         options={[
           { value: 'expense', label: 'Money out' },
           { value: 'income', label: 'Money in' },
-          ...(others.length ? [{ value: 'transfer' as const, label: 'Transfer' }] : []),
+          ...(others.length && !old ? [{ value: 'transfer' as const, label: 'Transfer' }] : []),
         ]}
         onChange={setKind}
       />
@@ -561,9 +584,9 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
         onChangeText={setAmount}
         error={form.at('amount')}
         // Filled in from a message: nothing to type, and the keyboard would cover it.
-        autoFocus={!alert}
+        autoFocus={!alert && !old}
       />
-      {kind === 'expense' && (
+      {kind === 'expense' && !old && (
         <ScanBill
           currency={currency}
           onRead={(bill) => {
@@ -611,7 +634,7 @@ export function AddPaymentScreen({ route }: { route: RouteProp<Screens, 'AddPaym
 export function PaymentScreen({ route }: StaticScreenProps<Screens['Payment']>) {
   const { payment } = route.params;
   const colors = useColors();
-  const { goBack } = useNavigation();
+  const { goBack, navigate } = useNavigation();
   const { data, error } = useApi<Money>('accounts');
   const [picked, setPicked] = useState<string | null>(null);
   const form = useSave();
@@ -716,6 +739,14 @@ export function PaymentScreen({ route }: StaticScreenProps<Screens['Payment']>) 
           onChange={setPicked}
         />
       )}
+      {payment.kind !== 'transfer' && (
+        <Button
+          kind="secondary"
+          label="Change name, amount or day"
+          icon={Pencil}
+          onPress={() => navigate('AddPayment', { payment })}
+        />
+      )}
       <DeleteButton what="payment" name={payment.description} path={`transactions/${payment.id}`} />
     </FormScreen>
   );
@@ -727,6 +758,7 @@ export function AddAccountScreen() {
   const [name, setName] = useState('');
   const [kind, setKind] = useState('bank');
   const [balance, setBalance] = useState('');
+  const owed = kind === 'card' || kind === 'loan';
   const form = useSave();
   const message = form.message('name', 'openingBalance');
 
@@ -761,17 +793,15 @@ export function AddAccountScreen() {
         error={form.at('name')}
       />
       <Field
-        label="Money in it now"
+        label={owed ? 'What you owe on it now' : 'Money in it now'}
         value={balance}
         onChangeText={setBalance}
-        keyboardType={
-          kind === 'loan' || kind === 'card' ? 'numbers-and-punctuation' : 'decimal-pad'
-        }
+        keyboardType="decimal-pad"
         placeholder="0"
         hint={
-          kind === 'loan' || kind === 'card'
-            ? 'Money you owe starts with a minus, like -5000.'
-            : `In ${user.baseCurrency}.`
+          owed
+            ? 'It is taken off your money, not added to it.'
+            : 'What your bank app says today, or what is in your wallet.'
         }
         error={form.at('openingBalance')}
       />

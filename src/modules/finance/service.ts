@@ -10,7 +10,7 @@ import * as email from '@/modules/email/service';
 import * as identityRepo from '@/modules/identity/repository';
 import { notify } from '@/modules/productivity/notifications';
 import { settleFrom } from './friends';
-import { daysUntil, dueLabel, monthStart, nextDue, type Cadence } from './recurring';
+import { daysUntil, dueBefore, dueLabel, monthStart, nextDue, type Cadence } from './recurring';
 import type { Account, Budget, Category, Subscription, Transaction } from './schema';
 import * as repo from './repository';
 import {
@@ -65,6 +65,10 @@ export async function createAccount(userId: string, input: AccountInput): Promis
   }
 
   const { name, kind, currency } = input;
+  // On a card or a loan, the number a person types is what they owe.
+  if ((kind === 'card' || kind === 'loan') && openingBalanceMinor > 0n) {
+    openingBalanceMinor = -openingBalanceMinor;
+  }
   try {
     return ok(await repo.insertAccount(userId, { name, kind, currency, openingBalanceMinor }));
   } catch {
@@ -104,10 +108,13 @@ export async function createTransaction(
   // Sign is derived from the kind, so the stored ledger is always consistent
   // regardless of how the user typed the number.
   const amountMinor = input.kind === 'expense' ? -magnitude : magnitude;
+  const categoryId =
+    input.categoryId ||
+    (input.kind === 'expense' ? await guessCategory(userId, input.description) : null);
 
   const row = await repo.insertTransaction(userId, {
     accountId: account.id,
-    categoryId: input.categoryId || null,
+    categoryId,
     occurredOn: input.occurredOn,
     amountMinor,
     currency: account.currency,
@@ -148,6 +155,9 @@ export async function updateTransaction(
   if (input.categoryId) {
     const category = await repo.findCategory(userId, input.categoryId);
     if (!category) return notFound();
+    if (category.kind !== input.kind) {
+      return invalid('categoryId', `That category is for ${category.kind}, not ${input.kind}`);
+    }
   }
 
   let magnitude: bigint;
@@ -166,8 +176,9 @@ export async function updateTransaction(
     currency: account.currency,
     kind: input.kind,
     description: input.description,
-    merchant: input.merchant ?? null,
-    notes: input.notes ?? null,
+    // Kept unless they were sent: the bank's own line is in the notes.
+    ...(input.merchant === undefined ? {} : { merchant: input.merchant }),
+    ...(input.notes === undefined ? {} : { notes: input.notes }),
   });
 
   if (!updated) return notFound();
@@ -207,6 +218,23 @@ export async function deleteTransaction(userId: string, id: string): Promise<Res
   await repo.reopenIousPaidBy(userId, id);
   const removed = await repo.deleteTransaction(userId, id);
   if (!removed) return notFound();
+
+  // The payment that marked a bill as paid: without it, the bill is due again.
+  const bill = (await repo.listSubscriptions(userId)).find(
+    (b) =>
+      b.name === removed.description &&
+      b.accountId === removed.accountId &&
+      b.amountMinor === -removed.amountMinor &&
+      b.lastChargedOn === removed.occurredOn,
+  );
+  if (bill) {
+    await repo.advanceSubscription(
+      userId,
+      bill.id,
+      { nextDueOn: bill.nextDueOn },
+      { nextDueOn: dueBefore(bill.nextDueOn, bill.cadence as Cadence), lastChargedOn: null },
+    );
+  }
 
   await repo.insertRevision({
     userId,
@@ -500,15 +528,12 @@ export async function captureAlert(
   const today = dayIn(now, user.timezone);
   let categoryId: string | null = null;
   if (alert.kind === 'expense' && alert.payee) {
-    const place = merchantKey(alert.payee);
-    const known = Object.entries(await knownCategories(userId)).find(([k]) => samePlace(k, place));
     // A UPI id in the message can say it is a shop's; the rest of it is the bank talking.
-    const clues = [alert.payee, ...(message.match(/[\w.-]+@[a-z]+/gi) ?? [])].join(' ');
-    const category =
-      known?.[1] ??
-      suggestCategory(clues, -magnitude) ??
-      (looksLikeFriend(place, (await repo.namesPaidBy(userId)).map(merchantKey)) ? FRIENDS : null);
-    if (category) categoryId = (await ensureExpenseCategory(userId, category)).id;
+    categoryId = await guessCategory(
+      userId,
+      alert.payee,
+      ...(message.match(/[\w.-]+@[a-z]+/gi) ?? []),
+    );
   }
 
   const row = await repo.insertCapturedTransaction(
@@ -541,6 +566,17 @@ export async function captureAlert(
 }
 
 /* ------------------------------------------------------------- sorting --- */
+
+/** Where money paid to this name most likely went: as they filed it before, or by its name. */
+async function guessCategory(userId: string, payee: string, ...clues: string[]) {
+  const place = merchantKey(payee);
+  const known = Object.entries(await knownCategories(userId)).find(([k]) => samePlace(k, place));
+  const category =
+    known?.[1] ??
+    suggestCategory([payee, ...clues].join(' '), -1n) ??
+    (looksLikeFriend(place, (await repo.namesPaidBy(userId)).map(merchantKey)) ? FRIENDS : null);
+  return category ? (await ensureExpenseCategory(userId, category)).id : null;
+}
 
 /**
  * The category each place was filed under before, by merchant key: what an
@@ -737,7 +773,7 @@ export async function trackMonthly(
 ): Promise<Result<Subscription>> {
   const found = (await monthlyCandidates(userId, today)).find((c) => c.key === key);
   if (!found) return notFound('That payment is already tracked, or no longer looks monthly.');
-  return addRecurring(
+  return saveRecurring(
     userId,
     {
       name: found.name.slice(0, 120),
@@ -892,10 +928,12 @@ export function paysBill(
   );
 }
 
-export async function addRecurring(
+/** Adds a bill, or changes the one with this id. */
+export async function saveRecurring(
   userId: string,
   input: SubscriptionInput,
   baseCurrency: Currency,
+  id?: string,
 ): Promise<Result<Subscription>> {
   const accountId = input.accountId || null;
   const account = accountId ? await repo.findAccount(userId, accountId) : undefined;
@@ -917,17 +955,19 @@ export async function addRecurring(
   }
   if (amountMinor <= 0n) return invalid('amount', 'Enter an amount above zero');
 
-  return ok(
-    await repo.insertSubscription(userId, {
-      name: input.name,
-      amountMinor,
-      currency,
-      cadence: input.cadence,
-      nextDueOn: input.nextDueOn,
-      accountId,
-      categoryId,
-    }),
-  );
+  const bill = {
+    name: input.name,
+    amountMinor,
+    currency,
+    cadence: input.cadence,
+    nextDueOn: input.nextDueOn,
+    accountId,
+    categoryId,
+  };
+  const row = id
+    ? await repo.updateSubscription(userId, id, bill)
+    : await repo.insertSubscription(userId, bill);
+  return row ? ok(row) : notFound();
 }
 
 /**
@@ -941,6 +981,11 @@ export async function payRecurring(
 ): Promise<Result<{ recorded: boolean; nextDueOn: string }>> {
   const bill = await repo.findSubscription(userId, id);
   if (!bill) return notFound();
+
+  // A second tap, not a second month. One that is late can be paid again the same day.
+  if (bill.lastChargedOn === today && bill.nextDueOn > today) {
+    return conflict('You marked this paid today. Delete that payment if it was a mistake.');
+  }
 
   const following = nextDue(bill.nextDueOn, bill.cadence as Cadence);
   const moved = await repo.advanceSubscription(
@@ -967,7 +1012,7 @@ export async function payRecurring(
       userId,
       id,
       { nextDueOn: following },
-      { nextDueOn: bill.nextDueOn, lastChargedOn: bill.lastChargedOn ?? today },
+      { nextDueOn: bill.nextDueOn, lastChargedOn: bill.lastChargedOn },
     );
     return result;
   }

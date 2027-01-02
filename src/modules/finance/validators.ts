@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { namesIn } from '@nestedflow/domain/finance';
 import { SUPPORTED_CURRENCIES } from '@nestedflow/domain/money';
 
 /** Bounded so an oversized payload is rejected before it reaches the database. */
@@ -8,6 +9,12 @@ const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
   .refine((v) => !Number.isNaN(Date.parse(v)), 'That is not a real date');
+
+/** Money that has moved. Latest: the day it is now in the first time zone to get there. */
+const pastDate = isoDate.refine(
+  (v) => v <= new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10),
+  'That day has not come yet. Write it down once the money has moved.',
+);
 
 /**
  * Amounts arrive as strings and stay strings until the money module parses
@@ -34,7 +41,7 @@ export const categorySchema = z.object({
 export const transactionSchema = z.object({
   accountId: z.string().length(36),
   categoryId: z.string().length(36).optional().or(z.literal('')),
-  occurredOn: isoDate,
+  occurredOn: pastDate,
   amount: amountString,
   kind: z.enum(['income', 'expense']),
   description,
@@ -46,7 +53,7 @@ export const transferSchema = z
   .object({
     fromAccountId: z.string().length(36),
     toAccountId: z.string().length(36),
-    occurredOn: isoDate,
+    occurredOn: pastDate,
     amount: amountString,
     description: description.default('Transfer'),
   })
@@ -70,6 +77,11 @@ export const subscriptionSchema = z.object({
   accountId: z.string().length(36).optional().or(z.literal('')),
   categoryId: z.string().length(36).optional().or(z.literal('')),
 });
+
+/** From the phone, which names a category: one that does not exist yet is made. */
+const byName = { category: z.string().trim().min(1).max(80).optional() };
+export const namedTransactionSchema = transactionSchema.extend(byName);
+export const namedSubscriptionSchema = subscriptionSchema.extend(byName);
 
 export type AccountInput = z.infer<typeof accountSchema>;
 export type SubscriptionInput = z.infer<typeof subscriptionSchema>;
@@ -118,9 +130,14 @@ export type StatementImportInput = z.infer<typeof statementImportSchema>;
 /** A bill split with friends, or money borrowed. */
 export const splitSchema = z.object({
   people: z
-    .array(z.string().trim().min(1).max(80))
-    .min(1, 'Add at least one name')
-    .max(20, 'Split between at most 20 people'),
+    // Three names typed into one box are three people.
+    .preprocess(
+      (v) => (Array.isArray(v) ? v.flatMap((n) => (typeof n === 'string' ? namesIn(n) : n)) : v),
+      z
+        .array(z.string().trim().min(1).max(80))
+        .min(1, 'Add at least one name')
+        .max(20, 'Split between at most 20 people'),
+    ),
   amount: z.string().trim().min(1, 'Enter an amount').max(20),
   note: z.string().trim().max(120).optional(),
   /** `split`: equally, the user included. `they-owe`: the others owe all of it. */

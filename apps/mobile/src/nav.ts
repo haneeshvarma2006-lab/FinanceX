@@ -14,13 +14,14 @@ export type Screens = {
   SetRight: undefined;
   Goal: { id: string };
   AddHabit: undefined;
-  /** `text`: a bank's message shared to the app, to fill it in from. */
-  AddPayment: { text?: string } | undefined;
+  /** `text`: a bank's message shared to the app, to fill it in from. `payment`: one to correct. */
+  AddPayment: { text?: string; payment?: Transaction } | undefined;
   Import: undefined;
   Budgets: undefined;
   Budget: { budget?: Budget };
   Bills: undefined;
-  AddBill: undefined;
+  /** `bill`: one to change. */
+  AddBill: { bill?: Bill } | undefined;
   Bill: { bill: Bill };
   Notes: undefined;
   Note: { note?: Note };

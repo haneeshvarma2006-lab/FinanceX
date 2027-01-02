@@ -4,6 +4,8 @@ import * as productivityRepo from '@/modules/productivity/repository';
 import * as productivity from '@/modules/productivity/service';
 import * as financeRepo from '@/modules/finance/repository';
 import * as finance from '@/modules/finance/service';
+import { monthRange } from '@/modules/finance/insights';
+import { storyMonth } from '@/modules/review/story';
 import { moneyAhead, type Ahead } from '@/modules/finance/ahead';
 import * as tradingRepo from '@/modules/trading/repository';
 import { computeStrategyStats } from '@nestedflow/domain/trading';
@@ -61,6 +63,8 @@ export type TodaySnapshot = {
   };
   finance: {
     hasData: boolean;
+    /** Whether the month the story would tell has any payments. */
+    hasStory: boolean;
     currency: Currency;
     balanceMinor: bigint;
     incomeMinor: bigint;
@@ -100,6 +104,7 @@ export async function buildTodaySnapshot(
   const monthStart = startOfMonth(parseISO(today)).toISOString().slice(0, 10);
   const monthEnd = endOfMonth(parseISO(today)).toISOString().slice(0, 10);
   const dayStart = parseISO(today);
+  const told = monthRange(storyMonth(today));
 
   const [
     taskCounts,
@@ -114,6 +119,7 @@ export async function buildTodaySnapshot(
     focusMinutes,
     ahead,
     ious,
+    story,
   ] = await Promise.all([
     productivityRepo.taskCounts(userId, today, now),
     productivityRepo.listTasks(userId, {
@@ -132,6 +138,7 @@ export async function buildTodaySnapshot(
     productivityRepo.focusMinutesSince(userId, dayStart),
     moneyAhead(userId, baseCurrency, today),
     financeRepo.listOpenIous(userId),
+    financeRepo.totalsIn(userId, told.from, told.to, baseCurrency),
   ]);
 
   const goalProgress = goals.map((goal) => productivity.describeProgress(goal, today));
@@ -225,6 +232,7 @@ export async function buildTodaySnapshot(
     },
     finance: {
       hasData: accounts.length > 0,
+      hasStory: story.incomeMinor > 0n || story.expenseMinor > 0n,
       currency: baseCurrency as Currency,
       balanceMinor,
       incomeMinor: totals.incomeMinor,

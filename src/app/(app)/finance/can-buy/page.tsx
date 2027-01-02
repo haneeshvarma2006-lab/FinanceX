@@ -39,6 +39,7 @@ export default async function CanBuyPage() {
           days: ahead.days,
           usualPerDayMinor: ahead.usualPerDayMinor,
           usual,
+          leftTodayMinor: ahead.leftTodayMinor,
         }}
       />
       <p className="max-w-prose text-xs text-pretty text-text-muted">

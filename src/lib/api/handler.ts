@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { authenticateRequest } from '@/lib/auth/bearer';
-import { statusFor, type AppError, type Result } from '@/lib/result';
+import { issueMessage, statusFor, type AppError, type Result } from '@/lib/result';
 import type { User } from '@/modules/identity/schema';
 
 /**
@@ -147,7 +147,7 @@ export async function readBody<S extends z.ZodTypeAny>(
       ok: false,
       error: {
         kind: 'invalid',
-        message: issue?.message ?? 'That request is not valid.',
+        message: issue ? issueMessage(issue) : 'That request is not valid.',
         ...(issue?.path[0] ? { field: String(issue.path[0]) } : {}),
       },
     };

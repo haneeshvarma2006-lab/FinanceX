@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
+import { useNavigation, type RouteProp, type StaticScreenProps } from '@react-navigation/native';
 import CalendarClock from 'lucide-react-native/icons/calendar-clock';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import PiggyBank from 'lucide-react-native/icons/piggy-bank';
+import Pencil from 'lucide-react-native/icons/pencil';
 import Repeat from 'lucide-react-native/icons/repeat';
+import { usualAccount } from '@nestedflow/domain/finance';
 import { api, useApi, type Bill, type Budget, type Money } from '../api';
 import { categoryIcon, Ring, Tile } from '../art';
-import { budgetText, isoDay, money, plainNumber, shortDay, spentPercent } from '../format';
+import { budgetText, isoDay, money, shortDay, spentPercent } from '../format';
 import { feel, Rise } from '../motion';
 import type { Screens } from '../nav';
 import { useAccount } from '../session';
@@ -26,7 +28,7 @@ import {
   Text,
   useSave,
 } from '../ui';
-import { AmountField, categories, kindOf } from './finance';
+import { AmountField, categories, kindOf, typable } from './finance';
 
 export function BudgetsScreen() {
   const { navigate } = useNavigation();
@@ -90,7 +92,7 @@ export function BudgetScreen({ route }: StaticScreenProps<Screens['Budget']>) {
   const [category, setCategory] = useState(budget?.category ?? '');
   // Whole rupees need no `.00` to edit around. Every currency here has two decimals or none.
   const [amount, setAmount] = useState(() =>
-    budget ? plainNumber(money(budget.limitMinor, budget.currency).replace(/[^\d.]/g, '')) : '',
+    budget ? typable(budget.limitMinor, budget.currency) : '',
   );
   const form = useSave();
   const message = form.message('amount');
@@ -203,16 +205,20 @@ export function BillsScreen() {
   );
 }
 
-export function AddBillScreen() {
-  const { goBack } = useNavigation();
+export function AddBillScreen({ route }: { route: RouteProp<Screens, 'AddBill'> }) {
+  const { goBack, navigate } = useNavigation();
+  const old = route.params?.bill;
   const { user } = useAccount();
   const { data, error } = useApi<Money>('accounts');
-  const [name, setName] = useState('');
-  const [amount, setAmount] = useState('');
-  const [cadence, setCadence] = useState<Bill['cadence']>('monthly');
-  const [due, setDue] = useState(isoDay());
-  const [accountId, setAccount] = useState('');
-  const [category, setCategory] = useState('');
+  const [name, setName] = useState(old?.name ?? '');
+  const [amount, setAmount] = useState(old ? typable(old.amountMinor, old.currency) : '');
+  const [cadence, setCadence] = useState<Bill['cadence']>(old?.cadence ?? 'monthly');
+  const [due, setDue] = useState(old?.nextDueOn ?? isoDay());
+  const [picked, setAccount] = useState(old ? (old.accountId ?? '') : undefined);
+  const [chosen, setCategory] = useState<string>();
+  const accountId = picked ?? usualAccount(data?.accounts ?? [])?.id ?? '';
+  const category =
+    chosen ?? data?.categories.find((c) => old && c.id === old.categoryId)?.name ?? '';
   const form = useSave();
   const message = form.message('name', 'amount');
 
@@ -224,7 +230,7 @@ export function AddBillScreen() {
           busy={form.busy}
           onPress={() =>
             form.save(async () => {
-              await api('POST', 'recurring', {
+              await api(old ? 'PUT' : 'POST', `recurring${old ? `/${old.id}` : ''}`, {
                 name,
                 amount,
                 cadence,
@@ -233,7 +239,8 @@ export function AddBillScreen() {
                 ...(category ? { category } : {}),
               });
               feel.done();
-              goBack();
+              if (old) navigate('Bills', undefined, { pop: true });
+              else goBack();
             })
           }
         />
@@ -293,7 +300,7 @@ export function AddBillScreen() {
 
 export function BillScreen({ route }: StaticScreenProps<Screens['Bill']>) {
   const { bill } = route.params;
-  const { goBack } = useNavigation();
+  const { goBack, navigate } = useNavigation();
   const { data } = useApi<Money>('accounts');
   const form = useSave();
   const account = data?.accounts.find((a) => a.id === bill.accountId);
@@ -337,14 +344,27 @@ export function BillScreen({ route }: StaticScreenProps<Screens['Bill']>) {
           title={shortDay(bill.nextDueOn)}
           detail={`${bill.due}. ${often(bill.cadence)}.`}
         />
-        {account && (
+        {account ? (
           <Row
             left={<Tile icon={kindOf(account.kind).icon} size={40} />}
             title={account.name}
-            detail="The payment is saved here when you mark it paid."
+            detail="When you mark it paid, the payment is written down here. No money is sent."
           />
+        ) : (
+          data && (
+            <Row
+              title="No account"
+              detail="No payment is saved when you mark it paid. Change the bill to pick one."
+            />
+          )
         )}
       </Card>
+      <Button
+        kind="secondary"
+        label="Change this bill"
+        icon={Pencil}
+        onPress={() => navigate('AddBill', { bill })}
+      />
       <DeleteButton what="bill" name={bill.name} path={`recurring/${bill.id}`} />
     </FormScreen>
   );

@@ -4,7 +4,7 @@ const config: ExpoConfig = {
   name: 'Nested Flow',
   slug: 'nested-flow',
   scheme: 'nestedflow',
-  version: '1.4.3',
+  version: '1.5.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
@@ -12,7 +12,7 @@ const config: ExpoConfig = {
   android: {
     // Phones that have a build from before 1.3 only take an update with its old ID: see docs/MOBILE.md.
     package: process.env.APP_ID ?? 'dev.pages.nestedflow',
-    versionCode: 15,
+    versionCode: 16,
     allowBackup: false,
     // The template asks for these; the app uses none of them.
     blockedPermissions: [
@@ -25,6 +25,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-secure-store',
+    ['expo-local-authentication', { faceIDPermission: 'To open the app with your face.' }],
     [
       'expo-image-picker',
       {

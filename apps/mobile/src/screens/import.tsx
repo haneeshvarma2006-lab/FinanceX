@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import ArrowUpDown from 'lucide-react-native/icons/arrow-up-down';
 import Check from 'lucide-react-native/icons/check';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import FileUp from 'lucide-react-native/icons/file-up';
 import LockKeyhole from 'lucide-react-native/icons/lock-keyhole';
 import {
@@ -48,8 +49,9 @@ const counted = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`
 
 /** A bank statement, read on the phone, checked by the person, then saved in one go. */
 export function ImportScreen() {
-  const { goBack } = useNavigation();
-  const { data, error } = useApi<Money>('accounts');
+  const { goBack, navigate } = useNavigation();
+  const colors = useColors();
+  const { data, error, reload } = useApi<Money>('accounts');
   const [picked, setPicked] = useState('');
   const [file, setFile] = useState<StatementFile | null>(null);
   const [locked, setLocked] = useState(false);
@@ -104,7 +106,7 @@ export function ImportScreen() {
       await open(next, '');
     });
 
-  if (saved) {
+  if (saved && account) {
     return (
       <FormScreen footer={<Button label="Done" onPress={goBack} />}>
         <Card>
@@ -116,6 +118,15 @@ export function ImportScreen() {
                 ? `${saved.skipped} were already there, so they were left alone.`
                 : 'They count in your balance, budgets and spending from now on.'
             }
+          />
+        </Card>
+        <Card order={1}>
+          <Row
+            first
+            title="Does the balance match your bank?"
+            detail={`${account.name} now shows ${money(account.balanceMinor, account.currency as Currency)}. Tap to put it right.`}
+            right={<ChevronRight size={20} color={colors.textMuted} />}
+            onPress={() => navigate('SetRight')}
           />
         </Card>
       </FormScreen>
@@ -158,6 +169,7 @@ export function ImportScreen() {
           work.save(async () => {
             setSaved(await api('POST', 'imports', { accountId: account.id, rows }));
             feel.done();
+            await reload();
           })
         }
       />

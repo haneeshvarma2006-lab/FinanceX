@@ -56,6 +56,9 @@ export function BuyCheck({
             freeMinor: haveMinor - billsMinor,
             days: Math.min(366, Math.max(1, Math.trunc(Number(days)) || 1)),
             usualPerDayMinor: data?.usualPerDayMinor ? BigInt(data.usualPerDayMinor) : null,
+            // Not once they try other numbers: it is about their own.
+            leftTodayMinor:
+              data && Object.keys(typed).length === 0 ? BigInt(data.leftTodayMinor) : undefined,
           },
           currency,
           data?.favourite && {

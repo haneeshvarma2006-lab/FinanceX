@@ -42,7 +42,7 @@ export function useSession(session: Session | null, signedOut: () => void) {
 }
 
 export async function api<T>(
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
 ): Promise<T> {
@@ -157,6 +157,7 @@ export type Dashboard = {
   };
   finance: {
     hasData: boolean;
+    hasStory: boolean;
     currency: string;
     balanceMinor: Minor;
     incomeMinor: Minor;
@@ -280,6 +281,7 @@ export type Bill = {
   cadence: 'weekly' | 'monthly' | 'quarterly' | 'yearly';
   nextDueOn: string;
   accountId: string | null;
+  categoryId: string | null;
   /** `Due in 5 days`, `2 days overdue`. */
   due: string;
   daysLeft: number;

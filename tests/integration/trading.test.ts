@@ -4,6 +4,7 @@ import * as identity from '@/modules/identity/service';
 import { signUpSchema } from '@/modules/identity/validators';
 import * as repo from '@/modules/trading/repository';
 import * as trading from '@/modules/trading/service';
+import { executionSchema } from '@/modules/trading/validators';
 
 const ctx = { ip: '203.0.113.60', userAgent: 'vitest' };
 
@@ -68,6 +69,34 @@ describe('trade lifecycle', () => {
     expect(closed.value.trade.status).toBe('closed');
     expect(closed.value.trade.realizedPnlMinor).toBe(250000n);
     expect(closed.value.trade.closedAt).not.toBeNull();
+  });
+
+  it('refuses a fill that cannot have happened, and reads 1,725.50', async () => {
+    const { user, account } = await makeTrader();
+    const created = await trading.createTrade(user.id, {
+      tradingAccountId: account.id,
+      symbol: 'HDFCBANK',
+      assetClass: 'equity',
+      direction: 'short',
+    });
+    if (!created.ok) throw new Error('trade setup failed');
+    const fill = (side: 'buy' | 'sell', quantity: string, executedAt: string) =>
+      trading.addExecution(
+        user.id,
+        created.value.id,
+        executionSchema.parse({ side, quantity, price: '1,725.50', executedAt }),
+      );
+    const field = async (made: ReturnType<typeof fill>) => {
+      const result = await made;
+      return result.ok ? null : 'field' in result.error && result.error.field;
+    };
+    expect(await field(fill('buy', '40', '2026-09-02T10:00:00Z'))).toBe('quantity');
+    expect(await field(fill('sell', '40', '2999-01-01T10:00:00Z'))).toBe('executedAt');
+    expect(await field(fill('sell', '40', '2026-09-02T10:00:00Z'))).toBeNull();
+    expect(await field(fill('buy', '95', '2026-09-02T11:00:00Z'))).toBe('quantity');
+    expect(await field(fill('buy', '40', '2026-09-01T10:00:00Z'))).toBe('executedAt');
+    expect(await field(fill('buy', '15', '2026-09-02T11:00:00Z'))).toBeNull();
+    expect(await field(fill('buy', '26', '2026-09-02T12:00:00Z'))).toBe('quantity');
   });
 
   it('derives aggregates from executions rather than user input', async () => {

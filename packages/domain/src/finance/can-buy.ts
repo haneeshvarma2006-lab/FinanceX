@@ -1,6 +1,14 @@
 import { exponentOf, formatMoney, parseAmount, type Currency } from '../money';
 
-/** What a person can spend before their next money comes in, worked out by the server. */
+/**
+ * The big number on Today. Once today's share is spent it is what each day
+ * after gets: a bare "₹0" reads as having no money at all.
+ */
+export const todayFigure = (ahead: { leftTodayMinor: bigint; tomorrowMinor: bigint }) =>
+  ahead.leftTodayMinor > 0n || ahead.tomorrowMinor <= 0n
+    ? { minor: ahead.leftTodayMinor, label: 'left today' }
+    : { minor: ahead.tomorrowMinor, label: 'a day from tomorrow' };
+
 /** The line under "left today", in the same words on the website and the phone. */
 export function leftText(
   ahead: {
@@ -23,7 +31,7 @@ export function leftText(
     ahead.billsMinor > 0n ? ` ${roughly(ahead.billsMinor, currency)} kept for bills.` : '';
   if (ahead.leftTodayMinor > 0n) return end + bills;
   return ahead.tomorrowMinor > 0n
-    ? `Today's share is spent. ${roughly(ahead.tomorrowMinor, currency)} a day from tomorrow. ${end}`
+    ? `You have spent today's part. ${end}${bills}`
     : `Your bills need all of it. ${end}`;
 }
 
@@ -34,6 +42,8 @@ export type Room = {
   days: number;
   /** What they spend on an ordinary day, or null before there is enough to tell. */
   usualPerDayMinor: bigint | null;
+  /** What is left of today's share, when that is known. */
+  leftTodayMinor?: bigint;
 };
 
 export type Answer = {
@@ -47,13 +57,21 @@ export type Answer = {
 /**
  * Whether a price fits: no when it eats into the bills, tight when the days
  * after it would have less than an ordinary day takes, yes otherwise. Before
- * the ordinary day is known, half of what is free is the line.
+ * the ordinary day is known, half of what is free is the line, and `leanMinor`
+ * is the least a day can take.
  */
-export function canBuy(priceMinor: bigint, { freeMinor, days, usualPerDayMinor }: Room): Answer {
+export function canBuy(
+  priceMinor: bigint,
+  { freeMinor, days, usualPerDayMinor }: Room,
+  leanMinor = 0n,
+): Answer {
   const leftMinor = freeMinor - priceMinor;
   const perDayMinor = leftMinor > 0n ? leftMinor / BigInt(days) : 0n;
   if (leftMinor < 0n) return { verdict: 'no', leftMinor, perDayMinor };
-  const tight = usualPerDayMinor === null ? leftMinor < priceMinor : perDayMinor < usualPerDayMinor;
+  const tight =
+    usualPerDayMinor === null
+      ? leftMinor < priceMinor || perDayMinor < leanMinor
+      : perDayMinor < usualPerDayMinor;
   return { verdict: tight ? 'tight' : 'yes', leftMinor, perDayMinor };
 }
 
@@ -74,6 +92,9 @@ export function roughly(minor: bigint, currency: Currency): string {
   return formatMoney(whole, currency).replace(/\.00$/, '');
 }
 
+/** Food and a bus fare. shortcut: rupees only, add others when people use them. */
+const LEAN: Partial<Record<Currency, bigint>> = { INR: 200_00n };
+
 const TITLE = { yes: 'Yes, you can.', tight: 'You can, but it gets tight.', no: 'Not now.' };
 
 /** The answer in words. `usual` is what they often pay for, to say the price in. */
@@ -83,7 +104,7 @@ export function buyAdvice(
   currency: Currency,
   usual?: { name: string; averageMinor: bigint } | null,
 ): Answer & { title: string; text: string; same: string | null } {
-  const answer = canBuy(priceMinor, room);
+  const answer = canBuy(priceMinor, room, LEAN[currency]);
   const perDay = `${roughly(answer.perDayMinor, currency)} a day`;
   const days = room.days === 1 ? '1 day' : `${room.days} days`;
   const normal =
@@ -95,7 +116,11 @@ export function buyAdvice(
       ? room.freeMinor <= 0n
         ? 'What you have is already spoken for.'
         : `You would be ${roughly(-answer.leftMinor, currency)} short.`
-      : `You would have ${perDay} left for ${days}.${normal}`;
+      : `You would have ${perDay} left for ${days}.${normal}${
+          room.leftTodayMinor === 0n
+            ? " You have spent today's part, so this comes out of those days."
+            : ''
+        }`;
   const times = usual && usual.averageMinor > 0n ? priceMinor / usual.averageMinor : 0n;
   return {
     ...answer,

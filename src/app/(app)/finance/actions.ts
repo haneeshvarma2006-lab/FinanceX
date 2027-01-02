@@ -20,7 +20,8 @@ import {
 } from '@/modules/finance/validators';
 import { updateProfile } from '@/modules/identity/repository';
 import { todayFor } from '@/modules/dashboard/service';
-import type { Currency } from '@nestedflow/domain/money';
+import { readQuick, usualAccount } from '@nestedflow/domain/finance';
+import { formatMoney, parseAmount, type Currency } from '@nestedflow/domain/money';
 
 export async function createAccount(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
@@ -78,11 +79,46 @@ export async function createTransaction(_prev: FormState, formData: FormData): P
 
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };
 
-  const result = await finance.createTransaction(user.id, parsed.data);
+  const id = formData.get('id');
+  const result = id
+    ? await finance.updateTransaction(user.id, String(id), parsed.data)
+    : await finance.createTransaction(user.id, parsed.data);
   if (!result.ok) return toFormState(result.error);
 
-  revalidatePath('/finance');
-  return { message: 'Transaction recorded', tone: 'success' };
+  revalidatePath('/finance', 'layout');
+  revalidatePath('/today');
+  return { message: id ? 'Payment changed' : 'Transaction recorded', tone: 'success' };
+}
+
+/** `id`: the payment just saved, so that it can be taken back. */
+export type QuickState = FormState & { id?: string };
+
+/** "chai 20": one line, saved today in the account they use most. */
+export async function quickAdd(_prev: QuickState, formData: FormData): Promise<QuickState> {
+  const user = await requireUser();
+  const payment = readQuick(String(formData.get('text') ?? '').slice(0, 260));
+  if (!payment) return { message: 'Type a name and an amount, like: chai 20', tone: 'error' };
+  const account = usualAccount(await repo.listAccounts(user.id));
+  if (!account) return { message: 'Add an account first', tone: 'error' };
+
+  const result = await finance.createTransaction(user.id, {
+    ...payment,
+    accountId: account.id,
+    occurredOn: todayFor(user.timezone),
+  });
+  if (!result.ok) return { message: result.error.message, tone: 'error' };
+
+  revalidatePath('/finance', 'layout');
+  revalidatePath('/today');
+  const amount = formatMoney(
+    parseAmount(payment.amount, account.currency as Currency),
+    account.currency as Currency,
+  );
+  return {
+    message: `${payment.description}, ${amount}${payment.kind === 'income' ? ' in' : ''}. Saved in ${account.name}.`,
+    tone: 'success',
+    id: result.value.id,
+  };
 }
 
 export async function createTransfer(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -183,12 +219,18 @@ export async function addRecurring(_prev: FormState, formData: FormData): Promis
   });
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error.issues) };
 
-  const result = await finance.addRecurring(user.id, parsed.data, user.baseCurrency as Currency);
+  const id = formData.get('id');
+  const result = await finance.saveRecurring(
+    user.id,
+    parsed.data,
+    user.baseCurrency as Currency,
+    id ? String(id) : undefined,
+  );
   if (!result.ok) return toFormState(result.error);
 
   revalidatePath('/finance');
   revalidatePath('/today');
-  return { message: 'Recurring bill added', tone: 'success' };
+  return { message: id ? 'Bill changed' : 'Recurring bill added', tone: 'success' };
 }
 
 export async function payRecurring(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -203,7 +245,9 @@ export async function payRecurring(_prev: FormState, formData: FormData): Promis
   revalidatePath('/finance');
   revalidatePath('/today');
   return {
-    message: result.value.recorded ? 'Paid and recorded' : 'Marked paid',
+    message: result.value.recorded
+      ? 'Paid, and saved as a payment'
+      : 'Marked paid. No payment was saved, as this bill has no account.',
     tone: 'success',
   };
 }
@@ -221,10 +265,7 @@ export async function deleteRecurring(_prev: FormState, formData: FormData): Pro
 export async function splitAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
   const parsed = splitSchema.safeParse({
-    people: String(formData.get('people') ?? '')
-      .split(',')
-      .map((name) => name.trim())
-      .filter(Boolean),
+    people: [String(formData.get('people') ?? '')],
     amount: formData.get('amount'),
     note: formData.get('note') || undefined,
     how: formData.get('how'),

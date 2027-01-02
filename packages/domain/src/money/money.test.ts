@@ -51,10 +51,12 @@ describe('parseAmount', () => {
     expect(() => parseAmount('.', 'INR')).toThrow(MoneyParseError);
   });
 
-  it('survives values that exceed Number.MAX_SAFE_INTEGER', () => {
-    const huge = '99999999999999999.99';
-    expect(parseAmount(huge, 'INR')).toBe(9999999999999999999n);
-    expect(toDecimalString(parseAmount(huge, 'INR'), 'INR')).toBe(huge);
+  it('is exact up to the largest amount, and says so above it', () => {
+    const most = '100000000000.00';
+    expect(toDecimalString(parseAmount(most, 'INR'), 'INR')).toBe(most);
+    // The database hands sums back as JavaScript numbers, which stop being exact at 2^53.
+    expect(() => parseAmount('100000000000.01', 'INR')).toThrow('too large');
+    expect(() => parseAmount('99999999999999999', 'INR')).toThrow('too large');
   });
 });
 

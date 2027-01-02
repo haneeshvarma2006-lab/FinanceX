@@ -1,9 +1,11 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useState, type ReactNode } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
 import { Field, FormAlert, SelectField } from '@/components/ui/form';
+import { usualAccount } from '@nestedflow/domain/finance';
 import { SUPPORTED_CURRENCIES } from '@nestedflow/domain/money';
 import { ACCOUNT_KINDS } from '@/modules/finance/validators';
 import {
@@ -32,6 +34,8 @@ function Status({ state }: { state: FormState }) {
 
 export function AddAccountForm({ defaultCurrency }: { defaultCurrency: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createAccount, {});
+  const [kind, setKind] = useState('bank');
+  const owed = kind === 'card' || kind === 'loan';
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
@@ -40,7 +44,13 @@ export function AddAccountForm({ defaultCurrency }: { defaultCurrency: string })
       <Field label="Name" name="name" required maxLength={120} error={state.fieldErrors?.name} />
 
       <div className="grid grid-cols-2 gap-4">
-        <SelectField label="Type" name="kind" defaultValue="bank" error={state.fieldErrors?.kind}>
+        <SelectField
+          label="Type"
+          name="kind"
+          value={kind}
+          onChange={(e) => setKind(e.target.value)}
+          error={state.fieldErrors?.kind}
+        >
           {ACCOUNT_KINDS.map((kind) => (
             <option key={kind} value={kind}>
               {kind[0]!.toUpperCase() + kind.slice(1)}
@@ -63,11 +73,15 @@ export function AddAccountForm({ defaultCurrency }: { defaultCurrency: string })
       </div>
 
       <Field
-        label="Opening balance"
+        label={owed ? 'What you owe on it now' : 'Money in it now'}
         name="openingBalance"
         defaultValue="0"
         inputMode="decimal"
-        hint="What the account holds today. Leave at 0 if you are starting fresh."
+        hint={
+          owed
+            ? 'It is taken off your money, not added to it.'
+            : 'What your bank app says today, or what is in your wallet.'
+        }
         error={state.fieldErrors?.openingBalance}
       />
 
@@ -82,23 +96,36 @@ export function AddTransactionForm({
   accounts,
   categories,
   today,
+  payment,
 }: {
   accounts: Account[];
   categories: Category[];
   /** The person's own calendar day. */
   today: string;
+  /** One that exists, to correct. */
+  payment?: {
+    id: string;
+    description: string;
+    amount: string;
+    kind: string;
+    accountId: string;
+    categoryId: string | null;
+    occurredOn: string;
+  };
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTransaction, {});
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <Status state={state} />
+      {payment && <input type="hidden" name="id" value={payment.id} />}
 
       <Field
         label="Description"
         name="description"
         required
         maxLength={240}
+        defaultValue={payment?.description}
         error={state.fieldErrors?.description}
       />
 
@@ -106,7 +133,7 @@ export function AddTransactionForm({
         <SelectField
           label="Type"
           name="kind"
-          defaultValue="expense"
+          defaultValue={payment?.kind ?? 'expense'}
           error={state.fieldErrors?.kind}
         >
           <option value="expense">Expense</option>
@@ -119,12 +146,18 @@ export function AddTransactionForm({
           required
           inputMode="decimal"
           placeholder="0.00"
+          defaultValue={payment?.amount}
           error={state.fieldErrors?.amount}
         />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label="Account" name="accountId" error={state.fieldErrors?.accountId}>
+        <SelectField
+          label="Account"
+          name="accountId"
+          defaultValue={payment?.accountId}
+          error={state.fieldErrors?.accountId}
+        >
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -132,8 +165,13 @@ export function AddTransactionForm({
           ))}
         </SelectField>
 
-        <SelectField label="Category" name="categoryId" error={state.fieldErrors?.categoryId}>
-          <option value="">Uncategorised</option>
+        <SelectField
+          label="Category"
+          name="categoryId"
+          defaultValue={payment?.categoryId ?? ''}
+          error={state.fieldErrors?.categoryId}
+        >
+          <option value="">{payment ? 'Not sorted' : 'Choose for me'}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name} ({c.kind})
@@ -146,13 +184,13 @@ export function AddTransactionForm({
         label="Date"
         name="occurredOn"
         type="date"
-        defaultValue={today}
+        defaultValue={payment?.occurredOn ?? today}
         required
         error={state.fieldErrors?.occurredOn}
       />
 
       <Button type="submit" loading={pending} className="mt-1 w-full sm:w-auto sm:self-start">
-        Record transaction
+        {payment ? 'Save changes' : 'Record transaction'}
       </Button>
     </form>
   );
@@ -222,8 +260,11 @@ export function AddTransferForm({
   );
 }
 
-export function DeleteTransactionButton({ id }: { id: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(deleteTransaction, {});
+export function DeleteButton({ id, bill }: { id: string; /** Its name. */ bill?: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    bill ? deleteRecurring : deleteTransaction,
+    {},
+  );
   const [confirming, setConfirming] = useState(false);
 
   if (!confirming) {
@@ -232,7 +273,7 @@ export function DeleteTransactionButton({ id }: { id: string }) {
         type="button"
         variant="ghost"
         size="sm"
-        aria-label="Delete transaction"
+        aria-label={bill ? `Remove ${bill}` : 'Delete transaction'}
         title="Delete"
         onClick={() => setConfirming(true)}
       >
@@ -334,21 +375,34 @@ export function AddRecurringForm({
   accounts,
   categories,
   today: day,
+  bill,
 }: {
-  accounts: Account[];
+  accounts: (Account & { kind: string })[];
   categories: Category[];
   today: string;
+  /** One that exists, to change. */
+  bill?: {
+    id: string;
+    name: string;
+    amount: string;
+    cadence: string;
+    nextDueOn: string;
+    accountId: string | null;
+    categoryId: string | null;
+  };
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addRecurring, {});
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <Status state={state} />
+      {bill && <input type="hidden" name="id" value={bill.id} />}
       <Field
         label="What is it?"
         name="name"
         required
         maxLength={120}
+        defaultValue={bill?.name}
         placeholder="Netflix, rent, phone bill, gym…"
         error={state.fieldErrors?.name}
       />
@@ -359,9 +413,10 @@ export function AddRecurringForm({
           required
           inputMode="decimal"
           placeholder="649"
+          defaultValue={bill?.amount}
           error={state.fieldErrors?.amount}
         />
-        <SelectField label="How often" name="cadence" defaultValue="monthly">
+        <SelectField label="How often" name="cadence" defaultValue={bill?.cadence ?? 'monthly'}>
           {(Object.keys(CADENCE_LABEL) as Cadence[]).map((c) => (
             <option key={c} value={c}>
               {CADENCE_LABEL[c]}
@@ -373,7 +428,7 @@ export function AddRecurringForm({
         label="Next due"
         name="nextDueOn"
         type="date"
-        defaultValue={day}
+        defaultValue={bill?.nextDueOn ?? day}
         required
         error={state.fieldErrors?.nextDueOn}
       />
@@ -381,6 +436,7 @@ export function AddRecurringForm({
         <SelectField
           label="Paid from"
           name="accountId"
+          defaultValue={bill ? (bill.accountId ?? '') : usualAccount(accounts)?.id}
           hint={
             accounts.length
               ? 'Marking the bill paid records the expense here.'
@@ -395,7 +451,12 @@ export function AddRecurringForm({
             </option>
           ))}
         </SelectField>
-        <SelectField label="Category" name="categoryId" error={state.fieldErrors?.categoryId}>
+        <SelectField
+          label="Category"
+          name="categoryId"
+          defaultValue={bill?.categoryId ?? ''}
+          error={state.fieldErrors?.categoryId}
+        >
           <option value="">Uncategorised</option>
           {categories
             .filter((c) => c.kind === 'expense')
@@ -407,18 +468,36 @@ export function AddRecurringForm({
         </SelectField>
       </div>
       <Button type="submit" loading={pending} className="mt-1 w-full sm:w-auto sm:self-start">
-        Add recurring bill
+        {bill ? 'Save changes' : 'Add recurring bill'}
       </Button>
     </form>
   );
 }
 
-export function RecurringActions({ id, name }: { id: string; name: string }) {
+export function RecurringActions({
+  id,
+  name,
+  children,
+}: {
+  id: string;
+  name: string;
+  children?: ReactNode;
+}) {
   const [payState, pay, paying] = useActionState<FormState, FormData>(payRecurring, {});
-  const [, remove, removing] = useActionState<FormState, FormData>(deleteRecurring, {});
 
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+      {payState.message && (
+        <p
+          role="status"
+          className={cn(
+            'basis-full text-right text-xs',
+            payState.tone === 'error' ? 'text-negative' : 'text-text-secondary',
+          )}
+        >
+          {payState.message}
+        </p>
+      )}
       <form action={pay}>
         <input type="hidden" name="id" value={id} />
         <Button
@@ -427,24 +506,13 @@ export function RecurringActions({ id, name }: { id: string; name: string }) {
           size="sm"
           loading={paying}
           aria-label={`Mark ${name} paid`}
-          title={payState.message}
         >
           <Check aria-hidden className="size-3.5" />
           Paid
         </Button>
       </form>
-      <form action={remove}>
-        <input type="hidden" name="id" value={id} />
-        <Button
-          type="submit"
-          variant="ghost"
-          size="sm"
-          loading={removing}
-          aria-label={`Remove ${name}`}
-        >
-          <Trash2 aria-hidden className="size-3.5" />
-        </Button>
-      </form>
+      {children}
+      <DeleteButton id={id} bill={name} />
     </div>
   );
 }

@@ -257,7 +257,7 @@ export default async function InsightsPage({
               <div className="grid grid-cols-2 divide-x divide-border-subtle">
                 <Figure label="Came in" value={money(totals.incomeMinor)} tone="positive" />
                 <Figure
-                  label={totals.incomeMinor >= spent ? 'Left over' : 'Overspent'}
+                  label={totals.incomeMinor >= spent ? 'Left over' : 'Out more than in'}
                   value={money(
                     totals.incomeMinor >= spent
                       ? totals.incomeMinor - spent

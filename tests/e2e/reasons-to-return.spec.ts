@@ -42,7 +42,7 @@ test('today says what is left, and the numbers behind it can be put right', asyn
   await expect(page.getByText('₹1,000', { exact: false }).first()).toBeVisible();
   await expect(page.getByText('left today')).toBeVisible();
   await expect(page.getByText('Counted for the next 30 days.')).toBeVisible();
-  await page.getByRole('link', { name: 'Set your payday' }).click();
+  await page.getByRole('link', { name: 'Fix my numbers' }).click();
   await page.getByLabel(/What day of the month/).fill('1');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Your numbers are counted again')).toBeVisible();

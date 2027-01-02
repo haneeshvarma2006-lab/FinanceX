@@ -126,6 +126,71 @@ describe('what the phone app needs', () => {
     expect((await list(token)).items).toEqual([]);
   });
 
+  it('corrects a payment and a bill, keeping what was not changed', async () => {
+    const token = await join('a@example.com');
+    const stranger = await join('b@example.com');
+    const { data: account } = await call(accounts.POST, token, bank);
+    const chai = {
+      accountId: account.id,
+      kind: 'expense',
+      amount: '200',
+      description: 'Chai',
+      occurredOn: '2026-12-24',
+    };
+    const { data: paid } = await call(transactions.POST, token, { ...chai, notes: 'bank line' });
+    // Nobody chose a category, so its name did.
+    const { data: shown } = await call(accounts.GET, token);
+    expect(shown.categories).toEqual([{ id: paid.categoryId, name: 'Food' }]);
+
+    const right = { ...chai, amount: '20', occurredOn: '2026-12-23', category: 'Snacks' };
+    expect((await call(transaction.PUT, stranger, right, paid.id)).status).toBe(404);
+    expect((await call(transaction.PUT, token, { ...right, amount: '0' }, paid.id)).status).toBe(
+      422,
+    );
+    const { data: fixed } = await call(transaction.PUT, token, right, paid.id);
+    expect(fixed).toMatchObject({
+      id: paid.id,
+      amountMinor: '-2000',
+      occurredOn: '2026-12-23',
+      notes: 'bank line',
+    });
+    expect((await call(accounts.GET, token)).data.accounts[0].balanceMinor).toBe('98000');
+
+    const wrong = async (body: object) =>
+      (await call(transactions.POST, token, { ...chai, ...body })).data.error;
+    // Money that has not come in yet is not money to spend.
+    expect((await wrong({ occurredOn: '2999-01-12' })).field).toBe('occurredOn');
+    expect((await wrong({ amount: '99999999999999999' })).message).toBe('That amount is too large');
+    expect((await wrong({ description: 'x'.repeat(300) })).message).toBe(
+      'Use at most 240 characters',
+    );
+
+    const rent = { name: 'Rent', amount: '900', cadence: 'monthly', nextDueOn: '2027-01-05' };
+    const { data: due } = await call(bills.POST, token, rent);
+    const more = { ...rent, amount: '950', accountId: account.id };
+    expect((await call(bill.PUT, stranger, { ...rent, amount: '1' }, due.id)).status).toBe(404);
+    expect((await call(bill.PUT, token, more, due.id)).data).toMatchObject({
+      id: due.id,
+      amountMinor: '95000',
+      accountId: account.id,
+    });
+  });
+
+  it('counts three names typed into one box as three people', async () => {
+    const token = await join('a@example.com');
+    const split = { people: ['Arjun, Sai and Imran'], amount: '400', how: 'split' };
+    await call(friends.POST, token, split);
+    const { data } = await call(friends.GET, token);
+    expect(data.open.map((i: { person: string }) => i.person).sort()).toEqual([
+      'Arjun',
+      'Imran',
+      'Sai',
+    ]);
+    expect((await call(friends.POST, token, { ...split, people: [' , '] })).data.error.field).toBe(
+      'people',
+    );
+  });
+
   it('gives an address that saves payments until it is turned off', async () => {
     const token = await join('a@example.com');
     const { data: account } = await call(accounts.POST, token, bank);
@@ -308,14 +373,17 @@ describe('what the phone app needs', () => {
       const headers = { authorization: `Bearer ${who}` };
       return (await route(new Request(url, { headers }), { params: Promise.resolve({}) })).json();
     };
-    const pay = (who: string, accountId: string, description: string, occurredOn: string) =>
-      call(transactions.POST as Route, who, {
+    const pay = async (who: string, accountId: string, description: string, occurredOn: string) => {
+      const { data } = await call(transactions.POST as Route, who, {
         accountId,
         kind: 'expense',
         amount: '10',
         description,
         occurredOn,
       });
+      // As if it had come in with a name nobody knew.
+      await call(transaction.PATCH as Route, who, { category: null }, data.id);
+    };
     const { data: mine } = await call(accounts.POST as Route, token, bank);
     const { data: theirs } = await call(accounts.POST as Route, other, bank);
     await pay(token, mine.id, 'Ravi Mart Stores', '2026-12-02');

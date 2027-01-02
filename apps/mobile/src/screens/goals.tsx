@@ -138,7 +138,7 @@ export function AddGoalScreen({ route }: { route: RouteProp<Screens, 'AddGoal'> 
   const form = useSave();
 
   const ways = data?.accounts.length ? WAYS : WAYS.slice(1);
-  const way = ways.find(({ value }) => value === picked) ?? ways[0]!;
+  const way = ways.find(({ value }) => value === picked) ?? WAYS[1]!;
   const account = data?.accounts.find(({ id }) => id === pickedAccount) ?? data?.accounts[0];
   const follows = way.value === 'account';
   const targetDate = months && monthsAfter(isoDay(), Number(months));

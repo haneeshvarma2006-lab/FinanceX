@@ -1,5 +1,6 @@
 export * from './alert';
 export * from './categorize';
+export * from './quick';
 export * from './receipt';
 export * from './review';
 export * from './sample';

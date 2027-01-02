@@ -61,6 +61,7 @@ import {
   TradeScreen,
   TradingScreen,
 } from './screens/trading';
+import { lock, LockCover } from './lock';
 import { SessionContext } from './session';
 import { TabBar } from './tab-bar';
 import { font, useColors } from './theme';
@@ -144,6 +145,7 @@ export default function App() {
     // This phone stops saving payments to an account nobody here is signed in to.
     alerts?.stop();
     widget?.clear();
+    lock.clear();
     void SecureStore.deleteItemAsync(KEY);
     setSession(null);
   }, []);
@@ -161,162 +163,171 @@ export default function App() {
       <StatusBar style={dark ? 'light' : 'dark'} />
       <SessionContext value={{ user: session?.user ?? null, signIn, signOut, forget }}>
         {session ? (
-          <NavigationContainer
-            linking={LINKS}
-            theme={{
-              ...base,
-              colors: {
-                ...base.colors,
-                primary: colors.accentBrand,
-                background: colors.surfaceSunken,
-                card: colors.surfaceRaised,
-                text: colors.textPrimary,
-                border: colors.borderSubtle,
-              },
-            }}
-          >
-            <Stack.Navigator
-              screenOptions={{
-                headerTitleStyle: { fontFamily: font.semibold, fontSize: 18 },
-                headerShadowVisible: false,
-                headerStyle: { backgroundColor: colors.surfaceSunken },
-                headerBackButtonDisplayMode: 'minimal',
-                headerTintColor: colors.textPrimary,
-                headerTitleAlign: 'center',
+          <>
+            <NavigationContainer
+              linking={LINKS}
+              theme={{
+                ...base,
+                colors: {
+                  ...base.colors,
+                  primary: colors.accentBrand,
+                  background: colors.surfaceSunken,
+                  card: colors.surfaceRaised,
+                  text: colors.textPrimary,
+                  border: colors.borderSubtle,
+                },
               }}
             >
-              <Stack.Screen
-                name="Tabs"
-                component={Tabs}
-                options={{
-                  headerShown: false,
-                  // An iPhone asks the page, not <StatusBar>, and every tab opens on cobalt.
-                  ...(Platform.OS === 'ios' && { statusBarStyle: 'light' }),
+              <Stack.Navigator
+                screenOptions={{
+                  headerTitleStyle: { fontFamily: font.semibold, fontSize: 18 },
+                  headerShadowVisible: false,
+                  headerStyle: { backgroundColor: colors.surfaceSunken },
+                  headerBackButtonDisplayMode: 'minimal',
+                  headerTintColor: colors.textPrimary,
+                  headerTitleAlign: 'center',
                 }}
-              />
-              <Stack.Screen
-                name="AddTask"
-                component={AddTaskScreen}
-                options={{ title: 'Add a task', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: 'Goals' }} />
-              <Stack.Screen name="Goal" component={GoalScreen} options={{ title: 'Goal' }} />
-              <Stack.Screen
-                name="AddGoal"
-                component={AddGoalScreen}
-                options={{ title: 'Set a goal', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="CanBuy"
-                component={CanBuyScreen}
-                options={{ title: 'Can I buy it?', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="SetRight"
-                component={SetRightScreen}
-                options={{ title: 'Fix my numbers', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="Friends"
-                component={FriendsScreen}
-                options={{ title: 'Friends' }}
-              />
-              <Stack.Screen
-                name="Split"
-                component={SplitScreen}
-                options={{ title: 'Split a bill', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="Story"
-                component={StoryScreen}
-                options={{
-                  headerShown: false,
-                  animation: 'fade_from_bottom',
-                  ...(Platform.OS === 'ios' && { statusBarStyle: 'light' }),
-                }}
-              />
-              <Stack.Screen
-                name="City"
-                component={CityScreen}
-                options={{ title: 'Weather', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="AddHabit"
-                component={AddHabitScreen}
-                options={{ title: 'Start a habit', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="Budgets"
-                component={BudgetsScreen}
-                options={{ title: 'Budgets' }}
-              />
-              <Stack.Screen
-                name="Budget"
-                component={BudgetScreen}
-                options={{ title: 'Monthly limit', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen name="Bills" component={BillsScreen} options={{ title: 'Bills' }} />
-              <Stack.Screen
-                name="AddBill"
-                component={AddBillScreen}
-                options={{ title: 'Add a bill', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen name="Bill" component={BillScreen} options={{ title: 'Bill' }} />
-              <Stack.Screen name="Notes" component={NotesScreen} options={{ title: 'Notes' }} />
-              <Stack.Screen name="Note" component={NoteScreen} options={{ title: 'Note' }} />
-              <Stack.Screen
-                name="AddPayment"
-                component={AddPaymentScreen}
-                options={{ title: 'Add a payment', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="Import"
-                component={ImportScreen}
-                options={{ title: 'Import a statement' }}
-              />
-              <Stack.Screen
-                name="Payment"
-                component={PaymentScreen}
-                options={{ title: 'Payment' }}
-              />
-              <Stack.Screen
-                name="Payments"
-                component={PaymentsScreen}
-                options={({ route }) => ({ title: route.params?.title ?? 'Payments' })}
-              />
-              <Stack.Screen
-                name="Sort"
-                component={SortScreen}
-                options={{ title: 'Sort payments' }}
-              />
-              <Stack.Screen
-                name="AddAccount"
-                component={AddAccountScreen}
-                options={{ title: 'Add an account', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="AutoTracking"
-                component={AutoTrackingScreen}
-                options={{ title: 'Auto tracking' }}
-              />
-              <Stack.Screen
-                name="AddTradingAccount"
-                component={AddTradingAccountScreen}
-                options={{ title: 'Add a trading account', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen
-                name="AddTrade"
-                component={AddTradeScreen}
-                options={{ title: 'Add a trade', animation: 'slide_from_bottom' }}
-              />
-              <Stack.Screen name="Trade" component={TradeScreen} options={{ title: 'Trade' }} />
-              <Stack.Screen
-                name="DeleteAccount"
-                component={DeleteAccountScreen}
-                options={{ title: 'Delete account' }}
-              />
-            </Stack.Navigator>
-          </NavigationContainer>
+              >
+                <Stack.Screen
+                  name="Tabs"
+                  component={Tabs}
+                  options={{
+                    headerShown: false,
+                    // An iPhone asks the page, not <StatusBar>, and every tab opens on cobalt.
+                    ...(Platform.OS === 'ios' && { statusBarStyle: 'light' }),
+                  }}
+                />
+                <Stack.Screen
+                  name="AddTask"
+                  component={AddTaskScreen}
+                  options={{ title: 'Add a task', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: 'Goals' }} />
+                <Stack.Screen name="Goal" component={GoalScreen} options={{ title: 'Goal' }} />
+                <Stack.Screen
+                  name="AddGoal"
+                  component={AddGoalScreen}
+                  options={{ title: 'Set a goal', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen
+                  name="CanBuy"
+                  component={CanBuyScreen}
+                  options={{ title: 'Can I buy it?', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen
+                  name="SetRight"
+                  component={SetRightScreen}
+                  options={{ title: 'Fix my numbers', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen
+                  name="Friends"
+                  component={FriendsScreen}
+                  options={{ title: 'Friends' }}
+                />
+                <Stack.Screen
+                  name="Split"
+                  component={SplitScreen}
+                  options={{ title: 'Split a bill', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen
+                  name="Story"
+                  component={StoryScreen}
+                  options={{
+                    headerShown: false,
+                    animation: 'fade_from_bottom',
+                    ...(Platform.OS === 'ios' && { statusBarStyle: 'light' }),
+                  }}
+                />
+                <Stack.Screen
+                  name="City"
+                  component={CityScreen}
+                  options={{ title: 'Weather', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen
+                  name="AddHabit"
+                  component={AddHabitScreen}
+                  options={{ title: 'Start a habit', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen
+                  name="Budgets"
+                  component={BudgetsScreen}
+                  options={{ title: 'Budgets' }}
+                />
+                <Stack.Screen
+                  name="Budget"
+                  component={BudgetScreen}
+                  options={{ title: 'Monthly limit', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen name="Bills" component={BillsScreen} options={{ title: 'Bills' }} />
+                <Stack.Screen
+                  name="AddBill"
+                  component={AddBillScreen}
+                  options={({ route }) => ({
+                    title: route.params?.bill ? 'Change this bill' : 'Add a bill',
+                    animation: 'slide_from_bottom',
+                  })}
+                />
+                <Stack.Screen name="Bill" component={BillScreen} options={{ title: 'Bill' }} />
+                <Stack.Screen name="Notes" component={NotesScreen} options={{ title: 'Notes' }} />
+                <Stack.Screen name="Note" component={NoteScreen} options={{ title: 'Note' }} />
+                <Stack.Screen
+                  name="AddPayment"
+                  component={AddPaymentScreen}
+                  options={({ route }) => ({
+                    title: route.params?.payment ? 'Change this payment' : 'Add a payment',
+                    animation: 'slide_from_bottom',
+                  })}
+                />
+                <Stack.Screen
+                  name="Import"
+                  component={ImportScreen}
+                  options={{ title: 'Import a statement' }}
+                />
+                <Stack.Screen
+                  name="Payment"
+                  component={PaymentScreen}
+                  options={{ title: 'Payment' }}
+                />
+                <Stack.Screen
+                  name="Payments"
+                  component={PaymentsScreen}
+                  options={({ route }) => ({ title: route.params?.title ?? 'Payments' })}
+                />
+                <Stack.Screen
+                  name="Sort"
+                  component={SortScreen}
+                  options={{ title: 'Sort payments' }}
+                />
+                <Stack.Screen
+                  name="AddAccount"
+                  component={AddAccountScreen}
+                  options={{ title: 'Add an account', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen
+                  name="AutoTracking"
+                  component={AutoTrackingScreen}
+                  options={{ title: 'Auto tracking' }}
+                />
+                <Stack.Screen
+                  name="AddTradingAccount"
+                  component={AddTradingAccountScreen}
+                  options={{ title: 'Add a trading account', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen
+                  name="AddTrade"
+                  component={AddTradeScreen}
+                  options={{ title: 'Add a trade', animation: 'slide_from_bottom' }}
+                />
+                <Stack.Screen name="Trade" component={TradeScreen} options={{ title: 'Trade' }} />
+                <Stack.Screen
+                  name="DeleteAccount"
+                  component={DeleteAccountScreen}
+                  options={{ title: 'Delete account' }}
+                />
+              </Stack.Navigator>
+            </NavigationContainer>
+            <LockCover signOut={() => void signOut()} />
+          </>
         ) : (
           <AuthScreen />
         )}

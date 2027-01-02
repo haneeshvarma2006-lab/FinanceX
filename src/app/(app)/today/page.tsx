@@ -15,6 +15,7 @@ import { remindDueBills } from '@/modules/finance/service';
 import { daysUntil, dueLabel } from '@/modules/finance/recurring';
 import { formatMoney, type Currency } from '@nestedflow/domain/money';
 import { buildWealth } from '@/modules/dashboard/wealth';
+import { QuickAdd } from '../finance/quick-add';
 import { TodaySky } from './today-sky';
 import { WealthPanel } from './wealth-panel';
 import { brand } from '@/lib/brand';
@@ -215,7 +216,9 @@ export default async function TodayPage() {
         currency={finance.currency as Currency}
         ahead={finance.ahead}
         hasMoney={finance.hasData}
+        hasStory={finance.hasStory}
       />
+      {finance.hasData && <QuickAdd />}
 
       {/* In the order a person asks: what needs me, what do I do today, how is
           my money. Then the areas in detail. One column on a phone. */}

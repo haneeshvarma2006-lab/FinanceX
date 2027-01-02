@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Alert, Share, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import HandCoins from 'lucide-react-native/icons/hand-coins';
 import Plus from 'lucide-react-native/icons/plus';
 import Send from 'lucide-react-native/icons/send';
-import { reminder, typedAmount } from '@nestedflow/domain/finance';
+import { namesIn, reminder, typedAmount } from '@nestedflow/domain/finance';
 import { allocate, type Currency } from '@nestedflow/domain/money';
 import { api, messageOf, useApi, type Friends, type Iou } from '../api';
 import { Tile, toneOf } from '../art';
@@ -12,6 +13,7 @@ import { money, shortDay } from '../format';
 import { feel } from '../motion';
 import { celebrate } from '../party';
 import { useAccount } from '../session';
+import { useColors } from '../theme';
 import {
   Button,
   Card,
@@ -33,6 +35,7 @@ const size = (minor: bigint) => String(minor < 0n ? -minor : minor);
 /** Who owes whom. A payment that matches ticks itself off on the server. */
 export function FriendsScreen() {
   const { navigate } = useNavigation();
+  const colors = useColors();
   const { data, error, reload } = useApi<Friends>('friends');
   const change = useSave();
   const [upiId, setUpiId] = useState<string>();
@@ -126,7 +129,12 @@ export function FriendsScreen() {
                   (BigInt(iou.amountMinor) < 0n && total > 0n ? ', you owe this' : '') +
                   (iou.saidPaidOn ? ', says it is paid' : '')
                 }
-                right={<Text>{money(size(BigInt(iou.amountMinor)), currency)}</Text>}
+                right={
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text>{money(size(BigInt(iou.amountMinor)), currency)}</Text>
+                    <Ellipsis size={20} color={colors.textMuted} />
+                  </View>
+                }
                 onPress={() => ask(iou)}
               />
             ))}
@@ -210,7 +218,12 @@ export function FriendsScreen() {
                 .filter(Boolean)
                 .join(', ')}
               right={
-                <Text tone="textMuted">{money(size(BigInt(iou.amountMinor)), iou.currency)}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Text tone="textMuted">{money(size(BigInt(iou.amountMinor)), iou.currency)}</Text>
+                  <Text size="small" weight="semibold" tone="accentBrand">
+                    Undo
+                  </Text>
+                </View>
               }
               onPress={() => undo(iou)}
             />
@@ -236,8 +249,8 @@ export function SplitScreen() {
   const form = useSave();
 
   /** A name still in the box counts: nobody should have to press Add first. */
-  const everyone = [...people, name.trim()].filter(
-    (one, i, all) => one && all.findIndex((o) => o.toLowerCase() === one.toLowerCase()) === i,
+  const everyone = [...people, ...namesIn(name)].filter(
+    (one, i, all) => all.findIndex((o) => o.toLowerCase() === one.toLowerCase()) === i,
   );
   const add = () => {
     setPeople(everyone);
@@ -295,7 +308,8 @@ export function SplitScreen() {
           onChangeText={setName}
           onSubmitEditing={add}
           submitBehavior="submit"
-          placeholder="Name, as it shows when they pay you"
+          placeholder="Arjun, Sai, Imran"
+          hint="More than one: put a comma between. Use the name you see when they pay you."
           autoCapitalize="words"
           maxLength={80}
           error={form.at('people')}

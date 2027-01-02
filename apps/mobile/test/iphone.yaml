@@ -18,7 +18,9 @@ appId: dev.pages.nestedflow
 - inputText: iphone@example.com
 - tapOn: { text: Password, index: 1 }
 # iPhone offers a password of its own first. The sheet is the system's, so it is closed by its place.
+# It comes up late on a busy machine, so this waits for a word that never shows.
 - waitForAnimationToEnd
+- extendedWaitUntil: { visible: Nothing says this, timeout: 5000, optional: true }
 - takeScreenshot: 02-password
 - tapOn: { point: '91%,58%' }
 - waitForAnimationToEnd

@@ -145,7 +145,7 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'Groceries',
-    /\b(bigbasket|bbnow|innovative retail|blinkit|blink commerce|grofers|zepto|kiranakart|licious|freshtohome|otipy|dunzo|flipkart minutes|instamart|dmart|avenue supermarts|jiomart|reliance fresh|reliance smart|smart bazaar|more retail|more supermarket|spencer|natures basket|ratnadeep|milkbasket|country delight|supermarket|hypermarket|grocer|kirana|provision|supermar|general store|departmental store|vegetable|fruits|dairy|super bazaar)|(?<!s)ma+rt\b/,
+    /\b(bigbasket|bbnow|innovative retail|blinkit|blink commerce|grofers|zepto|kiranakart|licious|freshtohome|otipy|dunzo|flipkart minutes|instamart|dmart|avenue supermarts|jiomart|reliance fresh|reliance smart|smart bazaar|more retail|more supermarket|spencer|natures basket|ratnadeep|milkbasket|country delight|supermarket|hypermarket|grocer|kirana|provision|supermar|general store|departmental store|vegetable|veggies|fruits|dairy|super bazaar)|(?<!s)ma+rt\b|\b(milk|eggs?|atta|rice|curd|paneer)\b/,
   ],
   [
     'Fuel',
@@ -157,11 +157,11 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'Food',
-    /\b(swiggy|bundl tech|zomato|eternal l|eatsure|eatclub|magicpin|wow momo|theobroma|blue tokai|third wave|dominos|domino s|pizza|mcdonald|kfc|burger|starbucks|cafe|coffee|ccd|chaayos|haldiram|restaurant|dhaba|biryani|bakery|sweets|faasos|behrouz|box8|subway|dunkin|barbeque|bbq|food|kitchen|juice|rest(au|ur|ra)|hotel|bites|beverag|tiffin|canteen|bakers|tea stall|ice cream|icecream|dosa|idli|caterer|eatery|chicken|mutton)|\b(dine|eats|mess|meals|grill|cafeteria|chai|mandi)\b/,
+    /\b(swiggy|bundl tech|zomato|eternal l|eatsure|eatclub|magicpin|wow momo|theobroma|blue tokai|third wave|dominos|domino s|pizza|mcdonald|kfc|burger|starbucks|cafe|coffee|ccd|chaayos|haldiram|restaurant|dhaba|biryani|bakery|sweets|faasos|behrouz|box8|subway|dunkin|barbeque|bbq|food|kitchen|juice|rest(au|ur|ra)|hotel|bites|beverag|tiffin|canteen|bakers|tea stall|ice cream|icecream|dosa|idli|caterer|eatery|chicken|mutton)|\b(dine|eats|mess|meals|grill|cafeteria|chai|tea|lunch|dinner|breakfast|snacks?|samosa|maggi|momos?|mandi)\b/,
   ],
   [
     'Transport',
-    /\b(uber|ola|olacabs|ani technologies|rapido|roppen|yulu|chalo|zoomcar|namma yatri|nammayatri|blusmart|metro|fastag|toll|parking|bmtc|best bus|ksrtc|auto rickshaw|apsrtc|tsrtc|msrtc|gsrtc|upsrtc|rsrtc|hrtc|kstdc|srtc|transports?|travels|bus|cabs?|taxi)\b|\btranspor/,
+    /\b(uber|ola|olacabs|ani technologies|rapido|roppen|yulu|chalo|zoomcar|namma yatri|nammayatri|blusmart|metro|fastag|toll|parking|bmtc|best bus|ksrtc|auto rickshaw|apsrtc|tsrtc|msrtc|gsrtc|upsrtc|rsrtc|hrtc|kstdc|srtc|transports?|travels|bus|cabs?|taxi|train|auto(?! ?pay))\b|\btranspor/,
   ],
   [
     'Books',

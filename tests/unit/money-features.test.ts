@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   daysUntil,
+  dueBefore,
   dueLabel,
   monthlyEquivalent,
   monthStart,
@@ -22,6 +23,10 @@ describe('recurring bills', () => {
     expect(nextDue('2026-10-18', 'weekly')).toBe('2026-10-25');
     expect(nextDue('2026-10-18', 'monthly')).toBe('2026-11-18');
     expect(nextDue('2026-11-30', 'quarterly')).toBe('2027-02-28');
+    for (const cadence of ['weekly', 'monthly', 'quarterly', 'yearly'] as const) {
+      expect(dueBefore(nextDue('2026-10-18', cadence), cadence)).toBe('2026-10-18');
+    }
+    expect(dueBefore('2027-03-31', 'monthly')).toBe('2027-02-28');
     expect(nextDue('2026-10-18', 'yearly')).toBe('2027-10-18');
     expect(nextDue('2026-12-15', 'monthly')).toBe('2027-01-15');
   });

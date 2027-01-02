@@ -5,6 +5,7 @@ import {
   CalendarClock,
   FileUp,
   HandCoins,
+  Pencil,
   PieChart,
   Receipt,
   ScanLine,
@@ -18,9 +19,16 @@ import { Card, CardAction, CardBody, CardHeader } from '@/components/ui/card';
 import { ExpandableStats } from '@/components/ui/expandable-stats';
 import { EmptyState } from '@/components/ui/states';
 import { Badge, Money, PageHeader, Progress } from '@/components/ui/money';
-import { formatMoney, isCurrency, ratioToPercent, type Currency } from '@nestedflow/domain/money';
+import {
+  formatMoney,
+  isCurrency,
+  ratioToPercent,
+  toDecimalString,
+  type Currency,
+} from '@nestedflow/domain/money';
 import * as repo from '@/modules/finance/repository';
 import * as finance from '@/modules/finance/service';
+import { QuickAdd } from './quick-add';
 import {
   AddAccountForm,
   AddBudgetForm,
@@ -114,6 +122,14 @@ export default async function FinancePage({
     );
   }
 
+  const formAccounts = accounts.map(({ id, name, kind, currency }) => ({
+    id,
+    name,
+    kind,
+    currency,
+  }));
+  const formCategories = categories.map(({ id, name, kind }) => ({ id, name, kind }));
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -172,6 +188,8 @@ export default async function FinancePage({
           </div>
         }
       />
+
+      {accounts.length > 0 && <QuickAdd />}
 
       {/* A bento: the balance and the accounts behind it, then the month's
           limits and bills, then the ledger itself. */}
@@ -408,8 +426,8 @@ export default async function FinancePage({
                 className="h-10 px-3 text-xs sm:h-8"
               >
                 <AddRecurringForm
-                  accounts={accounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))}
-                  categories={categories.map((c) => ({ id: c.id, name: c.name, kind: c.kind }))}
+                  accounts={formAccounts}
+                  categories={formCategories}
                   today={today}
                 />
               </Sheet>
@@ -461,7 +479,33 @@ export default async function FinancePage({
                           className="text-sm font-semibold text-text-primary"
                         />
                         <div className="-mr-3.5">
-                          <RecurringActions id={bill.id} name={bill.name} />
+                          <RecurringActions id={bill.id} name={bill.name}>
+                            <Sheet
+                              iconOnly
+                              label={`Change ${bill.name}`}
+                              title="Change this bill"
+                              variant="ghost"
+                              icon={<Pencil />}
+                            >
+                              <AddRecurringForm
+                                accounts={formAccounts}
+                                categories={formCategories}
+                                today={today}
+                                bill={{
+                                  id: bill.id,
+                                  name: bill.name,
+                                  amount: toDecimalString(
+                                    bill.amountMinor,
+                                    bill.currency as Currency,
+                                  ),
+                                  cadence: bill.cadence,
+                                  nextDueOn: bill.nextDueOn,
+                                  accountId: bill.accountId,
+                                  categoryId: bill.categoryId,
+                                }}
+                              />
+                            </Sheet>
+                          </RecurringActions>
                         </div>
                       </div>
                     </li>

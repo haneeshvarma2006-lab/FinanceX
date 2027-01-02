@@ -67,7 +67,7 @@ export function SetRightScreen() {
           maxLength={2}
           placeholder="1"
           value={payday}
-          onChangeText={setDay}
+          onChangeText={(next) => setDay(next.replace(/\D/g, ''))}
           hint="The day of the month, like 1 or 28. Leave it empty if there is no fixed day."
           error={
             wrong === 'payday' && form.at('payday') ? 'A day of the month, 1 to 31' : undefined

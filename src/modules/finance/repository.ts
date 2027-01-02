@@ -866,17 +866,32 @@ export async function listSubscriptions(userId: string): Promise<Subscription[]>
     .orderBy(asc(subscriptions.nextDueOn));
 }
 
+type NewSubscription = {
+  name: string;
+  amountMinor: bigint;
+  currency: string;
+  cadence: string;
+  nextDueOn: string;
+  accountId?: string | null;
+  categoryId?: string | null;
+};
+
+export async function updateSubscription(
+  userId: string,
+  id: string,
+  input: NewSubscription,
+): Promise<Subscription | undefined> {
+  const [row] = await db
+    .update(subscriptions)
+    .set({ ...input, updatedAt: new Date() })
+    .where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)))
+    .returning();
+  return row;
+}
+
 export async function insertSubscription(
   userId: string,
-  input: {
-    name: string;
-    amountMinor: bigint;
-    currency: string;
-    cadence: string;
-    nextDueOn: string;
-    accountId?: string | null;
-    categoryId?: string | null;
-  },
+  input: NewSubscription,
 ): Promise<Subscription> {
   const [row] = await db
     .insert(subscriptions)
@@ -912,7 +927,7 @@ export async function advanceSubscription(
   userId: string,
   id: string,
   from: { nextDueOn: string },
-  to: { nextDueOn: string; lastChargedOn: string },
+  to: { nextDueOn: string; lastChargedOn: string | null },
 ): Promise<boolean> {
   const rows = await db
     .update(subscriptions)

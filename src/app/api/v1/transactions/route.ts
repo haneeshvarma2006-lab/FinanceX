@@ -1,11 +1,10 @@
-import { z } from 'zod';
 import { authenticated, readBody } from '@/lib/api/handler';
 import { ok } from '@/lib/result';
 import { paginate, paginationSchema, toOffset } from '@/lib/query';
 import { ledgerFilter, ledgerParamsSchema } from '@/modules/finance/ledger';
 import * as repo from '@/modules/finance/repository';
 import * as finance from '@/modules/finance/service';
-import { transactionSchema } from '@/modules/finance/validators';
+import { namedTransactionSchema } from '@/modules/finance/validators';
 
 /** Payments, newest first, found the way the website's ledger finds them. */
 export const GET = authenticated(async ({ user, request }) => {
@@ -45,12 +44,8 @@ export const GET = authenticated(async ({ user, request }) => {
  * side of the wire. Spending may name its category; one that does not exist
  * yet is made, as it is everywhere else.
  */
-const bodySchema = transactionSchema.extend({
-  category: z.string().trim().min(1).max(80).optional(),
-});
-
 export const POST = authenticated(async ({ user, request }) => {
-  const body = await readBody(request, bodySchema);
+  const body = await readBody(request, namedTransactionSchema);
   if (!body.ok) return body;
 
   const { category, ...input } = body.value;

@@ -7,6 +7,7 @@ import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import FileText from 'lucide-react-native/icons/file-text';
 import Globe from 'lucide-react-native/icons/globe';
 import Info from 'lucide-react-native/icons/info';
+import LockKeyhole from 'lucide-react-native/icons/lock-keyhole';
 import LogOut from 'lucide-react-native/icons/log-out';
 import NotebookPen from 'lucide-react-native/icons/notebook-pen';
 import ShieldCheck from 'lucide-react-native/icons/shield-check';
@@ -15,6 +16,7 @@ import config from '../../app.config';
 import { alerts } from '../alerts';
 import { api, ORIGIN } from '../api';
 import { Tile } from '../art';
+import { lock } from '../lock';
 import { Rise } from '../motion';
 import { useAccount } from '../session';
 import { useColors } from '../theme';
@@ -28,10 +30,33 @@ const initials = (name: string) => {
     .toUpperCase();
 };
 
+function Pill({ lit, children }: { lit: boolean; children: string }) {
+  const colors = useColors();
+  return (
+    <View
+      style={{
+        paddingHorizontal: 11,
+        paddingVertical: 5,
+        borderRadius: 14,
+        backgroundColor: lit ? colors.accentBrand : colors.surfaceOverlay,
+      }}
+    >
+      <Text
+        size="small"
+        weight="semibold"
+        style={{ color: lit ? colors.accentContrast : colors.textSecondary }}
+      >
+        {children}
+      </Text>
+    </View>
+  );
+}
+
 export function MoreScreen() {
   const { navigate } = useNavigation();
   const { user, signOut } = useAccount();
   const [leaving, setLeaving] = useState(false);
+  const [locks, setLocks] = useState(lock.isOn);
   const colors = useColors();
   // Auto tracking is switched on another page, so its state is read again on the way back.
   useIsFocused();
@@ -107,24 +132,7 @@ export function MoreScreen() {
           }
           right={
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {tracking && (
-                <View
-                  style={{
-                    paddingHorizontal: 11,
-                    paddingVertical: 5,
-                    borderRadius: 14,
-                    backgroundColor: lit ? colors.accentBrand : colors.surfaceOverlay,
-                  }}
-                >
-                  <Text
-                    size="small"
-                    weight="semibold"
-                    style={{ color: lit ? colors.accentContrast : colors.textSecondary }}
-                  >
-                    {tracking}
-                  </Text>
-                </View>
-              )}
+              {tracking && <Pill lit={lit}>{tracking}</Pill>}
               {chevron}
             </View>
           }
@@ -142,6 +150,13 @@ export function MoreScreen() {
       <Card order={1} title="Account">
         <Row
           first
+          left={<Tile icon={LockKeyhole} />}
+          title="App lock"
+          detail="Ask for your fingerprint or phone PIN"
+          right={<Pill lit={locks}>{locks ? 'On' : 'Off'}</Pill>}
+          onPress={() => void lock.toggle().then(setLocks)}
+        />
+        <Row
           left={<Tile icon={LogOut} />}
           title="Sign out"
           right={leaving && <ActivityIndicator color={colors.accentBrand} />}

@@ -189,3 +189,38 @@ test('the portfolio values holdings at the live price', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove Gold from portfolio' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'XAU' })).toHaveCount(0);
 });
+
+test('"chai 20" saves a payment, which can be taken back or put right', async ({ page }) => {
+  await register(page, 'quick');
+  await page.goto('/finance');
+  await page.getByRole('button', { name: 'New account' }).click();
+  await page.getByLabel('Type').selectOption('card');
+  await page.getByLabel('Name').fill('Visa');
+  // What is owed on a card is typed the way the bill says it, and comes off the money.
+  await page.getByLabel('What you owe on it now').fill('500');
+  await page.getByRole('button', { name: /add account/i }).click();
+  await expect(page.getByText('-₹500').first()).toBeVisible();
+
+  const box = page.getByLabel('Add a payment in a few words');
+  await box.fill('chai');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: /amount|20/ })).toBeVisible();
+  await expect(box).toHaveValue('chai');
+  await box.fill('chai 20');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('-₹520').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Taken back.')).toBeVisible();
+  await expect(page.getByText('-₹500').first()).toBeVisible();
+
+  await box.fill('milk 600');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('-₹1,100').first()).toBeVisible();
+  await page.goto('/finance/transactions');
+  await page.getByRole('button', { name: /^Change / }).click();
+  await page.getByLabel('Amount').fill('60');
+  await page.getByRole('button', { name: /save/i }).click();
+  await expect(page.getByText('₹60.00').first()).toBeVisible();
+  await page.goto('/finance');
+  await expect(page.getByText('-₹560').first()).toBeVisible();
+});

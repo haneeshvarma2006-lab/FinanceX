@@ -105,13 +105,19 @@ export function toFormState(error: AppError): FormState {
 }
 
 /** Collect the first Zod issue per field, so one control shows one message. */
-export function fieldErrorsFrom(
-  issues: readonly { path: readonly PropertyKey[]; message: string }[],
-): Record<string, string> {
+type Issue = { path: readonly PropertyKey[]; message: string; code?: string; maximum?: unknown };
+
+/** Zod's own words for a text that is too long are written for a programmer. */
+export const issueMessage = (issue: Issue) =>
+  issue.code === 'too_big' && issue.message.startsWith('Too big')
+    ? `Use at most ${issue.maximum} characters`
+    : issue.message;
+
+export function fieldErrorsFrom(issues: readonly Issue[]): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const issue of issues) {
     const key = String(issue.path[0] ?? '');
-    if (key && !errors[key]) errors[key] = issue.message;
+    if (key && !errors[key]) errors[key] = issueMessage(issue);
   }
   return errors;
 }

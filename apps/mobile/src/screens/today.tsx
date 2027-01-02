@@ -13,7 +13,7 @@ import Plus from 'lucide-react-native/icons/plus';
 import ReceiptIndianRupee from 'lucide-react-native/icons/receipt-indian-rupee';
 import Users from 'lucide-react-native/icons/users';
 import { Alert, View } from 'react-native';
-import { leftText, roughly } from '@nestedflow/domain/finance';
+import { leftText, roughly, todayFigure } from '@nestedflow/domain/finance';
 import type { Currency } from '@nestedflow/domain/money';
 import { greetingFor } from '@nestedflow/domain/productivity';
 import { api, useApi, type Dashboard, type Weather } from '../api';
@@ -22,6 +22,7 @@ import { friendsText, isoDay, longDay, longMonth, money, shiftMonth } from '../f
 import { feel, Rise } from '../motion';
 import { widget } from '../left-today';
 import { celebrate } from '../party';
+import { QuickAdd } from '../quick-add';
 import { useAccount } from '../session';
 import { Sky } from '../sky';
 import { useColors } from '../theme';
@@ -64,6 +65,12 @@ export function TodayScreen() {
   const currency = finance?.currency as Currency;
   // Spendable money, not every account: a loan or a fund says nothing about today.
   const ahead = finance && BigInt(finance.ahead.balanceMinor) > 0n ? finance.ahead : null;
+  const figure =
+    ahead &&
+    todayFigure({
+      leftTodayMinor: BigInt(ahead.leftTodayMinor),
+      tomorrowMinor: BigInt(ahead.tomorrowMinor),
+    });
   useEffect(() => {
     if (finance) widget?.show(ahead, currency);
   }, [finance, ahead, currency]);
@@ -87,7 +94,10 @@ export function TodayScreen() {
         ) : finance.hasData ? (
           <View style={{ gap: 18 }}>
             {ahead ? (
-              <Figure label="Left today" value={roughly(BigInt(ahead.leftTodayMinor), currency)}>
+              <Figure
+                label={figure!.label[0]!.toUpperCase() + figure!.label.slice(1)}
+                value={roughly(figure!.minor, currency)}
+              >
                 <Text weight="medium" tone="slabInk" style={{ opacity: 0.92, maxWidth: '68%' }}>
                   {leftText(
                     {
@@ -123,7 +133,7 @@ export function TodayScreen() {
                     onPress={() => navigate('SetRight')}
                     style={{ paddingVertical: 8, textDecorationLine: 'underline' }}
                   >
-                    {ahead.payday || ahead.payer ? 'Not right?' : 'Set your payday'}
+                    Fix my numbers
                   </Text>
                 </View>
               </Figure>
@@ -131,6 +141,16 @@ export function TodayScreen() {
               <Figure label="Total balance" value={money(finance.balanceMinor, finance.currency)}>
                 <Text weight="medium" tone="slabInk" style={{ opacity: 0.92, maxWidth: '68%' }}>
                   {`${money(finance.expenseMinor, finance.currency)} spent this month`}
+                </Text>
+                <Text
+                  size="small"
+                  weight="semibold"
+                  tone="slabInk"
+                  accessibilityRole="button"
+                  onPress={() => navigate('SetRight')}
+                  style={{ paddingVertical: 8, textDecorationLine: 'underline' }}
+                >
+                  Fix my numbers
                 </Text>
               </Figure>
             )}
@@ -212,9 +232,11 @@ export function TodayScreen() {
             ]}
           />
 
+          {data.finance.hasData && <QuickAdd onChange={reload} />}
+
           {(data.finance.hasData || data.finance.friends.people > 0) && (
             <Card order={1}>
-              {data.finance.hasData && (
+              {data.finance.hasStory && (
                 <Row
                   first
                   left={<Tile icon={BookOpenText} />}

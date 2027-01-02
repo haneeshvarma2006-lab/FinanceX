@@ -93,7 +93,7 @@ describe('recurring bills', () => {
   it('Paid records the expense and moves to the next due date, once', async () => {
     const user = await makeUser('bills@example.com');
     const acct = await account(user.id);
-    const added = await finance.addRecurring(
+    const added = await finance.saveRecurring(
       user.id,
       {
         name: 'Netflix',
@@ -122,9 +122,35 @@ describe('recurring bills', () => {
     expect(bill?.lastChargedOn).toBe('2026-10-19');
   });
 
+  it('a second tap does not pay twice, and deleting the payment makes the bill due again', async () => {
+    const user = await makeUser('undo@example.com');
+    const acct = await account(user.id);
+    const added = await finance.saveRecurring(
+      user.id,
+      {
+        name: 'Rent',
+        amount: '5000',
+        cadence: 'monthly',
+        nextDueOn: '2026-10-20',
+        accountId: acct.id,
+      },
+      'INR',
+    );
+    if (!added.ok) throw new Error('add failed');
+    expect((await finance.payRecurring(user.id, added.value.id, '2026-10-19')).ok).toBe(true);
+    expect((await finance.payRecurring(user.id, added.value.id, '2026-10-19')).ok).toBe(false);
+    const [paid, ...more] = await financeRepo.listTransactions(user.id, { limit: 5 });
+    expect(more).toEqual([]);
+    expect((await finance.deleteTransaction(user.id, paid!.id)).ok).toBe(true);
+    expect(await financeRepo.findSubscription(user.id, added.value.id)).toMatchObject({
+      nextDueOn: '2026-10-20',
+      lastChargedOn: null,
+    });
+  });
+
   it('without an account, Paid only moves the date', async () => {
     const user = await makeUser('bills2@example.com');
-    const added = await finance.addRecurring(
+    const added = await finance.saveRecurring(
       user.id,
       { name: 'Rent', amount: '25000', cadence: 'monthly', nextDueOn: '2026-10-31' },
       'INR',
@@ -138,7 +164,7 @@ describe('recurring bills', () => {
   it('another user cannot pay or see your bill', async () => {
     const owner = await makeUser('owner@example.com');
     const other = await makeUser('other@example.com');
-    const added = await finance.addRecurring(
+    const added = await finance.saveRecurring(
       owner.id,
       { name: 'Gym', amount: '1500', cadence: 'monthly', nextDueOn: '2026-10-20' },
       'INR',
@@ -150,12 +176,12 @@ describe('recurring bills', () => {
 
   it('reminds once per due date, three days ahead', async () => {
     const user = await makeUser('remind@example.com');
-    await finance.addRecurring(
+    await finance.saveRecurring(
       user.id,
       { name: 'Phone', amount: '299', cadence: 'monthly', nextDueOn: '2026-10-21' },
       'INR',
     );
-    await finance.addRecurring(
+    await finance.saveRecurring(
       user.id,
       { name: 'Insurance', amount: '12000', cadence: 'yearly', nextDueOn: '2027-03-01' },
       'INR',

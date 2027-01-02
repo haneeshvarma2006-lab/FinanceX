@@ -2,8 +2,8 @@ import { Suspense, type ReactNode } from 'react';
 import Link from 'next/link';
 import { BookOpenText, HandCoins } from 'lucide-react';
 import { greetingFor } from '@nestedflow/domain/productivity';
-import { leftText, monthName, roughly } from '@nestedflow/domain/finance';
-import type { Currency } from '@nestedflow/domain/money';
+import { leftText, monthName, roughly, todayFigure } from '@nestedflow/domain/finance';
+import { formatMoney, type Currency } from '@nestedflow/domain/money';
 import { Sky } from '@/components/sky';
 import { cn } from '@/lib/cn';
 import { weatherIn } from '@/lib/weather';
@@ -26,6 +26,7 @@ export function TodaySky(props: {
   currency: Currency;
   ahead: Ahead;
   hasMoney: boolean;
+  hasStory: boolean;
 }) {
   return (
     <Suspense fallback={<Banner {...props} />}>
@@ -64,10 +65,12 @@ function Banner({
   currency,
   ahead,
   hasMoney,
+  hasStory,
   sky = <Sky hour={hour} />,
   weather,
 }: Props & { sky?: ReactNode; weather?: ReactNode }) {
   const spendable = hasMoney && ahead.balanceMinor > 0n;
+  const figure = todayFigure(ahead);
   return (
     <header className="relative isolate overflow-hidden rounded-[var(--radius-card)] px-5 pt-6 pb-6 text-slab-ink sm:px-8 sm:pt-8 sm:pb-8">
       {sky}
@@ -81,21 +84,30 @@ function Banner({
       {spendable ? (
         <div className="mt-6">
           <p className="font-display text-5xl leading-none font-bold tracking-display sm:text-6xl">
-            {roughly(ahead.leftTodayMinor, currency)}
+            {roughly(figure.minor, currency)}
             <span className="mt-2 block text-xl font-semibold tracking-tight sm:mt-0 sm:ml-3 sm:inline sm:text-2xl">
-              left today
+              {figure.label}
             </span>
           </p>
           <p className="mt-3 max-w-md text-sm text-pretty opacity-90">
             {leftText(ahead, currency, today)}{' '}
             <Link href="/finance/set-right" className="font-medium underline underline-offset-2">
-              {ahead.payday || ahead.payer ? 'Not right?' : 'Set your payday'}
+              Fix my numbers
             </Link>
           </p>
         </div>
       ) : (
         <p className="mt-6 max-w-md text-base text-pretty opacity-90">
-          Thinking of buying something? See if it fits before you pay.
+          {hasMoney ? (
+            <>
+              Your money shows {formatMoney(ahead.balanceMinor, currency)}. Not what your bank says?{' '}
+              <Link href="/finance/set-right" className="font-medium underline underline-offset-2">
+                Fix my numbers
+              </Link>
+            </>
+          ) : (
+            'Thinking of buying something? See if it fits before you pay.'
+          )}
         </p>
       )}
       <div className="mt-6 flex flex-wrap gap-3">
@@ -106,7 +118,7 @@ function Banner({
           <HandCoins aria-hidden className="size-4" />
           Can I buy it?
         </Link>
-        {hasMoney && (
+        {hasStory && (
           <Link
             href="/story"
             className={cn(PILL, 'border border-slab-ink/50 text-slab-ink hover:bg-slab-ink/12')}

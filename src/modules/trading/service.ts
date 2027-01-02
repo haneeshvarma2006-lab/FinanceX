@@ -118,6 +118,31 @@ export async function addExecution(
   if (Number.isNaN(executedAt.getTime())) {
     return invalid('executedAt', 'That is not a valid date and time');
   }
+  // A day to spare, as the date was picked in the person's own time zone.
+  if (executedAt.getTime() > Date.now() + 86_400_000) {
+    return invalid('executedAt', 'That day has not come yet');
+  }
+
+  const opening = trade.direction === 'long' ? 'buy' : 'sell';
+  if (input.side !== opening) {
+    const fills = await repo.listExecutions(userId, tradeId);
+    const held = fills.reduce(
+      (sum, e) => sum + (e.side === opening ? 1n : -1n) * parseDecimal(e.quantity),
+      0n,
+    );
+    if (quantity > held) {
+      return invalid(
+        'quantity',
+        held > 0n
+          ? `Only ${formatDecimal(held)} are still open`
+          : `Nothing is open yet. Add the ${opening} first`,
+      );
+    }
+    const opened = fills.find((e) => e.side === opening)!.executedAt;
+    if (executedAt < opened) {
+      return invalid('executedAt', 'That is before the trade was opened');
+    }
+  }
 
   const execution = await repo.insertExecution(userId, {
     tradeId,

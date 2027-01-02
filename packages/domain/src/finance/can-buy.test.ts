@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buyAdvice, canBuy, typedAmount, leftText } from './can-buy';
+import { buyAdvice, canBuy, leftText, todayFigure, typedAmount } from './can-buy';
 
 describe('canBuy', () => {
   const room = { freeMinor: 300_000n, days: 10, usualPerDayMinor: 20_000n };
@@ -23,6 +23,23 @@ describe('canBuy', () => {
     const fresh = { ...room, usualPerDayMinor: null };
     expect(canBuy(150_000n, fresh).verdict).toBe('yes');
     expect(canBuy(150_001n, fresh).verdict).toBe('tight');
+  });
+
+  it('does not call a day on almost nothing a yes', () => {
+    const lean = { freeMinor: 300_000n, days: 20, usualPerDayMinor: null, leftTodayMinor: 0n };
+    expect(buyAdvice(20_000n, lean, 'INR')).toMatchObject({ verdict: 'tight' });
+    const fine = buyAdvice(20_000n, { ...lean, freeMinor: 900_000n }, 'INR');
+    expect(fine.verdict).toBe('yes');
+    expect(fine.text).toMatch(/spent today's part/);
+  });
+
+  it('never shows ₹0 to someone with money left', () => {
+    expect(todayFigure({ leftTodayMinor: 5n, tomorrowMinor: 9n }).minor).toBe(5n);
+    expect(todayFigure({ leftTodayMinor: 0n, tomorrowMinor: 9n })).toEqual({
+      minor: 9n,
+      label: 'a day from tomorrow',
+    });
+    expect(todayFigure({ leftTodayMinor: 0n, tomorrowMinor: 0n }).label).toBe('left today');
   });
 
   it('puts the answer in words', () => {
@@ -59,7 +76,7 @@ describe('leftText', () => {
   it('says what is left, and what tomorrow brings once today is spent', () => {
     expect(leftText(ahead, 'INR', '2026-10-24')).toBe('8 days to payday. ₹9,000 kept for bills.');
     expect(leftText({ ...ahead, leftTodayMinor: 0n }, 'INR', '2026-10-31')).toBe(
-      "Today's share is spent. ₹400 a day from tomorrow. 1 day to payday.",
+      "You have spent today's part. 1 day to payday. ₹9,000 kept for bills.",
     );
     expect(
       leftText(

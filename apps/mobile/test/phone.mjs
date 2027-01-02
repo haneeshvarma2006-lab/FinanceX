@@ -229,6 +229,25 @@ try {
   await find(/^Tea stall$/);
   shot('08-finance');
 
+  step = 'type a payment, take it back, and put another right';
+  await toTop();
+  await type(/^Add a payment in a few words$/, 'chai 999');
+  await hideKeyboard();
+  await tap(/^Save it$/);
+  await find(/^Chai, ₹999\. Saved in Test bank\.$/i);
+  await tap(/^Undo$/);
+  await pause(2000);
+  if (onScreen().some((n) => n.words.some((w) => /999/.test(w)))) throw new Error('Undo did not');
+  shot('08z-quick');
+  await tap(/^Tea stall$/);
+  await tap(/^Change name, amount or day$/);
+  await type(/^Paid to$/, 's');
+  await hideKeyboard();
+  await tap(/^Save/);
+  await find(/^Tea stalls$/);
+  say('Typed "chai 999", took it back, and changed the name of a payment.');
+  await back();
+
   step = 'move money between two accounts';
   await toTop();
   await tap(/^Add account$/);
@@ -348,6 +367,7 @@ try {
   await pause(800);
   await tap(/^Set a goal$/);
   await type(/^What are you aiming for/, 'New phone');
+  await tap(/^An account/);
   await type(/^Amount$/, '18259');
   await tap(/^Save goal$/);
   // 10,000 less the tea and the meal is half of it, the 500 moved to the wallet included.
@@ -539,6 +559,29 @@ try {
   // The message shared before signing out must not open again for whoever signs in.
   await find(/^Phone Tester$/);
   say('Signed in by the link the browser comes back with.');
+
+  step = 'lock the app with the phone’s own PIN';
+  const pin = async () => {
+    await pause(2500);
+    shell('input', 'text', '1234');
+    shell('input', 'keyevent', 'ENTER');
+  };
+  shell('locksettings', 'set-pin', '1234');
+  await tap(/^App lock/);
+  await pin();
+  await find(/^On$/);
+  shell('am', 'force-stop', APP);
+  open();
+  await pause(2500);
+  shot('15c-locked');
+  if (onScreen().some((n) => n.words.some((w) => /₹/.test(w)))) {
+    throw new Error('Money can be read while the app is locked');
+  }
+  await pin();
+  await tab(/^Today$/);
+  await find(/^Total balance$/);
+  shell('locksettings', 'clear', '--old', '1234');
+  say('Locked the app with the phone’s PIN, and opened it again.');
 
   step = 'open the build without message access';
   adb('uninstall', APP);

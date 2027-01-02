@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Linking, View } from 'react-native';
-import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
+import { useEffect, useState } from 'react';
+import { Alert, Linking, View } from 'react-native';
+import { useNavigation, usePreventRemove, type StaticScreenProps } from '@react-navigation/native';
 import NotebookPen from 'lucide-react-native/icons/notebook-pen';
 import PenLine from 'lucide-react-native/icons/pen-line';
 import Pin from 'lucide-react-native/icons/pin';
@@ -86,12 +86,24 @@ export function NotesScreen() {
 /** A new note, or changes to one that exists. */
 export function NoteScreen({ route }: StaticScreenProps<Screens['Note']>) {
   const { note } = route.params;
-  const { goBack } = useNavigation();
+  const { goBack, dispatch } = useNavigation();
   const [title, setTitle] = useState(note?.title ?? '');
   const [body, setBody] = useState(note?.body ?? '');
   const [pinned, setPinned] = useState(note?.pinned ?? false);
   const form = useSave();
   const message = form.message('title', 'body');
+  const [saved, setSaved] = useState(false);
+  const changed = title !== (note?.title ?? '') || body !== (note?.body ?? '');
+  usePreventRemove(changed && !saved, ({ data }) =>
+    Alert.alert('Leave without saving?', 'What you wrote here will be lost.', [
+      { text: 'Keep writing', style: 'cancel' },
+      { text: 'Leave', style: 'destructive', onPress: () => dispatch(data.action) },
+    ]),
+  );
+  // After the line above has let go of the screen.
+  useEffect(() => {
+    if (saved) goBack();
+  }, [saved, goBack]);
 
   return (
     <FormScreen
@@ -104,7 +116,7 @@ export function NoteScreen({ route }: StaticScreenProps<Screens['Note']>) {
               if (note) await api('PATCH', `notes/${note.id}`, { title, body, pinned });
               else await api('POST', 'notes', { title, body });
               feel.done();
-              goBack();
+              setSaved(true);
             })
           }
         />

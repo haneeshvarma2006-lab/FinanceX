@@ -28,9 +28,13 @@ export function exponentOf(currency: Currency): number {
   return EXPONENT[currency];
 }
 
+/** Sums of these still fit what the database and JavaScript can count exactly. */
+const LARGEST = 10n ** 13n;
+
+/** The message is shown to the person as it is. */
 export class MoneyParseError extends Error {
-  constructor(input: string, reason: string) {
-    super(`Cannot read "${input}" as an amount: ${reason}`);
+  constructor(message: string) {
+    super(message);
     this.name = 'MoneyParseError';
   }
 }
@@ -44,30 +48,31 @@ export class MoneyParseError extends Error {
  */
 export function parseAmount(input: string, currency: Currency): bigint {
   const raw = input.trim();
-  if (raw === '') throw new MoneyParseError(input, 'it is empty');
+  if (raw === '') throw new MoneyParseError('Enter an amount');
 
   const cleaned = raw.replace(/[\s,_]/g, '');
   const match = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(cleaned);
 
-  if (!match) throw new MoneyParseError(input, 'it is not a decimal number');
+  if (!match) throw new MoneyParseError('Type only the number, like 250 or 99.50');
 
   const [, sign, whole = '', fraction = ''] = match;
   if (whole === '' && fraction === '') {
-    throw new MoneyParseError(input, 'it has no digits');
+    throw new MoneyParseError('Type only the number, like 250 or 99.50');
   }
 
   const exponent = EXPONENT[currency];
   if (fraction.length > exponent) {
     throw new MoneyParseError(
-      input,
       exponent === 0
-        ? `${currency} has no minor unit, so decimals are not allowed`
-        : `${currency} allows at most ${exponent} decimal place(s)`,
+        ? 'Use a whole number, without a decimal point'
+        : `Use at most ${exponent} digits after the point`,
     );
   }
 
   const padded = fraction.padEnd(exponent, '0');
   const magnitude = BigInt(`${whole === '' ? '0' : whole}${padded}`);
+
+  if (magnitude > LARGEST) throw new MoneyParseError('That amount is too large');
 
   return sign === '-' ? -magnitude : magnitude;
 }
